@@ -29,10 +29,8 @@ function renderRecommendations() {
   if (!recent.length) return;
 
   const carousel = document.querySelector("[data-recommendations]");
-  const controls = carousel.querySelector("[data-recommendation-controls]");
   const slides = carousel.querySelector("[data-recommendation-slides]");
-  const dots = controls.querySelector(".hero-dots");
-  const pause = controls.querySelector(".hero-pause");
+  const dots = carousel.querySelector(".hero-dots");
   const template = document.querySelector("#recommendation-card");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let active = 0;
@@ -61,7 +59,7 @@ function renderRecommendations() {
 
   carousel.hidden = false;
   if (recent.length === 1) return;
-  controls.hidden = false;
+  dots.hidden = false;
 
   function select(index) {
     if (index === active) return;
@@ -82,28 +80,17 @@ function renderRecommendations() {
 
   function schedule() {
     clearTimeout(timer);
-    if (!document.hidden && !carousel.matches(":hover, :focus-within") &&
-        !reduceMotion.matches && pause.getAttribute("aria-pressed") !== "true") {
+    if (!document.hidden && !carousel.matches(":hover, :focus-within") && !reduceMotion.matches) {
       timer = setTimeout(() => select((active + 1) % recent.length), 6000);
     }
   }
 
-  pause.addEventListener("click", () => {
-    const paused = pause.getAttribute("aria-pressed") !== "true";
-    pause.setAttribute("aria-pressed", String(paused));
-    pause.textContent = paused ? "▶" : "Ⅱ";
-    schedule();
-  });
   carousel.addEventListener("pointerenter", schedule);
   carousel.addEventListener("pointerleave", schedule);
   carousel.addEventListener("focusin", schedule);
   carousel.addEventListener("focusout", () => setTimeout(schedule, 0));
   document.addEventListener("visibilitychange", schedule);
-  reduceMotion.addEventListener("change", () => {
-    pause.hidden = reduceMotion.matches;
-    schedule();
-  });
-  pause.hidden = reduceMotion.matches;
+  reduceMotion.addEventListener("change", schedule);
   schedule();
 }
 

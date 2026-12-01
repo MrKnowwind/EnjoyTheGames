@@ -49,14 +49,12 @@ button { font: inherit; cursor: pointer; }
 .hero-label::before { content: ""; width: .45rem; aspect-ratio: 1; background: var(--accent); transform: rotate(45deg); }
 .hero-slide h2 { margin-bottom: .75rem; font-size: clamp(2.35rem, 6.3vw, 4.45rem); font-weight: 900; line-height: 1.15; }
 .hero-description { color: #f3edf9; }
-.hero-controls { position: absolute; z-index: 2; inset: auto 1rem 1rem auto; display: flex; align-items: center; padding-inline: .2rem; border: 1px solid #ffffff32; border-radius: 3rem; background: #211831; }
-.hero-dots { display: flex; }
-.hero-controls button { display: grid; place-items: center; min-width: 1.75rem; min-height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; }
-.hero-controls button:focus-visible { outline-color: var(--accent); outline-offset: 0; }
+.hero-dots { position: absolute; z-index: 2; inset: auto 1rem 1rem auto; display: flex; }
+.hero-dots button { display: grid; place-items: center; min-width: 1.75rem; min-height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; }
+.hero-dots button:focus-visible { outline-color: var(--accent); outline-offset: 0; }
 .hero-dots button::before { content: ""; width: .45rem; height: .45rem; border-radius: 2rem; background: #ffffff75; transition: width .2s, background .2s; }
 .hero-dots button:hover::before { background: #fff; }
 .hero-dots button[aria-current="true"]::before { width: .85rem; background: var(--accent); }
-.hero-pause { font-size: .75rem; }
 .play-button { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1.7rem; min-height: 3rem; padding: .5rem 1.25rem; border-radius: .7rem; background: var(--accent); color: var(--ink); font-weight: 780; transition: background .18s; }
 .play-button:hover { background: #e6ff9d; }
 .play-button:focus-visible { outline-color: var(--accent); }
