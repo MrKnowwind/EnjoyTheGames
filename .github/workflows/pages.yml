@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@v6
         with:
@@ -43,6 +44,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html play.html catalog.js lobby.js player.js styles.css _site/
+          node scripts/build-recent-games.mjs _site/recent-games.js
           cp -r assets games _site/
 
       - uses: actions/upload-pages-artifact@v4

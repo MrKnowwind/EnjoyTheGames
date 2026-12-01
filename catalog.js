@@ -1,5 +1,12 @@
-// 游戏库按此列表排序，首项显示在大厅的精选区。
+// 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
+  {
+    id: "tesselloot-fortune",
+    title: "幸运方块",
+    category: "益智",
+    description: "转动宝物转轮获得方块，填满整行整列消除并收集金币。",
+    orientation: "portrait",
+  },
   {
     id: "bunny-cluelora",
     title: "草地寻兔",

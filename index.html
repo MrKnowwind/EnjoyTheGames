@@ -8,6 +8,7 @@
   <title>EnjoyTheGames · 小游戏大厅</title>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./catalog.js"></script>
+  <script defer src="./recent-games.js"></script>
   <script defer src="./lobby.js"></script>
 </head>
 <body>
@@ -24,13 +25,12 @@
   </header>
 
   <main class="shell lobby">
-    <section class="hero" data-featured aria-labelledby="featured-title" hidden>
-      <img class="hero-art" data-featured-cover alt="" fetchpriority="high">
-      <div class="hero-copy">
-        <p class="featured-label"><span aria-hidden="true"></span>精选试玩</p>
-        <h1 id="featured-title"></h1>
-        <p class="hero-description" data-featured-description></p>
-        <a class="play-button" data-featured-link><span class="play-icon" aria-hidden="true"></span>立即开玩</a>
+    <section class="hero" data-recommendations aria-labelledby="recommendations-title" hidden>
+      <h1 class="hero-label" id="recommendations-title">最新推荐</h1>
+      <div class="hero-slides" data-recommendation-slides></div>
+      <div class="hero-controls" data-recommendation-controls hidden>
+        <button class="hero-pause" type="button" aria-label="暂停自动轮播" aria-pressed="false">Ⅱ</button>
+        <div class="hero-dots" role="group" aria-label="选择推荐游戏"></div>
       </div>
     </section>
 
@@ -52,6 +52,17 @@
     <strong>EnjoyTheGames</strong>
     <span>浏览器小游戏合集</span>
   </footer>
+
+  <template id="recommendation-card">
+    <article class="hero-slide">
+      <img class="hero-art" alt="" decoding="async">
+      <div class="hero-copy">
+        <h2></h2>
+        <p class="hero-description"></p>
+        <a class="play-button"><span class="play-icon" aria-hidden="true"></span>立即开玩</a>
+      </div>
+    </article>
+  </template>
 
   <template id="game-card">
     <li>

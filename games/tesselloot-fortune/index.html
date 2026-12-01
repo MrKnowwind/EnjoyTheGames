@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>幸运方块</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main>
+  <section id="loading" aria-label="资源加载">
+    <img class="logo" src="./assets/fortune_logo.webp" alt="幸运方块">
+    <progress max="1" value="0" aria-label="加载进度"></progress>
+    <p role="status">正在加载游戏…</p><button type="button" data-act="reload" hidden>重试</button>
+  </section>
+  <section id="home" hidden>
+    <button class="teal fixed-help" aria-label="玩法说明" data-icon="HELP" data-act="help"></button>
+    <img class="logo" src="./assets/fortune_logo.webp" alt="幸运方块">
+    <button class="gold start" aria-label="开始游戏" data-icon="PLAY" data-act="play"></button>
+    <div class="records"><h2>最佳纪录</h2><div id="bests" class="stats"></div></div>
+  </section>
+  <section id="game" hidden>
+    <header><span id="wallet"><img src="./assets/treasure_coin.png" alt="金币"><strong>120</strong></span><b id="line"></b><button aria-label="暂停" data-icon="PAUSE" data-act="pause"></button></header>
+    <canvas id="reel" aria-label="三个宝物转轮"></canvas>
+    <p id="status" role="status"></p>
+    <canvas id="arena" aria-label="八乘八方块棋盘与三个托盘。拖动放置，轻点旋转。"></canvas>
+    <footer>
+      <button id="chisel" data-act="chisel" aria-pressed="false"><strong>凿除</strong><small>14 金币</small></button>
+      <button id="spin" data-act="spin" class="gold"><strong>转动</strong><small>10 金币</small></button>
+      <button id="refresh" data-act="refresh"><strong>刷新</strong><small>18 金币</small></button>
+    </footer>
+  </section>
+</main>
+<dialog aria-labelledby="heading"><div id="panel"></div></dialog>
+<script type="module" src="./game.mjs"></script>
+</body></html>

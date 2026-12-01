@@ -14,7 +14,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 1. 将可独立运行的 H5 成品放进 `games/<id>/`，入口为 `index.html`。`id` 使用小写英文字母、数字和连字符。
 2. 按[本土化工作流](docs/localization.md)整理和翻译游戏文案，确认 H5 版首次打开使用简体中文。
-3. 在 [`catalog.js`](catalog.js) 登记 `id`、中文 `title`、`category`、`description` 与 `orientation`（`portrait` 或 `landscape`）。目录按配置顺序展示，首款作为大厅精选。省略 `cover` 时使用占位图。
+3. 在 [`catalog.js`](catalog.js) 登记 `id`、中文 `title`、`category`、`description` 与 `orientation`（`portrait` 或 `landscape`）。目录按配置顺序展示。省略 `cover` 时使用占位图。
 4. 从大厅打开新游戏，检查触控、键盘和结束重玩等流程。部署时将仓库根目录作为静态站点目录，保留相对路径结构。
 
 独立开发的网页游戏使用私有源码仓库。发布时将可公开的 H5 构建产物复制到 `games/<id>/`，同时保留运行所需的资源和许可证。Vite 项目可用 `npm run build -- --base=./` 生成适配站点子路径的产物。源码、源码映射和私有配置留在开发仓库。
@@ -33,3 +33,5 @@ node --test tests/hyper-tiltvexa.test.mjs
 ## GitHub Pages 部署
 
 仓库的 Pages 发布来源设为 GitHub Actions。推送到 `main` 后，[部署工作流](.github/workflows/pages.yml)会检查回合规则和语言包，再发布静态资源。也可以在 Actions 手动运行 **Deploy to GitHub Pages**。
+
+大厅的「最新推荐」按各游戏发布目录的最后提交时间排序，最多展示近 30 天内更新或上新的 5 款。Pages 部署会自动更新推荐数据。本地预览可运行 `node scripts/build-recent-games.mjs` 刷新列表。
