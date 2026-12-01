@@ -4,14 +4,18 @@ const resultCount = document.querySelector("[data-result-count]");
 const cardTemplate = document.querySelector("#game-card");
 const placeholder = "./assets/game-placeholder.webp";
 
-if (games.length) {
-  renderRecommendations();
+if (typeof games === "undefined") {
+  const message = document.querySelector("[data-empty-library]");
+  message.textContent = "游戏库加载失败，请刷新页面重试。";
+  message.hidden = false;
+} else if (games.length) {
   addFilter("全部", games);
   for (const category of new Set(games.map((game) => game.category))) {
     addFilter(category, games.filter((game) => game.category === category));
   }
   filters.firstElementChild.setAttribute("aria-pressed", "true");
   renderGames(games);
+  renderRecommendations();
 } else {
   document.querySelector("[data-empty-library]").hidden = false;
 }
@@ -29,9 +33,10 @@ function renderRecommendations() {
   if (!recent.length) return;
 
   const carousel = document.querySelector("[data-recommendations]");
-  const slides = carousel.querySelector("[data-recommendation-slides]");
-  const dots = carousel.querySelector(".hero-dots");
+  const slides = carousel?.querySelector("[data-recommendation-slides]");
+  const dots = carousel?.querySelector(".hero-dots");
   const template = document.querySelector("#recommendation-card");
+  if (!slides || !dots || !template) return;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let active = 0;
   let timer;
