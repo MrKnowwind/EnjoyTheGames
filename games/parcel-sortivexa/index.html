@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>包裹分拣</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d6eac4}
+main{position:absolute;inset:0;overscroll-behavior:none}
+canvas{display:block;position:absolute}#art{inset:0;width:100%;height:100%;touch-action:none}
+main>button{position:absolute;background:none;border:0;border-radius:14px;cursor:pointer}
+body[data-game=lucky] main>button{pointer-events:none}
+main>button:focus-visible{outline:2px solid #ffe682;outline-offset:1px}
+[hidden]{display:none!important}
+#loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;text-align:center;color:#153e43;font:700 16px system-ui}
+#loading img{width:min(76vw,350px,75vh);height:auto}#loading p{margin:0}
+#loading button{border:1px solid currentColor;border-radius:10px;background:#fff7e3;color:#19493c;padding:9px 18px;font:inherit;cursor:pointer}
+</style>
+<body data-game="parcel">
+<main aria-label="包裹分拣"><canvas id="scene" hidden aria-hidden="true"></canvas><canvas id="art" aria-label="触控游戏区"></canvas></main>
+<div id="loading" role="status"><img src="./assets/warehouse/title-zh.webp" alt="包裹分拣"><p>正在加载游戏…</p><button type="button" hidden>重试</button></div>
+<script type="module" src="./game.mjs"></script></body></html>

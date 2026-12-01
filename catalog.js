@@ -8,6 +8,20 @@ const games = [
     orientation: "portrait",
   },
   {
+    id: "parcel-sortivexa",
+    title: "包裹分拣",
+    category: "益智",
+    description: "认准颜色和运输标签，把传送带上的包裹装进对应货箱。",
+    orientation: "portrait",
+  },
+  {
+    id: "lucky-fruvelnora",
+    title: "幸运果园",
+    category: "休闲",
+    description: "转动果园转轮，把收获的水果放进订单篮，完成每日订单。",
+    orientation: "portrait",
+  },
+  {
     id: "twisty-cordelora",
     title: "绳结工坊",
     category: "益智",
