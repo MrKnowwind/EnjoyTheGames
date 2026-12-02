@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>月下折纸</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./assets/paper_logo.webp" as="image">
+  <link rel="stylesheet" href="./paper.css">
+</head>
+<body>
+  <main>
+    <canvas aria-label="折纸棋盘，沿虚线拖动纸片"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <section id="loading" aria-label="资源加载">
+      <img src="./assets/paper_logo.webp" alt="月下折纸">
+      <progress max="10" value="0" aria-label="加载进度"></progress>
+      <p role="status">正在加载折纸工坊…</p>
+      <button type="button" hidden>重试</button>
+    </section>
+    <noscript>请启用 JavaScript 来游玩月下折纸。</noscript>
+  </main>
+  <script type="module" src="./paper.mjs"></script>
+</body>
+</html>

@@ -5,11 +5,12 @@ const recentGameReleases = {
   "hyper-tiltvexa": 1795161630,
   "lucky-fruvelnora": 1796107507,
   "paoku1": 1795157228,
+  "paper-foldeluna": 1796203195,
   "parcel-sortivexa": 1796107507,
   "roadduck": 1795157228,
   "star-dash": 1795147580,
   "sunny-glossvexa": 1795405939,
-  "tesselloot-fortune": 1796108263,
+  "tesselloot-fortune": 1796108856,
   "twisty-cordelora": 1795598414,
-  "wawawa": 1795857535
+  "wawawa": 1796202019
 };

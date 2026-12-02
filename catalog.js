@@ -1,6 +1,13 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "paper-foldeluna",
+    title: "月下折纸",
+    category: "益智",
+    description: "沿折痕拖动彩纸，找出正确的叠放顺序，折出目标样式。",
+    orientation: "portrait",
+  },
+  {
     id: "tesselloot-fortune",
     title: "幸运方块",
     category: "益智",
