@@ -14,7 +14,9 @@ if (game) {
   frame.className = "game-frame";
   frame.title = game.title;
   frame.allowFullscreen = true;
-  frame.src = `./games/${encodeURIComponent(game.id)}/index.html`;
+  const revision = typeof recentGameReleases === "undefined" ? undefined : recentGameReleases[game.id];
+  const entry = `./games/${encodeURIComponent(game.id)}/index.html`;
+  frame.src = Number.isSafeInteger(revision) ? `${entry}?v=${revision}` : entry;
   frame.addEventListener("load", () => { message.textContent = ""; }, { once: true });
   message.textContent = "正在载入游戏…";
   stage.append(frame);

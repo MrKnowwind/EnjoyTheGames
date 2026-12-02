@@ -44,6 +44,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html play.html catalog.js lobby.js player.js styles.css _site/
+          sed -i "s/__PAGES_RELEASE__/$(git rev-parse --short=12 HEAD)/g" _site/play.html
           node scripts/build-recent-games.mjs _site/recent-games.js
           cp -r assets games _site/
 
