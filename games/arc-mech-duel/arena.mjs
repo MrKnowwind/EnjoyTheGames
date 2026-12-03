@@ -14,7 +14,7 @@ const makeCanvas = (width, height) => Object.assign(document.createElement('canv
 const stride = [-3,0,3,0];
 
 export function loadSprites(atlas) {
-  const fighters = Array.from({length:12},(_,i) => {
+  const fighters = Array.from({length:14},(_,i) => {
     const keys = [0,1].map(index => {
       const key = makeCanvas(CELL,CELL);
       const ctx = key.getContext('2d');
@@ -47,14 +47,13 @@ export function loadSprites(atlas) {
     return {ready,impact,idle:compose(0,-1,0),walk,windup:compose(-3,0,-5),
       charge:compose(-4,-2,-7),recover:compose(2,0,3)};
   });
-  const lookup = (side, art) => fighters[art===6?6:side*6+art];
+  const lookup = (side, art) => fighters[art===6?12+side:side*6+art];
   const portrait = (side, art, mirrored=false) => {
     const icon = makeCanvas(CELL,CELL);
     icon.setAttribute('aria-hidden','true');
     const ctx=icon.getContext('2d');
     ctx.imageSmoothingEnabled=false;
     if(mirrored){ctx.translate(CELL,0);ctx.scale(-1,1);}
-    if(art===6)ctx.filter='saturate(.36)';
     ctx.drawImage(lookup(side,art).ready,0,0);
     return icon;
   };
@@ -74,7 +73,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   flat.fillStyle='#24182b32';
   flat.fillRect(0,0,canvas.width,canvas.height);
   const effects=[];
-  let banner=null;
+  const casts=[null,null];
   const fill = (x,y,w,h,tint) => {
     ctx.fillStyle=tint;
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
@@ -91,10 +90,17 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   }
   function emit(kind,x,y,toX,toY,life,talent,value) {
     const special = kind==='WINDUP'||kind==='SIGNATURE';
+    if (special && talent!=='CLASSIC') {
+      const side=tech.has(talent)?0:1;
+      const current=casts[side];
+      const charging=kind==='WINDUP';
+      if (!current || !charging || current.charging) {
+        casts[side]={talent,charging,life:charging?life:bosses.has(talent)?1.4:1};
+      }
+    }
     if (effects.length >= 180 || (reducedMotion.matches && !special && kind!=='HIT' && kind!=='CRIT')) return;
     const duration = life || (kind==='SIGNATURE'?(bosses.has(talent)?.82:.52):kind==='FALL'?.44:.28);
     effects.push({kind,x,y:floorY(y),toX,toY:floorY(toY),talent,value,duration,age:0,seed:Math.random()*100});
-    if (kind==='SIGNATURE' && bosses.has(talent)) banner={talent,life:.85};
   }
   function effect(fx,back) {
     const {kind,x,y,toX,toY,age,duration,talent,value,seed}=fx;
@@ -203,57 +209,41 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.translate(Math.round(unit.x*2)/2,Math.round(y*2)/2);
     ctx.scale(unit.facing,1);
     if (unit.hit>0) ctx.filter='brightness(1.65)';
-    else if (unit.art===6) ctx.filter='saturate(.36)';
     const fit=size/60;
     ctx.drawImage(art,-ANCHOR_X*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
+    if (unit.hp>0 && unit.shield && unit.role!==0) {
+      ctx.save();
+      ctx.strokeStyle='#ffbfdfbb';
+      circle(unit.x,y-1,size*.37,8,Math.PI/8);
+      ctx.restore();
+    }
     if(unit.hp>0 && (unit.hp<1 || unit.tier===2)) {
       fill(unit.x-size/2,y-size-2,size,2,'#07101e');
       fill(unit.x-size/2,y-size-2,size*unit.hp,1,unit.tier===2?white:tint);
     }
   }
-  const skillName={QUAKE:'重力震荡',VOLLEY:'轨道火力',WILDFIRE:'日蚀炎柱',NIGHTFALL:'影界穿行'};
   return {
     emit,
-    get active() { return effects.length>0 || banner?.life>0; },
+    casts,
+    get active() { return effects.length>0 || casts.some(Boolean); },
     tick(dt) {
       for (let i=effects.length-1;i>=0;i--) {
         effects[i].age+=dt;
         if(effects[i].age>=effects[i].duration)effects.splice(i,1);
       }
-      if(banner)banner.life-=dt;
+      for (const [side,cast] of casts.entries()) {
+        if (cast && (cast.life-=dt)<=0) casts[side]=null;
+      }
     },
-    clear(){ effects.length=0; banner=null; },
+    clear(){ effects.length=0; casts.fill(null); },
     draw(state, animationTime = state.time) {
       ctx.setTransform(1,0,0,1,0,0);
       ctx.drawImage(terrain,0,0);
       ctx.scale(canvas.width/320,canvas.height/156);
       effects.forEach(fx=>effect(fx,true));
-      const units=state.units.length?state.units:state.teams.flatMap((team,side)=> {
-        const visible=team.roster.flatMap(unit=>Array.from({length:unit.count},()=>unit));
-        const columns=Math.ceil(visible.length/5);
-        const rows=Math.ceil(visible.length/columns);
-        return visible.map((unit,index)=>{
-          const column=index%columns;
-          const row=Math.floor(index/columns);
-          const position=48+column*26+(row%2)*6;
-          const spacing=visible.length<=3?35:rows>=5?24:27;
-          return {
-            ...unit, side, hp:1, x:side?320-position:position,
-            y:96+(row-(rows-1)/2)*spacing+(column%2)*6, facing:side?-1:1,
-          };
-        });
-      });
-      units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
+      state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
       effects.forEach(fx=>effect(fx,false));
-      if (banner?.life>0) {
-        fill(123,19,74,14,'#121d36e8');
-        ctx.fillStyle=tech.has(banner.talent)?'#aef6ff':'#ffe3a0';
-        ctx.font='bold 9px system-ui';
-        ctx.textAlign='center';
-        ctx.fillText(skillName[banner.talent],160,29);
-        ctx.textAlign='start';
-      }
     },
   };
 }
