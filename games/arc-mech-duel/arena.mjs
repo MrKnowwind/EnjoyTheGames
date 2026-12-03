@@ -105,7 +105,9 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   flat.fillStyle='#24182b32';
   flat.fillRect(0,0,canvas.width,canvas.height);
   const effects=[];
-  const casts=[null,null];
+  const casts=[];
+  const waitingCasts=[];
+  const castFade=.18;
   let march=null;
   let trauma=0;
   let stop=0;
@@ -128,14 +130,17 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1) {
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
-    if ((special || notice) && talent!=='CLASSIC') {
-      if (side<0) side=tech.has(talent)?0:1;
-      const current=casts[side];
-      const charging=kind==='WINDUP';
-      if (!current || notice || (!current.label && (!charging || current.charging))) {
-        casts[side]={talent,charging,actor,label:notice,life:notice?1.45:charging?life:bosses.has(talent)?1.4:1};
+    if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
+      const cast={talent,actor,side:side<0?(tech.has(talent)?0:1):side,label:notice,life:1.8,leaving:false};
+      if (casts.length<3) casts.push(cast);
+      else {
+        casts[0].life=Math.min(casts[0].life,castFade);
+        casts[0].leaving=true;
+        waitingCasts.push(cast);
+        if (waitingCasts.length>3) waitingCasts.shift();
       }
     }
+    if (kind==='CAST') return;
     if (!reducedMotion.matches && (kind==='CRIT'||kind==='REBIRTH'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
       trauma=Math.max(trauma,kind==='CRIT'?.52:.88);
       stop=kind==='CRIT'?.038:.06;
@@ -405,13 +410,16 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (formation>.92 && unit.hp>0) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
-      fill(origin-1,y+3,width+2,5,'#241728');
+      const hasEnergy=unit.charge!=='NONE';
+      fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
       fill(origin,y+4,width,1,'#543649');
       fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
-      fill(origin,y+6,width,1,'#392f53');
-      const energyTone=unit.silenced?'#de93cd':unit.energy>=1?'#ffe1a3':unit.charge==='FLOW'?'#ad96fd':'#78daff';
-      fill(origin,y+6,width*unit.energy,1,energyTone);
-      if (unit.silenced) stroke(x-3,y-size+1,x+3,y-size-4,'#f0aadd',1.5);
+      if (hasEnergy) {
+        fill(origin,y+6,width,1,'#392f53');
+        const energyTone=unit.silenced?'#de93cd':unit.energy>=1?'#ffe1a3':unit.charge==='FLOW'?'#ad96fd':'#78daff';
+        fill(origin,y+6,width*unit.energy,1,energyTone);
+      }
+      if (hasEnergy && unit.silenced) stroke(x-3,y-size+1,x+3,y-size-4,'#f0aadd',1.5);
       else if (unit.enraged) fill(x-1,y-size,3,3,'#ff9e6e');
       if (unit.form===2) {
         fill(x-4,y-size-5,2,4,'#ffbd70');
@@ -473,7 +481,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     },
     get marching() { return march!==null; },
     get stopped() { return !reducedMotion.matches && stop>0; },
-    get active() { return march!==null || effects.length>0 || casts.some(Boolean); },
+    get active() { return march!==null || effects.length>0 || casts.length>0; },
     tick(dt) {
       effectTime+=dt;
       trauma=Math.max(0,trauma-dt*4.6);
@@ -487,11 +495,18 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         effects[i].age+=dt;
         if(effects[i].age>=effects[i].duration)effects.splice(i,1);
       }
-      for (const [side,cast] of casts.entries()) {
-        if (cast && (cast.life-=dt)<=0) casts[side]=null;
+      for (const cast of casts) {
+        cast.life-=dt;
+        if (cast.life<=castFade) cast.leaving=true;
+      }
+      while (casts[0]?.life<=0) casts.shift();
+      while (casts.length<3 && waitingCasts.length) casts.push(waitingCasts.shift());
+      if (waitingCasts.length && casts.length===3) {
+        casts[0].life=Math.min(casts[0].life,castFade);
+        casts[0].leaving=true;
       }
     },
-    clear(){ effects.length=0; casts.fill(null); march=null; trauma=0; stop=0; impactCooldown=0; },
+    clear(){ effects.length=0; casts.length=0; waitingCasts.length=0; march=null; trauma=0; stop=0; impactCooldown=0; },
     draw(state, animationTime = state.time) {
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);

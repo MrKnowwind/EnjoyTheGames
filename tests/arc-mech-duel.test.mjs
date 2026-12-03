@@ -163,6 +163,42 @@ test("boss cooldown casts wait for their opener and do not spend the small skill
   assert.ok(verified);
 });
 
+test("both rosters mix active and basic soldiers with distinct combat tempos", () => {
+  const regulars = [new Map(), new Map()];
+  for (let seed = 1; seed <= 24; seed++) {
+    const duel = setup(seed);
+    for (let round = 0; round < 10; round++) {
+      const basic = [new Set(), new Set()];
+      for (const unit of duel.state().units.filter(unit => unit.tier === 0)) {
+        regulars[unit.side].set(unit.name, unit);
+        assert.ok(unit.moveSpeed > 0 && unit.attackInterval > 0);
+        if (unit.charge === "NONE") basic[unit.side].add(unit.art);
+      }
+      duel.start(0, 0);
+      const result = settle(duel, (cue, x, y, toX, toY, duration, talent, amount, side, actor) => {
+        if (cue === "WINDUP" || cue === "CAST" || cue === "SIGNATURE") assert.ok(!basic[side].has(actor));
+      });
+      for (const unit of result.units.filter(unit => basic[unit.side].has(unit.art))) {
+        assert.equal(unit.energy, 0);
+      }
+      duel.advance();
+    }
+  }
+  for (const roster of regulars) {
+    const units = [...roster.values()];
+    const basic = units.filter(unit => unit.charge === "NONE");
+    assert.equal(units.length, 6);
+    assert.equal(basic.length, 3);
+    assert.ok(basic.some(unit => unit.passive) && basic.some(unit => !unit.passive));
+    const duelists = units.filter(unit => unit.role === 0 || unit.role === 5);
+    const scout = duelists.find(unit => unit.role === 5);
+    for (const guard of duelists.filter(unit => unit.role === 0)) {
+      assert.ok(scout.moveSpeed > guard.moveSpeed);
+      assert.ok(scout.attackInterval < guard.attackInterval);
+    }
+  }
+});
+
 test("both expanded rosters can be drafted and cast their signature skills", () => {
   const units = [new Set(), new Set()];
   const skills = new Set();
@@ -201,7 +237,7 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.deepEqual(units.map(side => side.size), [14, 14]);
   assert.equal(new Set([...units[0], ...units[1]]).size, 27);
   assert.ok(swarmMatch);
-  assert.equal(skills.size, 20);
+  assert.equal(skills.size, 19);
   assert.equal(secondary.size, 8);
   assert.ok(shrinking);
   for (const cue of ["SILENCE", "KNOCKBACK", "DEATHRATTLE", "REBIRTH", "RAGE", "FRENZY", "RING"]) {

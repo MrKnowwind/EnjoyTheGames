@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=power-duel';
+import { loadSprites, makeArena } from './arena.mjs?v=battle-tempo';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -59,13 +59,15 @@ const teams = byId('teams');
 const fight = byId('fight');
 const stakes = byId('stakes');
 const ledger = byId('ledger').querySelector('ol');
-const callouts = document.querySelectorAll('.skill-callouts > div');
+const callouts = document.querySelector('.skill-callouts');
+const calloutRows = new Map();
+const speedButton = byId('battle-speed');
 const verdict = byId('verdict');
 const alert = byId('arena-alert');
 const number = new Intl.NumberFormat('zh-CN');
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
-let advancing=false;
+let advancing=false, battleSpeed=1;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -101,9 +103,9 @@ function enter() {
 
 function showHelp() {
   popup('如何观战',
-    '<ol><li>观察双方随机抽出的阵容，点按任一兵种查看技能。单位生命条下方是技力条。</li>'+
-    '<li>分配虚拟筹码后观战。单位自动移动和施放技能。</li>'+
-    '<li>攻回靠普攻积攒技力，缓回随时间恢复。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
+    '<ol><li>观察双方随机抽出的阵容，点按兵种查看详情。有主动技能的单位，生命条下方会显示技力条。</li>'+
+    '<li>分配虚拟筹码后观战。单位自动行动，点按暂停键旁的倍率可切换观战速度。</li>'+
+    '<li>技力会通过普攻或随时间积攒。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
     '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
     '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。连中三次解锁一次全押。</li>'+
     '<li>一轮挑战有十场比赛，最后以剩余筹码计分。</li></ol>'+
@@ -145,10 +147,12 @@ function showRestart() {
   };
 }
 
-function showSkill(unit, side) {
-  const [name, detail] = skills[unit.talent];
+function showUnit(unit, side) {
+  const [name, detail] = skills[unit.talent] ?? (unit.passive
+    ? ['开场护盾','入场时自带一层护盾，抵挡第一次受击的部分伤害。']
+    : ['基础攻击',unit.role===2?'远距离射击单个敌人。':'用电弧攻击单个敌人。']);
   popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
-    '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing"></p>'+
+    '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing" hidden></p>'+
     '<div class="extra-skill" hidden><h3></h3><p></p></div>'+
     '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
@@ -162,10 +166,11 @@ function showSkill(unit, side) {
     bio.hidden = false;
     bio.textContent = background;
   }
-  const charge = unit.charge==='FLOW'?'缓回 · 随时间恢复技力。':unit.role===0?
-    '攻回 · 普攻积攒技力，受击也会少量恢复。':'攻回 · 普攻积攒技力。';
-  const phase = unit.phases>1?' 第一次生命归零后进入二阶段，恢复部分生命并释放领域。':'';
-  content.querySelector('.skill-timing').textContent = charge+phase;
+  if (unit.phases>1) {
+    const timing = content.querySelector('.skill-timing');
+    timing.hidden = false;
+    timing.textContent = '第一次生命归零后进入二阶段，恢复部分生命并释放领域。';
+  }
   const extra = content.querySelector('.extra-skill');
   if (unit.extra && skills[unit.extra]) {
     extra.hidden = false;
@@ -199,21 +204,20 @@ function update() {
       const count = document.createElement('b');
       label.textContent = unit.name;
       count.textContent = '×'+unit.count;
-      const parts = [sprites.portrait(side,unit.art,side===1),label,count];
-      if (skills[unit.talent]) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'unit-skill';
-        button.setAttribute('aria-haspopup','dialog');
-        button.setAttribute('aria-label',unit.name+' · '+rank[unit.tier]+' · '+skills[unit.talent][0]);
+      if (unit.tier>0) {
         const tier = document.createElement('small');
         tier.className = unit.tier===2?'boss-tier':'';
-        tier.textContent = unit.tier===0?(unit.charge==='FLOW'?'缓回':'攻回'):rank[unit.tier];
+        tier.textContent = rank[unit.tier];
         label.append(tier);
-        button.append(...parts);
-        button.onclick = () => showSkill(unit,side);
-        row.append(button);
-      } else row.append(...parts);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'unit-skill';
+      button.setAttribute('aria-haspopup','dialog');
+      button.setAttribute('aria-label',unit.name+' · '+rank[unit.tier]);
+      button.append(sprites.portrait(side,unit.art,side===1),label,count);
+      button.onclick = () => showUnit(unit,side);
+      row.append(button);
       roster.append(row);
     }
     const support = card.querySelector('.support');
@@ -281,20 +285,26 @@ function paint() {
     alert.textContent = zone==='ring'?'毒圈收缩 · 圈外持续伤害':zone==='frenzy'?'双方攻击提升':'';
   }
   arena.draw(state,performance.now()/1000);
-  for (const [side, element] of callouts.entries()) {
-    const cast = arena.casts[side];
-    const name = cast ? skills[cast.talent]?.[0] : '';
-    const message = name ? (cast.label?cast.label+' · ':cast.charging?'蓄力 · ':'')+name : '';
-    element.hidden = !message;
-    element.classList.toggle('casting',Boolean(message && !cast.charging));
-    const label=element.lastElementChild;
-    if (label.textContent!==message) label.textContent = message;
-    const actor=cast?.actor ?? -1;
-    if (element.dataset.actor!==String(actor)) {
-      element.querySelector('canvas')?.remove();
-      element.dataset.actor=String(actor);
-      if (actor>=0) element.prepend(sprites.portrait(side,actor,side===1));
+  for (const [cast, row] of calloutRows) {
+    if (!arena.casts.includes(cast)) {
+      row.remove();
+      calloutRows.delete(cast);
     }
+  }
+  for (const [index, cast] of arena.casts.entries()) {
+    let row = calloutRows.get(cast);
+    if (!row) {
+      row = document.createElement('div');
+      row.dataset.faction = cast.side===0?'tech':'magic';
+      const name = document.createElement('span');
+      name.textContent = (cast.label?cast.label+' · ':'')+skills[cast.talent][0];
+      if (cast.actor>=0) row.append(sprites.portrait(cast.side,cast.actor,cast.side===1));
+      row.append(name);
+      calloutRows.set(cast,row);
+      callouts.append(row);
+    }
+    row.style.setProperty('--slot',arena.casts.length-1-index);
+    row.classList.toggle('leaving',cast.leaving);
   }
 }
 
@@ -328,7 +338,7 @@ function step(now) {
     return;
   }
   const previousPhase=state.phase;
-  if (!wasStopped) pending+=dt;
+  if (!wasStopped) pending+=dt*(previousPhase==='FIGHT'?battleSpeed:1);
   while(pending>=1/60) {
     api.step(1/60, arena.emit);
     pending-=1/60;
@@ -381,6 +391,11 @@ fight.onclick = () => {
   }
 };
 byId('pause').onclick=showPause;
+speedButton.onclick=()=>{
+  battleSpeed=battleSpeed===1?2:1;
+  speedButton.textContent=battleSpeed+'×';
+  speedButton.setAttribute('aria-pressed',String(battleSpeed===2));
+};
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
 byId('retry').onclick=()=>location.reload();
@@ -404,7 +419,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=power-duel'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
+    import('./engine.mjs?v=battle-tempo'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);

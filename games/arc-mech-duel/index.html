@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#211627">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=power-duel">
+  <link rel="stylesheet" href="./game.css?v=battle-tempo">
 </head>
 <body>
 <main>
@@ -25,13 +25,14 @@
     <header class="hud">
       <div><span>回合</span> <strong id="round"></strong></div>
       <div><span class="chip" aria-hidden="true"></span><span>筹码</span> <strong id="chips"></strong></div>
+      <button id="battle-speed" type="button" aria-label="二倍观战速度" aria-pressed="false" title="切换观战速度">1×</button>
       <button id="pause" type="button" aria-label="暂停" aria-haspopup="dialog"><span class="pixel-icon icon-pause" aria-hidden="true"></span></button>
     </header>
     <div class="arena">
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
       <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技军团剩余生命"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法议会剩余生命"></meter></div>
       <div id="arena-alert" role="status" hidden></div>
-      <div class="skill-callouts" aria-hidden="true"><div hidden><span></span></div><div hidden><span></span></div></div>
+      <div class="skill-callouts" aria-hidden="true"></div>
       <output id="verdict" aria-live="polite" hidden>
         <strong id="verdict-title"></strong>
         <span id="verdict-detail"></span>
@@ -56,6 +57,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=power-duel"></script>
+<script type="module" src="./game.mjs?v=battle-tempo"></script>
 </body>
 </html>
