@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f1d">
+  <title>械术对决</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main>
+  <section id="loading" class="entry">
+    <p role="status">正在连接战场…</p>
+    <button id="retry" hidden>重试</button>
+  </section>
+  <section id="home" class="entry" hidden>
+    <img class="logo" src="./assets/logo.webp" alt="械术对决">
+    <p>科技与魔法在裂隙中交锋。观察双方阵容，预测下一场的赢家。</p>
+    <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button></div>
+  </section>
+  <section id="game" hidden>
+    <header class="hud">
+      <div><span>回合</span> <strong id="round"></strong></div>
+      <div><span>筹码</span> <strong id="chips"></strong></div>
+      <button id="pause" aria-label="暂停">Ⅱ</button>
+    </header>
+    <div class="arena">
+      <canvas width="320" height="156" aria-label="自动战斗画面"></canvas>
+      <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技战力"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法战力"></meter></div>
+      <output id="verdict" hidden></output>
+    </div>
+    <div id="teams"></div>
+    <section id="controls">
+      <div class="choice"><span>使用筹码</span><div id="stakes" role="group" aria-label="选择筹码比例"></div></div>
+      <button class="primary" id="fight">开始观战</button>
+    </section>
+    <details id="ledger"><summary>回合记录</summary><ol></ol></details>
+  </section>
+</main>
+<dialog><div id="dialog-content"></div></dialog>
+<template id="team">
+  <article class="team">
+    <header><b></b><span class="odds"></span></header>
+    <ul class="roster"></ul>
+    <button class="support" aria-pressed="false"></button>
+  </article>
+</template>
+<script type="module" src="./game.mjs"></script>
+</body>
+</html>

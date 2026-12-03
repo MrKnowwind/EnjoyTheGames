@@ -1,6 +1,13 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "arc-mech-duel",
+    title: "械术对决",
+    category: "策略",
+    description: "看阵容、猜胜负，观战科技军团与魔法议会的十轮交锋。",
+    orientation: "landscape",
+  },
+  {
     id: "paper-foldeluna",
     title: "月下折纸",
     category: "益智",

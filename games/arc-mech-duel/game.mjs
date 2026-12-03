@@ -1,0 +1,212 @@
+import { makeArena, portrait } from './arena.mjs';
+
+const byId = id => document.getElementById(id);
+const faction = ['科技军团', '魔法议会'];
+const rank = ['士兵','精英','首领'];
+const skill = {
+  FROST:'磁脉冲 · 减速并溅射', ASH_WHEEL:'合金横扫 · 范围打击',
+  QUAKE:'重力震荡 · 大范围伤害与减速', VOLLEY:'轨道火力 · 同时攻击多个目标',
+  ECLIPSE:'月蚀印记 · 降低目标伤害', ROSE_GUARD:'花冠护佑 · 治疗并提供护盾',
+  WILDFIRE:'日蚀炎柱 · 大范围灼击', NIGHTFALL:'影界穿行 · 闪现并重创残血敌人',
+};
+const dialog = document.querySelector('dialog');
+const content = byId('dialog-content');
+const teams = byId('teams');
+const fight = byId('fight');
+const stakes = byId('stakes');
+const ledger = byId('ledger').querySelector('ol');
+const sign = value => value > 0 ? '+'+value : String(value);
+const number = new Intl.NumberFormat('zh-CN');
+let api, arena, state, frame=0, last=0, pending=0, selectedSide=-1, selectedStake=0;
+let consent = false;
+try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function popup(title, body) {
+  content.innerHTML = '<h2>'+title+'</h2>'+body;
+  if (!dialog.open) dialog.showModal();
+}
+
+function showConsent() {
+  popup('开始前请确认',
+    '<p>本游戏使用虚拟筹码，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
+    '<label><input id="age" type="checkbox">我已达到居住地的法定博彩年龄。</label>'+
+    '<label><input id="terms" type="checkbox">我同意仅使用游戏内虚拟筹码参与模拟竞猜。</label>'+
+    '<div><button data-close>返回</button><button id="accept" class="primary" disabled>进入竞技场</button></div>');
+  content.onchange = () => { byId('accept').disabled = !byId('age').checked || !byId('terms').checked; };
+  byId('accept').onclick = () => {
+    consent = true;
+    try { localStorage.setItem('arc-mech-duel:consent','1'); } catch {}
+    dialog.close();
+    enter();
+  };
+}
+
+function enter() {
+  if (!consent) { showConsent(); return; }
+  byId('home').hidden = true;
+  byId('game').hidden = false;
+  update();
+}
+
+function showHelp() {
+  popup('如何观战',
+    '<ol><li>查看两侧单位、数量、技能和赔率，选出你支持的一方。</li>'+
+    '<li>分配虚拟筹码后观战。单位自动移动和施放技能。</li>'+
+    '<li>猜中按赔率结算，平局退回筹码。连中三次解锁一次全押。</li>'+
+    '<li>一轮挑战有十场比赛，最后以剩余筹码计分。</li></ol>'+
+    '<div><button class="primary" data-close>了解了</button></div>');
+}
+
+function showPause() {
+  popup('观战暂停','<div><button data-close class="primary">继续</button><button id="leave">返回主页</button></div>');
+  byId('leave').onclick = () => {
+    byId('game').hidden = true;
+    byId('home').hidden = false;
+    dialog.close();
+  };
+}
+
+function update() {
+  state = api.state();
+  byId('round').textContent = state.round+' / 10';
+  byId('chips').textContent = number.format(state.chips);
+  const scouting = state.phase==='SCOUT';
+  const watching = state.phase==='FIGHT';
+  const complete = state.phase==='FINAL';
+  document.querySelector('.choice').hidden = !scouting || !state.chips;
+  fight.disabled = watching || (scouting && state.chips>0 && selectedSide<0);
+  fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无筹码 · 仅观战';
+  teams.replaceChildren(...state.teams.map((team,side) => {
+    const card = byId('team').content.firstElementChild.cloneNode(true);
+    card.classList.toggle('magic',side===1);
+    card.querySelector('header b').textContent = faction[side];
+    card.querySelector('.odds').textContent = (team.odds/100).toFixed(2)+'× · '+team.power+' 战力';
+    const roster = card.querySelector('.roster');
+    for (const unit of team.roster) {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      const count = document.createElement('b');
+      label.textContent = unit.name;
+      if (skill[unit.talent]) { label.textContent += unit.tier===2?' ◆':' ◇'; row.tabIndex=0; }
+      row.title = rank[unit.tier]+(skill[unit.talent]?' · '+skill[unit.talent]:'');
+      count.textContent = '×'+unit.count;
+      row.append(portrait(unit,side),label,count);
+      roster.append(row);
+    }
+    const support = card.querySelector('.support');
+    support.hidden = !scouting || !state.chips;
+    support.textContent = side?'支持魔法':'支持科技';
+    support.setAttribute('aria-pressed',String(side===selectedSide));
+    support.onclick = () => {
+      selectedSide=side;
+      for (const [index, button] of Array.from(teams.querySelectorAll('.support')).entries()) {
+        button.setAttribute('aria-pressed',String(index===side));
+      }
+      fight.disabled = false;
+    };
+    return card;
+  }));
+  stakes.replaceChildren(...['10%','25%','50%','全押'].map((label,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=label;
+    button.disabled=index===3&&!state.allIn;
+    button.title=button.disabled?'连续猜中三场后解锁':'';
+    button.setAttribute('aria-pressed',String(selectedStake===index));
+    button.onclick=()=>{
+      selectedStake=index;
+      for (const [i, control] of Array.from(stakes.children).entries()) control.setAttribute('aria-pressed',String(index===i));
+    };
+    return button;
+  }));
+  ledger.replaceChildren(...state.results.map(([round,winner,pick,net])=>{
+    const entry=document.createElement('li');
+    entry.textContent='第 '+round+' 场 · '+(winner<0?'平局':faction[winner]+'获胜')+
+      ' · '+(pick<0?'仅观战':sign(net)+' 筹码');
+    return entry;
+  }));
+  const verdict=byId('verdict');
+  verdict.hidden=scouting||watching;
+  if (!verdict.hidden) {
+    verdict.textContent=complete?'挑战结束 · '+number.format(state.chips)+' 筹码':
+      (state.winner<0?'平局':faction[state.winner]+'获胜')+' · '+sign(state.net);
+  }
+  paint();
+  queue();
+}
+
+function paint() {
+  for (const [i, id] of ['tech-hp','magic-hp'].entries()) byId(id).value=state.hp[i];
+  byId('clock').textContent=state.phase==='SCOUT'?'VS':Math.max(0,Math.ceil(24-state.time))+'秒';
+  arena.draw(state);
+}
+
+function queue() {
+  if (!frame && !dialog.open && !document.hidden && !byId('game').hidden &&
+      (state.phase==='FIGHT' || arena.active)) {
+    frame=requestAnimationFrame(step);
+  }
+}
+
+function step(now) {
+  frame=0;
+  if (dialog.open || document.hidden || byId('game').hidden) { last=0; return; }
+  const dt=last?Math.min(.08,(now-last)/1000):0;
+  last=now;
+  const previousPhase=state.phase;
+  pending+=dt;
+  while(pending>=1/60) {
+    api.step(1/60, arena.emit);
+    pending-=1/60;
+  }
+  arena.tick(dt);
+  state=api.state();
+  if (state.phase!==previousPhase) { update(); return; }
+  paint();
+  if (state.phase!=='FIGHT' && !arena.active) last=0;
+  queue();
+}
+
+fight.onclick = () => {
+  if (state.phase==='SCOUT') {
+    if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
+  } else {
+    if (state.phase==='FINAL') api.reset();
+    else api.advance();
+    selectedSide=-1;
+    selectedStake=0;
+  }
+  last=0;
+  pending=0;
+  arena.clear();
+  update();
+};
+byId('pause').onclick=showPause;
+byId('play').onclick=enter;
+byId('help').onclick=showHelp;
+byId('retry').onclick=()=>location.reload();
+dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if(state)queue(); });
+content.addEventListener('click',e=>{ if(e.target.hasAttribute('data-close'))dialog.close(); });
+document.addEventListener('visibilitychange',()=>{ last=0; if(state)queue(); });
+
+async function decode(path) {
+  const image = new Image();
+  image.src = path;
+  await image.decode();
+  return image;
+}
+
+try {
+  const [{setup}, background] = await Promise.all([
+    import('./engine.mjs'), decode('./assets/arena.webp'), decode('./assets/logo.webp'),
+  ]);
+  api=setup();
+  arena=makeArena(document.querySelector('.arena canvas'),background,motion);
+  byId('loading').hidden=true;
+  byId('home').hidden=false;
+} catch(error) {
+  console.error(error);
+  byId('loading').querySelector('p').textContent='战场资源加载失败，请重试。';
+  byId('retry').hidden=false;
+}
