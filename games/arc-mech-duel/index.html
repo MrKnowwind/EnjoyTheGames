@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#211627">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=random-roster">
+  <link rel="stylesheet" href="./game.css?v=arena-motion">
 </head>
 <body>
 <main>
@@ -31,12 +31,16 @@
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
       <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技军团剩余生命"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法议会剩余生命"></meter></div>
       <div class="skill-callouts" aria-hidden="true"><span hidden></span><span hidden></span></div>
-      <output id="verdict" hidden></output>
+      <output id="verdict" aria-live="polite" hidden>
+        <strong id="verdict-title"></strong>
+        <span id="verdict-detail"></span>
+      </output>
     </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
       <div id="teams"></div>
       <section id="controls">
         <div class="choice"><span>使用筹码</span><div id="stakes" role="group" aria-label="选择筹码比例"></div></div>
+        <p id="locked-stake" hidden></p>
         <button class="primary" id="fight">开始观战</button>
       </section>
       <details id="ledger"><summary>回合记录</summary><ol></ol></details>
@@ -51,6 +55,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=random-roster"></script>
+<script type="module" src="./game.mjs?v=arena-motion"></script>
 </body>
 </html>

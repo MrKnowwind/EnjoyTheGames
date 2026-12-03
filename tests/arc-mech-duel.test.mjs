@@ -71,6 +71,34 @@ test("winning doubles the stake, losing forfeits it and a draw returns it", () =
   assert.deepEqual(outcomes, new Set(["win", "loss", "draw"]));
 });
 
+test("all-in locks every chip, returns zero on a loss, and ends just that challenge", () => {
+  const duel = setup(1);
+  for (let round = 1; round <= 3; round++) {
+    assert.equal(duel.start(1, 0), true);
+    assert.equal(settle(duel).winner, 1);
+    duel.advance();
+  }
+  const stake = duel.state().chips;
+  assert.equal(duel.state().allIn, true);
+  assert.equal(duel.start(0, 3), true);
+  const locked = duel.state();
+  assert.equal(locked.stake, stake);
+  assert.equal(locked.stakeAll, true);
+  assert.equal(locked.chips, 0);
+  const result = settle(duel);
+  assert.equal(result.winner, 1);
+  assert.equal(result.phase, "FINAL");
+  assert.equal(result.busted, true);
+  assert.equal(result.chips, 0);
+  assert.equal(result.returned, 0);
+  assert.equal(result.net, -stake);
+  assert.equal(result.results.at(-1)[3], -stake);
+  duel.advance();
+  assert.equal(duel.state().chips, 0);
+  duel.reset();
+  assert.equal(duel.state().chips, 500);
+});
+
 test("the Flower Cleric can cast a protective ward before allies take damage", () => {
   const duel = setup(4);
   assert.ok(duel.state().teams[1].roster.some(unit => unit.talent === "ROSE_GUARD"));

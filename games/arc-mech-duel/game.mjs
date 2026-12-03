@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=random-roster';
+import { loadSprites, makeArena } from './arena.mjs?v=arena-motion';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -28,9 +28,11 @@ const fight = byId('fight');
 const stakes = byId('stakes');
 const ledger = byId('ledger').querySelector('ol');
 const callouts = document.querySelectorAll('.skill-callouts span');
-const sign = value => value > 0 ? '+'+value : String(value);
+const verdict = byId('verdict');
 const number = new Intl.NumberFormat('zh-CN');
+const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
+let advancing=false;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,6 +62,7 @@ function enter() {
   if (!consent) { showConsent(); return; }
   byId('home').hidden = true;
   byId('game').hidden = false;
+  if (!state) arena.marchIn();
   update();
 }
 
@@ -100,6 +103,7 @@ function showRestart() {
     selectedSide=-1;
     selectedStake=0;
     resetBattleView();
+    arena.marchIn();
     dialog.close();
     update();
     byId('pause').focus();
@@ -130,8 +134,12 @@ function update() {
   const watching = state.phase==='FIGHT';
   const complete = state.phase==='FINAL';
   document.querySelector('.choice').hidden = !scouting || !state.chips;
-  fight.disabled = watching || (scouting && state.chips>0 && selectedSide<0);
+  syncFight();
   fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无筹码 · 仅观战';
+  const locked = byId('locked-stake');
+  locked.hidden = scouting || !state.stake;
+  if (!locked.hidden) locked.textContent = '本场'+(state.stakeAll?'全押':'投入')+' '+number.format(state.stake)+' 筹码'+
+    (watching?' · 已锁定':' · 返还 '+number.format(state.returned));
   teams.replaceChildren(...state.teams.map((team,side) => {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
@@ -169,7 +177,7 @@ function update() {
       for (const [index, button] of Array.from(teams.querySelectorAll('.support')).entries()) {
         button.setAttribute('aria-pressed',String(index===side));
       }
-      fight.disabled = false;
+      syncFight();
     };
     return card;
   }));
@@ -192,19 +200,31 @@ function update() {
       ' · '+(pick<0?'仅观战':sign(net)+' 筹码');
     return entry;
   }));
-  const verdict=byId('verdict');
   verdict.hidden=scouting||watching;
   if (!verdict.hidden) {
-    verdict.textContent=complete?'挑战结束 · '+number.format(state.chips)+' 筹码':
-      (state.winner<0?'平局':faction[state.winner]+'获胜')+' · '+sign(state.net);
+    verdict.dataset.tone=state.net>0?'win':state.net<0?'loss':'draw';
+    byId('verdict-title').textContent=state.busted?'全押失败':complete?'挑战结束':
+      state.winner<0?'平局':faction[state.winner]+'获胜';
+    byId('verdict-detail').textContent=(state.stake?(state.net===0?'退回本金 '+number.format(state.returned):'净收益 '+sign(state.net))+' · ':'')+
+      '剩余 '+number.format(state.chips)+' 筹码';
+    if (!verdict.classList.contains('arriving')) verdict.classList.add('arriving');
+  } else {
+    verdict.classList.remove('arriving','leaving');
   }
   paint();
   queue();
 }
 
+function syncFight() {
+  fight.disabled = advancing || arena.marching || state.phase==='FIGHT' ||
+    (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
+}
+
 function paint() {
   for (const [i, id] of ['tech-hp','magic-hp'].entries()) byId(id).value=state.hp[i];
-  byId('clock').textContent=state.phase==='SCOUT'?'VS':Math.max(0,Math.ceil(24-state.time))+'秒';
+  const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?Math.max(0,Math.ceil(24-state.time))+'秒':'结束';
+  const clock=byId('clock');
+  if (clock.textContent!==timer) clock.textContent=timer;
   arena.draw(state,performance.now()/1000);
   for (const [side, element] of callouts.entries()) {
     const cast = arena.casts[side];
@@ -226,26 +246,38 @@ function queue() {
 function step(now) {
   frame=0;
   if (dialog.open || document.hidden || byId('game').hidden) { last=0; return; }
+  const dt=last?Math.min(.08,(now-last)/1000):0;
+  last=now;
+  const wasMarching=arena.marching;
+  const wasStopped=arena.stopped;
+  arena.tick(dt);
+  if (wasMarching && !arena.marching) {
+    if (advancing) { nextMatch(); return; }
+    syncFight();
+    paint();
+  }
   if (state.phase==='SCOUT') {
     const tick=Math.floor(now/125);
-    if (tick!==scoutFrame) {
+    if (arena.marching || tick!==scoutFrame) {
       scoutFrame=tick;
       arena.draw(state,now/1000);
     }
     queue();
     return;
   }
-  const dt=last?Math.min(.08,(now-last)/1000):0;
-  last=now;
   const previousPhase=state.phase;
-  pending+=dt;
+  if (!wasStopped) pending+=dt;
   while(pending>=1/60) {
     api.step(1/60, arena.emit);
     pending-=1/60;
+    if (arena.stopped) { pending=0; break; }
   }
-  arena.tick(dt);
   state=api.state();
-  if (state.phase!==previousPhase) { update(); return; }
+  if (state.phase!==previousPhase) {
+    arena.celebrate(state.winner, state.net);
+    update();
+    return;
+  }
   paint();
   if (state.phase!=='FIGHT' && !arena.active) last=0;
   queue();
@@ -254,20 +286,37 @@ function step(now) {
 function resetBattleView() {
   last=0;
   pending=0;
+  advancing=false;
+  verdict.classList.remove('arriving','leaving');
   arena.clear();
+}
+
+function nextMatch() {
+  if (state.phase==='FINAL') api.reset();
+  else api.advance();
+  selectedSide=-1;
+  selectedStake=0;
+  resetBattleView();
+  if (api.state().phase==='SCOUT') arena.marchIn();
+  update();
 }
 
 fight.onclick = () => {
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
+    resetBattleView();
+    update();
+  } else if (!motion.matches && (state.phase==='FINAL' || state.round<10)) {
+    advancing=true;
+    syncFight();
+    verdict.classList.remove('arriving');
+    verdict.classList.add('leaving');
+    arena.marchOut();
+    last=0;
+    queue();
   } else {
-    if (state.phase==='FINAL') api.reset();
-    else api.advance();
-    selectedSide=-1;
-    selectedStake=0;
+    nextMatch();
   }
-  resetBattleView();
-  update();
 };
 byId('pause').onclick=showPause;
 byId('play').onclick=enter;
@@ -293,7 +342,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=random-roster'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo.webp'),
+    import('./engine.mjs?v=arena-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);
