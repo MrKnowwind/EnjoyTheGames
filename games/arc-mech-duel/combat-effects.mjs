@@ -383,9 +383,20 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
   function milestone(fx,t) {
     const {kind,x,y,talent,side,value,seed}=fx;
     const p=out(t);
-    if (kind==='FRENZY' || kind==='RING' || kind==='RESULT') {
-      const color=kind==='RING'?gold:kind==='FRENZY'?crimson:value>0?'#9af5cb':value<0?'#ff8f79':violet;
-      const r=32+(reduced()?.65:p)*(kind==='RESULT'?78:109);
+    if (kind==='RESULT') {
+      const color=value>0?'#9af5cb':value<0?'#ff8f79':violet;
+      const radius=52+(reduced()?.70:p)*32;
+      for (const d of [-1,1]) {
+        const px=x+radius*d;
+        line(px-d*18,y,px+d*5,y,color,2.4);
+        burst('holy',px,y,18+7*(1-t),color);
+        motes(px,y,t,seed+d,color,5,14);
+      }
+      return;
+    }
+    if (kind==='FRENZY' || kind==='RING') {
+      const color=kind==='RING'?gold:crimson;
+      const r=32+(reduced()?.65:p)*109;
       if (kind==='RING') {
         bracket(x,y,r,Math.min(51,r*.44),color,3);
         line(x-r,y-23,x+r,y-23,gold,1.5);
@@ -393,7 +404,7 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
         for (const d of [-1,1]) {
           const px=x+r*d;
           line(px-d*29,y,px+d*8,y,color,3);
-          burst(kind==='RESULT'?'holy':'impact',px,y-7,19+9*(1-t),color);
+          burst('impact',px,y-7,19+9*(1-t),color);
           if (!reduced()) motes(px,y-7,t,seed+d,color,7,29);
         }
       }

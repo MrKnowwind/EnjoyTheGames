@@ -1,4 +1,4 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=combat-art';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=result-center';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -142,7 +142,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     }
     const duration=effectDuration(kind,talent,life,value);
     const simulated=kind==='WINDUP'||kind==='ARROW'||kind==='RUNE';
-    effects.push({kind,x,y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,age:0,seed:Math.random()*100,prominent,simulated});
+    effects.push({kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,age:0,seed:Math.random()*100,prominent,simulated});
   }
   function fadeCast(cast) {
     cast.life=Math.min(cast.life,castFade);
@@ -220,8 +220,8 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     get casts() { return castQueues.flatMap(queue=>queue.visible); },
     marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.59}; },
     marchOut(){ march={out:true,elapsed:0,duration:.39}; },
-    celebrate(winner, net) {
-      emit('RESULT',winner<0?160:winner===0?98:222,99,0,0,.96,'CLASSIC',net);
+    celebrate(net) {
+      emit('RESULT',160,78,0,0,.96,'CLASSIC',net);
     },
     get marching() { return march!==null; },
     get stopped() { return !reducedMotion.matches && stop>0; },
@@ -260,6 +260,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
       if (amount) ctx.drawImage(terrain,dx-4,dy-3,canvas.width+8,canvas.height+6);
       else ctx.drawImage(terrain,0,0);
       ctx.scale(canvas.width/320,canvas.height/156);
+      ctx.save();
       ctx.translate(dx/2,dy/2);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
@@ -269,7 +270,13 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
       for (const fx of effects) if (fx.prominent) visuals.drawEffect(fx,true);
       state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
       for (const fx of effects) if (!fx.prominent) visuals.drawEffect(fx,false);
-      for (const fx of effects) if (fx.prominent) visuals.drawEffect(fx,false);
+      let settlement;
+      for (const fx of effects) {
+        if (fx.kind==='RESULT') settlement=fx;
+        else if (fx.prominent) visuals.drawEffect(fx,false);
+      }
+      ctx.restore();
+      if (settlement) visuals.drawEffect(settlement,false);
     },
   };
 }

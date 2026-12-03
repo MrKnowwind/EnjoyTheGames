@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=combat-art';
+import { loadSprites, makeArena } from './arena.mjs?v=result-center';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -350,7 +350,7 @@ function step(now) {
   }
   state=api.state();
   if (state.phase!==previousPhase) {
-    arena.celebrate(state.winner, state.net);
+    arena.celebrate(state.net);
     update();
     return;
   }
