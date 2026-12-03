@@ -90,15 +90,19 @@ main { min-height: 100dvh; background: #261d23; }
 .skill-callouts { position: absolute; inset: auto 9px 9px; pointer-events: none; }
 .skill-callouts > div {
   position: absolute; inset-inline-start: 0; bottom: calc(var(--slot) * 28px);
-  display: flex; align-items: center; gap: .3rem; min-height: 24px;
+  display: flex; align-items: center; gap: .3rem; min-height: 24px; max-inline-size: calc(50% - 3px);
   padding: 0 .45rem 0 .18rem; border: 1px solid #79bcb6; background: #222437ed;
   color: #b8f5e7; font-size: clamp(.64rem,1.65vw,.82rem); font-weight: 850;
   box-shadow: inset 0 2px #fff3d426; clip-path: var(--cut);
   transition: bottom 160ms ease-out, opacity 180ms ease-out;
   animation: cast-enter 160ms ease-out;
 }
-.skill-callouts > div[data-faction="magic"] { border-color: #e2ac7e; background: #392036ed; color: #ffe0b1; }
-.skill-callouts canvas { width:22px; height:22px; border: 0; }
+.skill-callouts > div[data-faction="magic"] {
+  inset-inline: auto 0; flex-direction: row-reverse; padding: 0 .18rem 0 .45rem;
+  border-color: #e2ac7e; background: #392036ed; color: #ffe0b1;
+}
+.skill-callouts canvas { flex: none; width:22px; height:22px; border: 0; }
+.skill-callouts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skill-callouts .leaving { opacity: 0; }
 @keyframes cast-enter { from { translate: 0 4px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .skill-callouts > div { animation: none; transition-property: opacity; } }

@@ -291,7 +291,9 @@ function paint() {
       calloutRows.delete(cast);
     }
   }
-  for (const [index, cast] of arena.casts.entries()) {
+  const slotsBySide = [0,0];
+  for (const cast of arena.casts) slotsBySide[cast.side]++;
+  for (const cast of arena.casts) {
     let row = calloutRows.get(cast);
     if (!row) {
       row = document.createElement('div');
@@ -303,7 +305,7 @@ function paint() {
       calloutRows.set(cast,row);
       callouts.append(row);
     }
-    row.style.setProperty('--slot',arena.casts.length-1-index);
+    row.style.setProperty('--slot',--slotsBySide[cast.side]);
     row.classList.toggle('leaving',cast.leaving);
   }
 }
