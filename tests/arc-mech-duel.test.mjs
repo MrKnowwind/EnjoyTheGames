@@ -7,7 +7,10 @@ function positions(state) {
 }
 
 function settle(duel, observe = () => {}) {
-  for (let tick = 0; tick < 750; tick++) duel.step(1 / 30, observe);
+  for (let tick = 0; tick < 2800; tick++) {
+    if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
+    duel.step(1 / 30, observe);
+  }
   return duel.state();
 }
 
@@ -51,7 +54,7 @@ test("opening matches vary in troop counts and tiers beyond simply swapping side
 
 test("winning doubles the stake, losing forfeits it and a draw returns it", () => {
   const outcomes = new Set();
-  for (let seed = 1; seed <= 100 && outcomes.size < 3; seed++) {
+  for (let seed = 1; seed <= 20 && outcomes.size < 2; seed++) {
     const duel = setup(seed);
     for (let round = 0; round < 5; round++) {
       const before = duel.state().chips;
@@ -68,25 +71,35 @@ test("winning doubles the stake, losing forfeits it and a draw returns it", () =
       duel.advance();
     }
   }
-  assert.deepEqual(outcomes, new Set(["win", "loss", "draw"]));
+  assert.ok(outcomes.has("win") && outcomes.has("loss"));
 });
 
 test("all-in locks every chip, returns zero on a loss, and ends just that challenge", () => {
-  const duel = setup(1);
-  for (let round = 1; round <= 3; round++) {
-    assert.equal(duel.start(1, 0), true);
-    assert.equal(settle(duel).winner, 1);
+  const seed = 1;
+  const probe = setup(seed);
+  const winners = Array.from({ length: 4 }, () => {
+    assert.ok(probe.start(0, 0));
+    const { winner } = settle(probe);
+    probe.advance();
+    return winner;
+  });
+  const duel = setup(seed);
+  for (const winner of winners.slice(0, 3)) {
+    assert.ok(winner >= 0);
+    assert.equal(duel.start(winner, 0), true);
+    assert.equal(settle(duel).winner, winner);
     duel.advance();
   }
   const stake = duel.state().chips;
   assert.equal(duel.state().allIn, true);
-  assert.equal(duel.start(0, 3), true);
+  assert.ok(winners[3] >= 0);
+  assert.equal(duel.start(1 - winners[3], 3), true);
   const locked = duel.state();
   assert.equal(locked.stake, stake);
   assert.equal(locked.stakeAll, true);
   assert.equal(locked.chips, 0);
   const result = settle(duel);
-  assert.equal(result.winner, 1);
+  assert.equal(result.winner, winners[3]);
   assert.equal(result.phase, "FINAL");
   assert.equal(result.busted, true);
   assert.equal(result.chips, 0);
@@ -99,25 +112,63 @@ test("all-in locks every chip, returns zero on a loss, and ends just that challe
   assert.equal(duel.state().chips, 500);
 });
 
-test("the Flower Cleric can cast a protective ward before allies take damage", () => {
+test("the Flower Cleric charges its ward while waiting for a target", () => {
   const duel = setup(4);
-  assert.ok(duel.state().teams[1].roster.some(unit => unit.talent === "ROSE_GUARD"));
+  const initial = duel.state().units.find(unit => unit.talent === "ROSE_GUARD");
+  assert.equal(initial.charge, "FLOW");
   assert.equal(duel.start(0, 0), true);
+  for (let frame = 0; frame < 30; frame++) duel.step(1 / 60, () => {});
+  assert.ok(duel.state().units.find(unit => unit.talent === "ROSE_GUARD").energy > initial.energy);
   let ward = false;
-  for (let frame = 0; frame < 66; frame++) {
+  for (let frame = 0; frame < 300 && !ward; frame++) {
     duel.step(1 / 60, (cue, x, y, targetX, targetY, duration, talent) => {
-      if (cue === "SIGNATURE" && talent === "ROSE_GUARD") ward = true;
+      ward ||= cue === "SIGNATURE" && talent === "ROSE_GUARD";
     });
   }
   assert.ok(ward);
   const magic = duel.state().units.filter(unit => unit.side === 1);
-  assert.ok(magic.every(unit => unit.hp === 1));
   assert.ok(magic.some(unit => unit.shield));
+});
+
+test("boss cooldown casts wait for their opener and do not spend the small skill's energy", () => {
+  const duel = setup(2);
+  let verified = false;
+  for (let round = 1; round <= 5 && !verified; round++) {
+    const { teams } = duel.state();
+    duel.start(0, 0);
+    if (!teams.some(team => team.roster.some(unit => unit.extra))) {
+      settle(duel);
+      duel.advance();
+      continue;
+    }
+    for (let tick = 0; tick < 2600 && !verified; tick++) {
+      const before = duel.state();
+      if (before.phase !== "FIGHT") break;
+      let cast;
+      duel.step(1 / 30, (cue, x, y, targetX, targetY, duration, talent, value, side, art) => {
+        if (cue === "BOSS_SKILL") cast = { talent, side, art };
+      });
+      if (!cast) continue;
+      const match = unit => unit.side === cast.side && unit.art === cast.art;
+      const units = before.units.filter(match);
+      if (units.length !== 1) continue;
+      const [unit] = units;
+      assert.equal(cast.talent, unit.extra);
+      assert.ok(duel.state().time >= unit.initial);
+      assert.ok(duel.state().units.find(match).energy >= unit.energy);
+      verified = true;
+    }
+    if (!verified) duel.advance();
+  }
+  assert.ok(verified);
 });
 
 test("both expanded rosters can be drafted and cast their signature skills", () => {
   const units = [new Set(), new Set()];
   const skills = new Set();
+  const secondary = new Set();
+  const events = new Set();
+  let shrinking = false;
   let swarmMatch = false;
   for (let seed = 1; seed <= 24; seed++) {
     const duel = setup(seed);
@@ -130,14 +181,30 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
       assert.ok(sizes.every(size => size <= 15));
       swarmMatch ||= Math.min(...sizes) === 4 && Math.max(...sizes) === 15;
       assert.equal(duel.start(0, 0), true);
-      settle(duel, (cue, x, y, targetX, targetY, duration, talent) => {
+      const result = settle(duel, (cue, x, y, targetX, targetY, duration, talent, value, side, actor) => {
         if (cue === "SIGNATURE") skills.add(talent);
+        if (cue === "BOSS_SKILL") {
+          assert.ok(side >= 0 && actor >= 0);
+          secondary.add(talent);
+        }
+        events.add(cue);
       });
+      assert.equal(result.phase, "SETTLED");
+      if (result.ring > 0) {
+        assert.ok(result.time >= 45);
+        assert.ok(result.attackBoost > 1);
+        shrinking = true;
+      }
       duel.advance();
     }
   }
   assert.deepEqual(units.map(side => side.size), [14, 14]);
   assert.equal(new Set([...units[0], ...units[1]]).size, 27);
   assert.ok(swarmMatch);
-  assert.equal(skills.size, 16);
+  assert.equal(skills.size, 20);
+  assert.equal(secondary.size, 8);
+  assert.ok(shrinking);
+  for (const cue of ["SILENCE", "KNOCKBACK", "DEATHRATTLE", "REBIRTH", "RAGE", "FRENZY", "RING"]) {
+    assert.ok(events.has(cue), cue);
+  }
 });

@@ -1,34 +1,67 @@
-import { loadSprites, makeArena } from './arena.mjs?v=arena-motion';
+import { loadSprites, makeArena } from './arena.mjs?v=power-duel';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const skills = {
-  FROST: ['磁脉冲', '向目标发射磁脉冲，伤害附近敌人并降低它们的移速。'],
-  ASH_WHEEL: ['合金横扫', '用液压撞锤扫击主目标，并伤害其周围敌人。'],
-  QUAKE: ['重力震荡', '重击引发大范围冲击波，伤害并减速敌人。'],
-  VOLLEY: ['轨道火力', '对主目标开火，同时向射程内最多两个其他敌人发射副弹。'],
-  ECLIPSE: ['月蚀印记', '对目标施加印记，在短时间内降低其伤害。'],
+  FROST: ['磁脉冲', '磁脉冲击退敌人，伤害并减速目标附近的敌人。'],
+  ASH_WHEEL: ['合金横扫', '撞锤横扫并击退主目标。生命降到 45% 后狂暴。'],
+  QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
+  VOLLEY: ['轨道火力', '同时向附近敌人发射副弹，在主目标位置留下持续伤害区。'],
+  ECLIPSE: ['月蚀印记', '降低目标伤害并沉默 2.55 秒，打断正在蓄力的技能。'],
   ROSE_GUARD: ['花冠护佑', '优先治疗受伤的友军并授予一层护盾。友军健康时也可预先施盾。'],
-  WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，对其周围的敌人造成大范围伤害。'],
-  NIGHTFALL: ['影界穿行', '闪到目标身后发动斩击，对低血量敌人造成额外伤害。'],
-  MENDER: ['纳米修复', '治疗最多两名友军，并清除减速。技能就绪后会等待合适的修复目标。'],
+  WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
+  NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
+  MENDER: ['纳米修复', '治疗最多两名友军，清除主目标的减速与沉默。技力满后会等待修复目标。'],
   DUSK_SHOT: ['磁轨穿刺', '优先狙击射程内生命比例最低的敌方远程单位，造成额外伤害。'],
-  BULWARK: ['矩阵屏障', '重击后补充吸收下一击伤害的护盾，装甲还能降低受到的伤害。'],
-  RAGE: ['链式电弧', '脉冲会跳跃至目标附近的另一名敌人。生命低于一半后，出手更频繁。'],
+  BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
+  RAGE: ['链式电弧', '电弧最多再弹射三次。低血量时狂暴，阵亡后留下持续放电区。'],
   RIME_GUARD: ['霜晶壁垒', '攻击后补充护盾。护盾抵挡伤害时，降低攻击者的移动速度。'],
-  VENOM: ['蛇毒刻印', '给目标施加刻印，随后追加两次毒伤。'],
-  BLOODAXE: ['血月突袭', '突进并横扫附近敌人。自身生命低于一半后，攻击会回复生命。'],
-  EXECUTE: ['晨辉裁决', '突进斩击敌人，对生命低于四成的目标造成额外伤害。'],
+  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤。阵亡后留下短时毒雾。'],
+  BLOODAXE: ['血月突袭', '突进并横扫、击退敌人。狂暴后攻击会回复生命。'],
+  EXECUTE: ['晨辉裁决', '突进斩击残血敌人，技能击倒目标后为自己补充护盾。'],
+  WARD: ['护卫姿态', '为自己和附近一名友军补充护盾。'],
+  RAM: ['撞击', '击退主目标并波及周围敌人。'],
+  PIERCE: ['弹射', '强化射击，并向主目标附近另一名敌人弹射。'],
+  EMBER: ['灼痕', '在主目标脚下留下小范围持续伤害区。'],
+  AID: ['战地急救', '治疗受伤友军，清除其减速与沉默。'],
+  JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
+  ANCHOR: ['锚定力场', '伤害并长时间减速周围敌人。'],
+  SCAN: ['目标标记', '优先标记并沉默脆弱的后排单位。'],
+  BULKHEAD: ['展开隔舱', '为附近至多三名没有护盾的友军补充护盾。'],
+  OVERLOAD: ['过载电场', '在敌人脚下留下持续放电区。'],
+  PYRE: ['日冕封印', '点燃敌人脚下的大范围场地，二阶段持续更久。'],
+  SHROUD: ['影缚印记', '优先沉默后排并闪到其附近。毒圈接近闭合时留在原位。'],
+  BLOOD_MOON: ['血月引力', '把附近敌人拉向自己并造成伤害。'],
+  DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
 };
+const backgrounds = [
+  {
+    0:'盾卫机兵原本守在工坊闸门口，后来跟随军团保护远征队。',
+    1:'脉冲无人机是从矿区巡检机改装来的，擅长在障碍物间寻找射击窗口。',
+    6:'这名受雇的边境佣兵换上了轻型外骨骼，负责近身护送。',
+    7:'液压工兵平时切割废旧装甲，上战场时沿用那套履带和锯具。',
+    8:'电弧步兵背着便携电容，专门穿过狭窄工事开辟路线。',
+    9:'潜跃斥候总在巡逻队之前出发，靠轻型装甲快速穿过战线。',
+  },
+  {
+    0:'符文侍卫守过许多旧法塔，盾面记着他们巡守过的道路。',
+    1:'星火弓手在暮色山道巡逻，习惯从移动的火把间辨认目标。',
+    6:'这名受雇的边境佣兵带着磨旧的皮盾，替议会护送学徒。',
+    7:'烈焰学徒从炉房学习控火，出战时仍带着那根旧木杖。',
+    8:'林语医士沿林缘村落行医，战袍里缝着从故乡带出的草药。',
+    9:'疾风剑客曾在峡谷驿道送信，过招时仍像避开迎面乱石那样灵巧。',
+  },
+];
 const dialog = document.querySelector('dialog');
 const content = byId('dialog-content');
 const teams = byId('teams');
 const fight = byId('fight');
 const stakes = byId('stakes');
 const ledger = byId('ledger').querySelector('ol');
-const callouts = document.querySelectorAll('.skill-callouts span');
+const callouts = document.querySelectorAll('.skill-callouts > div');
 const verdict = byId('verdict');
+const alert = byId('arena-alert');
 const number = new Intl.NumberFormat('zh-CN');
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
@@ -68,8 +101,10 @@ function enter() {
 
 function showHelp() {
   popup('如何观战',
-    '<ol><li>观察双方随机抽出的阵容。点按精英或首领，可以查看专属技能。</li>'+
+    '<ol><li>观察双方随机抽出的阵容，点按任一兵种查看技能。单位生命条下方是技力条。</li>'+
     '<li>分配虚拟筹码后观战。单位自动移动和施放技能。</li>'+
+    '<li>攻回靠普攻积攒技力，缓回随时间恢复。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
+    '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
     '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。连中三次解锁一次全押。</li>'+
     '<li>一轮挑战有十场比赛，最后以剩余筹码计分。</li></ol>'+
     '<div><button class="primary" data-close>了解了</button></div>');
@@ -112,18 +147,31 @@ function showRestart() {
 
 function showSkill(unit, side) {
   const [name, detail] = skills[unit.talent];
-  const timing = unit.tier===2 || unit.talent==='ROSE_GUARD' ? '首次出手' : '第二次出手';
   popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
-    '<p class="skill-description"></p><p class="skill-timing"></p>'+
+    '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing"></p>'+
+    '<div class="extra-skill" hidden><h3></h3><p></p></div>'+
     '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   card.querySelector('h3').textContent = name;
   content.querySelector('.skill-description').textContent = detail;
-  content.querySelector('.skill-timing').textContent = unit.talent==='MENDER'
-    ? '第二次出手起就绪，有受伤或被减速的友军进入范围时施放。'
-    : timing+'施放，随后每三次出手施放一次。';
+  const bio = content.querySelector('.unit-background');
+  const background = backgrounds[side][unit.art];
+  if (background) {
+    bio.hidden = false;
+    bio.textContent = background;
+  }
+  const charge = unit.charge==='FLOW'?'缓回 · 随时间恢复技力。':unit.role===0?
+    '攻回 · 普攻积攒技力，受击也会少量恢复。':'攻回 · 普攻积攒技力。';
+  const phase = unit.phases>1?' 第一次生命归零后进入二阶段，恢复部分生命并释放领域。':'';
+  content.querySelector('.skill-timing').textContent = charge+phase;
+  const extra = content.querySelector('.extra-skill');
+  if (unit.extra && skills[unit.extra]) {
+    extra.hidden = false;
+    extra.querySelector('h3').textContent = skills[unit.extra][0]+' · 独立冷却';
+    extra.querySelector('p').textContent = '初动 '+unit.initial+' 秒，冷却 '+unit.cooldown+' 秒。'+skills[unit.extra][1];
+  }
 }
 
 function update() {
@@ -160,7 +208,7 @@ function update() {
         button.setAttribute('aria-label',unit.name+' · '+rank[unit.tier]+' · '+skills[unit.talent][0]);
         const tier = document.createElement('small');
         tier.className = unit.tier===2?'boss-tier':'';
-        tier.textContent = rank[unit.tier];
+        tier.textContent = unit.tier===0?(unit.charge==='FLOW'?'缓回':'攻回'):rank[unit.tier];
         label.append(tier);
         button.append(...parts);
         button.onclick = () => showSkill(unit,side);
@@ -222,17 +270,31 @@ function syncFight() {
 
 function paint() {
   for (const [i, id] of ['tech-hp','magic-hp'].entries()) byId(id).value=state.hp[i];
-  const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?Math.max(0,Math.ceil(24-state.time))+'秒':'结束';
+  const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?Math.floor(state.time)+'秒':'结束';
   const clock=byId('clock');
   if (clock.textContent!==timer) clock.textContent=timer;
+  const zone = state.phase==='FIGHT'
+    ? state.time>=45?'ring':state.attackBoost>1?'frenzy':'' : '';
+  if (alert.dataset.zone!==zone) {
+    alert.dataset.zone = zone;
+    alert.hidden = !zone;
+    alert.textContent = zone==='ring'?'毒圈收缩 · 圈外持续伤害':zone==='frenzy'?'双方攻击提升':'';
+  }
   arena.draw(state,performance.now()/1000);
   for (const [side, element] of callouts.entries()) {
     const cast = arena.casts[side];
     const name = cast ? skills[cast.talent]?.[0] : '';
-    const message = name ? (cast.charging?'蓄力 · ':'')+name : '';
+    const message = name ? (cast.label?cast.label+' · ':cast.charging?'蓄力 · ':'')+name : '';
     element.hidden = !message;
     element.classList.toggle('casting',Boolean(message && !cast.charging));
-    if (element.textContent!==message) element.textContent = message;
+    const label=element.lastElementChild;
+    if (label.textContent!==message) label.textContent = message;
+    const actor=cast?.actor ?? -1;
+    if (element.dataset.actor!==String(actor)) {
+      element.querySelector('canvas')?.remove();
+      element.dataset.actor=String(actor);
+      if (actor>=0) element.prepend(sprites.portrait(side,actor,side===1));
+    }
   }
 }
 
@@ -342,7 +404,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=arena-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo.webp'),
+    import('./engine.mjs?v=power-duel'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);

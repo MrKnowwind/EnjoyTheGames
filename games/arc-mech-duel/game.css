@@ -44,7 +44,7 @@ main { min-height: 100dvh; background: #261d23; }
   background: linear-gradient(#26183038 20%,#1a1023e6 82%), url('./assets/arena-pixel.webp') center/cover;
   image-rendering: pixelated;
 }
-.logo { width: min(78vw, 590px); max-height: 32dvh; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 5px #201025); }
+.logo { width: min(78vw, 590px); max-height: 32dvh; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 4px #201025); }
 .entry p { max-width: 29rem; color: #ffdfb7; text-shadow: 1px 2px var(--ink); }
 .showcase { display: flex; align-items: center; justify-content: center; width: min(72vw, 400px); margin-block: -.45rem; }
 .showcase canvas { width: min(29vw, 21dvh, 140px); height: auto; image-rendering: pixelated; }
@@ -82,9 +82,12 @@ main { min-height: 100dvh; background: #261d23; }
 .arena canvas { width: 100%; display: block; aspect-ratio: 320 / 156; image-rendering: pixelated; border: 1px solid #241525; }
 .battle-hud { position: absolute; inset: 7px 9px auto; display: flex; align-items: center; gap: 8px; pointer-events: none; }
 .battle-hud b { text-align: center; min-width: 3rem; padding: .16em .2em; border: 2px solid #db9d60; background: #2c1d2b; color: #ffdf9a; font: 850 .9rem/1.15 ui-monospace, "Microsoft YaHei", monospace; clip-path: var(--cut); }
+#arena-alert { position:absolute; inset: 36px auto auto 50%; translate:-50% 0; padding:.12rem .5rem; border:1px solid #ec9a6e; background:#39232dee; color:#ffc6a1; font-size:clamp(.65rem,1.8vw,.82rem); font-weight:850; white-space:nowrap; pointer-events:none; }
+#arena-alert[data-zone="ring"] { color:#ffe3a1; border-color:#f0bc55; }
 .skill-callouts { position: absolute; inset: auto 9px 9px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; pointer-events: none; }
-.skill-callouts span { grid-area: 1 / 1; justify-self: start; border: 1px solid #79bcb6; padding: .16rem .52rem; background: #222437ed; color: #b8f5e7; font-size: clamp(.64rem,1.65vw,.82rem); clip-path: var(--cut); }
-.skill-callouts span:nth-child(2) { grid-column: 2; justify-self: end; border-color: #e2ac7e; background: #392036ed; color: #ffe0b1; }
+.skill-callouts > div { grid-area: 1 / 1; justify-self: start; display:flex; align-items:center; gap:.25rem; border: 1px solid #79bcb6; padding: 1px .42rem; background: #222437ed; color: #b8f5e7; font-size: clamp(.64rem,1.65vw,.82rem); clip-path: var(--cut); }
+.skill-callouts > div:nth-child(2) { grid-column: 2; justify-self: end; flex-direction:row-reverse; border-color: #e2ac7e; background: #392036ed; color: #ffe0b1; }
+.skill-callouts canvas { width:24px; height:24px; image-rendering:pixelated; }
 .skill-callouts .casting { font-weight: 900; box-shadow: inset 0 2px #fff3d433; }
 meter { width: 100%; height: 12px; accent-color: var(--mint); }
 meter::-webkit-meter-bar { background: #301e34; border: 2px solid #895c70; border-radius: 0; }
@@ -146,6 +149,10 @@ dialog[data-view="pause"] h2, dialog[data-view="restart"] h2 { text-align: cente
 .skill-card h3 { margin: 0; color: #aef2df; }
 dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .skill-card small, .skill-timing { color: var(--muted); font-size: .82rem; }
+.unit-background { color:#ffe0b9; }
+.extra-skill { display:grid; gap:4px; padding:.46rem .55rem; border-left:2px solid var(--gold); background:#2d2037; }
+.extra-skill h3 { margin:0; color:var(--gold); font-size:.92rem; }
+.extra-skill p { font-size:.82rem; }
 @media (min-width: 620px) {
   #game { grid-template-columns: minmax(0, 1fr) minmax(214px, 30%); align-items: start; padding: clamp(9px, 2vw, 21px); gap: 10px; }
   .hud { grid-column: 1 / -1; }

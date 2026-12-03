@@ -6,17 +6,17 @@
   <meta name="theme-color" content="#211627">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=arena-motion">
+  <link rel="stylesheet" href="./game.css?v=power-duel">
 </head>
 <body>
 <main>
   <section id="loading" class="entry">
-    <img class="logo" src="./assets/logo.webp" alt="械术对决">
+    <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
     <p role="status">正在连接战场…</p>
     <button id="retry" hidden>重试</button>
   </section>
   <section id="home" class="entry" hidden>
-    <img class="logo" src="./assets/logo.webp" alt="械术对决">
+    <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
     <div class="showcase" id="showcase" aria-hidden="true"><b>VS</b></div>
     <p>科技与魔法在裂隙中交锋。观察双方阵容，预测下一场的赢家。</p>
     <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button></div>
@@ -30,7 +30,8 @@
     <div class="arena">
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
       <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技军团剩余生命"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法议会剩余生命"></meter></div>
-      <div class="skill-callouts" aria-hidden="true"><span hidden></span><span hidden></span></div>
+      <div id="arena-alert" role="status" hidden></div>
+      <div class="skill-callouts" aria-hidden="true"><div hidden><span></span></div><div hidden><span></span></div></div>
       <output id="verdict" aria-live="polite" hidden>
         <strong id="verdict-title"></strong>
         <span id="verdict-detail"></span>
@@ -55,6 +56,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=arena-motion"></script>
+<script type="module" src="./game.mjs?v=power-duel"></script>
 </body>
 </html>
