@@ -1,7 +1,2 @@
-skill-effects.webp
-Source: OpenAI ImageGen, commissioned for Arc Mech Duel (2026-12-03).
-The six original effect stamps were cropped, downsampled, and packed into a transparent lossless WebP atlas.
-
-combat-stamps.webp
-Source: OpenAI ImageGen, commissioned for Arc Mech Duel (2026-12-03).
-Twelve additional effect stamps were checked for alpha and silhouette at game scale, then packed as lossless WebP.
+pixel-effects.mjs
+Original procedural effect artwork, with the OpenAI ImageGen concepts commissioned for Arc Mech Duel on 2026-12-03 as visual references.

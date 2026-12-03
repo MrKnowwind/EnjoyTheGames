@@ -1,3 +1,5 @@
+import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
+
 const TAU = Math.PI*2;
 const clamp = n => Math.max(0,Math.min(1,n));
 const out = n => 1-(1-clamp(n))**3;
@@ -46,23 +48,17 @@ const zones = {
   NIGHTFALL: ['eclipse','eclipse','#321e47','#bd95ef'],
 };
 
-const baseFrames = {
-  arc:[0,0,38,38], panel:[64,0,28,44], flame:[128,0,38,56],
-  seal:[0,64,60,34], ember:[64,64,24,24], shieldHit:[128,64,28,32],
-};
-const extraFrames = Object.fromEntries([
-  'impact','sweep','muzzle','bloom','eclipse','ice','venom','debris','redSweep','holy','reticle','shard',
-].map((name,i)=>[name,[i%4*64,Math.floor(i/4)*64,64,64]]));
-
 export function effectDuration(kind,talent,life,value) {
   if (kind==='SIGNATURE' && talent==='RAGE') return .48+value*.065;
   if (life) return life;
-  if (kind==='SIGNATURE') return .88;
+  if (kind==='SIGNATURE') return ['FROST','QUAKE','WILDFIRE','BLOODAXE','ASH_WHEEL','VOLLEY','RAM'].includes(talent)?1.05:.88;
   return {DASH:.32,SWING:.24,CRIT:.53,HIT:.24,FALL:.64,HEAL:.63,FROST:.47,BLOCK:.38,FRENZY:1,RING:1.08}[kind] ?? .38;
 }
 
-export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
+export function makeCombatEffects(ctx,motion) {
+  const pixels=makePixelEffects();
   const reduced=()=>motion.matches;
+  let framePhase=.38;
   const rect=(x,y,w,h,color)=>{
     ctx.fillStyle=color;
     ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
@@ -82,22 +78,20 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
     ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath(); ctx.stroke();
   }
   function stamp(name,x,y,w,h=w,angle=0,flip=false) {
-    const frame=baseFrames[name] ?? extraFrames[name];
-    const image=baseFrames[name]?baseAtlas:extraAtlas;
-    if (!image?.complete || !image.naturalWidth) return false;
     w=Math.max(1,Math.round(w)); h=Math.max(1,Math.round(h));
     ctx.save(); ctx.translate(Math.round(x),Math.round(y));
-    if (angle) ctx.rotate(angle);
+    if (angle) ctx.rotate(Math.round(angle*8/Math.PI)*Math.PI/8);
     if (flip) ctx.scale(-1,1);
-    ctx.drawImage(image,...frame,-Math.floor(w/2),-Math.floor(h/2),w,h);
+    ctx.drawImage(pixels.frame(name,reduced()?.50:framePhase),-Math.floor(w/2),-Math.floor(h/2),w,h);
     ctx.restore();
-    return true;
   }
   function burst(name,x,y,size,color,angle=0,flip=false) {
-    if (stamp(name,x,y,size,size,angle,flip)) return;
-    line(x-size*.32,y,x+size*.32,y,color,2);
-    line(x,y-size*.32,x,y+size*.32,color,2);
-    diamond(x,y,size*.18,peach,1.5);
+    if(framePhase<.19 && size>=26) {
+      ctx.save(); ctx.globalAlpha*=.52;
+      diamond(x,y,size*.28,color);
+      ctx.restore();
+    }
+    stamp(name,x,y,size,size,angle,flip);
   }
   function motes(x,y,t,seed,color,count,range,pull=false) {
     if (reduced()) return;
@@ -168,12 +162,22 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
   }
 
   function skill(fx,back,t) {
-    const {x,y,toX,toY,talent,seed}=fx;
+    const {x,y,toX,toY,talent,seed,radius}=fx;
     const [style,art,color,size]=skills[talent];
     const jump=out(t), rising=out(t/.19), face=x<toX;
     const width=size*(.55+.45*rising), impact=y-14;
     if (back) {
-      ctx.globalAlpha=.76*(1-t);
+      ctx.globalAlpha=.61*(1-t);
+      if(radius>0 && ['pulse','quake','slash','fire','vortex'].includes(style)) {
+        const edge=radius*(.88+.12*jump);
+        oval(x,y,edge,edge*.73,color,1.45);
+        for(let i=0;i<6;i++) {
+          const a=i*TAU/6;
+          const sx=x+Math.cos(a)*edge, sy=y+Math.sin(a)*edge*.73;
+          diamond(sx,sy,2.15,color);
+        }
+        return;
+      }
       if (['fire','barrage','pulse','quake','storm','vortex','rift'].includes(style)) {
         if (style==='pulse' || style==='storm') bracket(x,y,size*(.23+.62*jump),size*.42*jump,color,1.9);
         else oval(x,y,size*(.20+.68*jump),size*(.09+.30*jump),color,2.4);
@@ -183,7 +187,7 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
       }
       return;
     }
-    ctx.globalAlpha=(1-t)**.7;
+    ctx.globalAlpha=(.58+.42*out(t/.15))*(1-t)**.72;
     switch (style) {
       case 'arc': arc(fx); return;
       case 'slash':
@@ -245,15 +249,14 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
           const phase=clamp((t-i*.04)*1.11), lift=out(phase/.20)*(1-out((phase-.50)/.50)*.86);
           if (lift<.09) continue;
           const h=size*(talent==='WILDFIRE'?1.36:offset===0?1:.60)*lift;
-          if (!stamp(art,x+offset*size*.32,y-h/2+2,size*(talent==='WILDFIRE'?.89:.60),h,0,offset<0)) {
-            line(x+offset*size*.32,y-h,x+offset*size*.32,y,color,3);
-          }
+          framePhase=phase;
+          stamp(art,x+offset*size*.32,y-h/2+2,size*(talent==='WILDFIRE'?.89:.60),h,0,offset<0);
         }
         break;
       case 'ward':
         for (const d of [-1,1]) {
           const cx=x+d*(width*.46+(1-rising)*11);
-          if (!stamp(art,cx,impact,width*.53,width*.96,0,d>0)) bracket(cx,impact,7,12,color,2);
+          stamp(talent==='RIME_GUARD'?'icePanel':'panel',cx,impact,width*.53,width*.96,0,d>0);
         }
         break;
       case 'deploy':
@@ -265,7 +268,7 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
           line(toX,toY-14,x,impact,color,2.5*(1-t)+1);
           bracket(x,impact,width*.46,width*.36,color,1.6);
         }
-        burst(art,x,impact-8*jump,width+10,color);
+        if (talent!=='MENDER') burst(talent==='ROSE_GUARD'?'petals':art,x,impact-8*jump,width+10,color);
         if (talent==='ROSE_GUARD') for (let i=0;i<5;i++) {
           const a=i*TAU/5;
           diamond(x+Math.cos(a)*width*.57,impact+Math.sin(a)*width*.38-7*jump,3,color,2);
@@ -356,14 +359,31 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
       }
       case 'BLOCK': {
         const px=x+direction*(talent==='BULKHEAD'?10:6);
-        burst('shieldHit',px,y-13,19+13*rise,cyan,0,direction<0);
-        bracket(px,y-12,9+rise*5,11+rise*4,'#a5f3ff',1.5);
-        motes(px,y-13,t,seed,cyan,6,21);
+        const tech=side===0, holy=talent==='DAWN'||talent==='EXECUTE';
+        const tone=tech?cyan:holy?gold:talent==='RIME_GUARD'?'#b2d4d9':violet;
+        const art=tech?'shieldHit':holy?'holy':talent==='RIME_GUARD'?'ice':'petals';
+        burst(art,px,y-13,19+13*rise,tone,0,direction<0);
+        if(tech) bracket(px,y-12,9+rise*5,11+rise*4,tone,1.5);
+        else diamond(px,y-13,8+rise*7,tone,1.25);
+        motes(px,y-13,t,seed,tone,6,21);
         break;
       }
       case 'HEAL':
-        burst('bloom',x,y-9-12*rise,17+rise*9,'#a9ffbb');
-        number(x,y-19-rise*14,'+'+value,'#b7ffd1',false);
+        if (talent==='MENDER') {
+          const sweep=(y-21)+16*rise;
+          if(Math.hypot(x-toX,y-fx.toY)>5) line(toX,fx.toY-14,x,sweep,'#8bd9ce',1.2);
+          bracket(x,y-13,8+rise*3,8,'#8bd9ce',1);
+          line(x-8,sweep,x+8,sweep,'#cde7dc',1.3);
+        } else if (talent==='BLOODAXE') {
+          const travel=out(t/.67);
+          for(let i=0;i<4;i++) {
+            const p=clamp(travel-i*.12);
+            rect(mix(toX,x,p),mix(fx.toY,y,p)-11-Math.sin(p*Math.PI)*(10+i*2),2,2,i%2?'#f0aa86':'#be5763');
+          }
+        } else if (talent!=='DAWN' && talent!=='ROSE_GUARD') {
+          burst('bloom',x,y-9-12*rise,talent==='AID'?17+rise*8:13+rise*6,'#a9ffbb');
+        }
+        if(t>.17) number(x,y-19-out((t-.17)/.83)*14,'+'+value,talent==='BLOODAXE'?'#ffc1a2':'#b7ffd1',false);
         break;
       case 'FROST':
         for (const d of [-1,1]) burst('ice',x+d*(9+rise*4),y-5,17+rise*4,'#aeeeff',d*.28,d<0);
@@ -430,6 +450,7 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
   function drawEffect(fx,back) {
     const {kind,talent,age,duration}=fx;
     const t=clamp(age/duration);
+    framePhase=t;
     ctx.save();
     ctx.globalAlpha=1-t*.88;
     if (kind==='WINDUP') {
@@ -443,22 +464,34 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
     ctx.restore();
   }
 
-  function drawZone({x,y,radius,life,talent,side},time) {
+  function drawZone({x,y,radius,life,duration,talent,side},time) {
     const [base,particle,dark,bright]=zones[talent] ?? (side===0?zones.OVERLOAD:zones.EMBER);
     y=floorY(y);
     const depth=radius*.73;
-    const fade=clamp(life/.44);
+    const warmup=.35+.65*out((duration-life)/.42);
+    const fade=warmup*clamp(life/.68);
     ctx.save();
     ctx.globalAlpha=.43*fade; ctx.fillStyle=dark;
     ctx.beginPath(); ctx.ellipse(x,y,radius,depth,0,0,TAU); ctx.fill();
-    ctx.globalAlpha=.70*fade;
-    oval(x,y,radius,depth,bright,1.35);
-    stamp(base,x,y,radius*1.85,depth*1.63);
+    ctx.globalAlpha=.68*fade;
+    oval(x,y,radius,depth,bright,1.30);
+    framePhase=(time*.34)%1;
+    if(talent==='VENOM') {
+      ctx.globalAlpha=.48*fade;
+      for(let i=0;i<6;i++) {
+        const p=(time*.25+i*.18)%1;
+        const a=i*2.39996+x*.12+p*.28;
+        const r=radius*(.18+.085*i);
+        framePhase=p;
+        stamp('mist',x+Math.cos(a)*r,y+Math.sin(a)*r*.73-3-p*7,radius*(.65+.18*p),depth*.82);
+      }
+    } else stamp(base,x,y,radius*1.85,depth*1.63);
     if (!reduced()) for (let i=0;i<5;i++) {
       const p=(time*.71+i*.233)%1;
       const a=x*.12+i*2.39996;
       const r=radius*(.27+.13*i);
       ctx.globalAlpha=fade*Math.sin(Math.PI*p)*.76;
+      framePhase=p;
       stamp(particle,x+Math.cos(a)*r,y+Math.sin(a)*r*.73-p*16,12+i%2*3,16,0,i%2===1);
     }
     ctx.restore();
@@ -488,44 +521,86 @@ export function makeCombatEffects(ctx,motion,baseAtlas,extraAtlas) {
     ctx.restore();
   }
 
-  function drawShield(unit,x,y,size,back) {
-    const normal=unit.side===0?cyan:'#f2a5e8';
-    if (!unit.bulkheadShield) {
-      if (!back) {
-        ctx.save(); ctx.globalAlpha=.72;
-        oval(x,y-2,size*.37,size*.15,normal,1.5);
-        bracket(x,y-11,size*.37,size*.31,normal,1);
-        ctx.restore();
-      }
-      return;
-    }
+  function drawShield(unit,x,y,size,back,time) {
+    const bulkhead=unit.shieldArt==='BULKHEAD';
+    const tech=unit.side===0;
+    const art=tech?'panel':unit.shieldArt==='RIME_GUARD'?'icePanel':unit.shieldArt==='DAWN'||unit.shieldArt==='EXECUTE'?'brightPanel':'wardPanel';
+    const tone=tech?'#87c3c9':art==='icePanel'?'#b2d4d9':art==='brightPanel'?'#ebc58e':'#cc90b4';
     const direction=back?-unit.facing:unit.facing;
-    const latch=reduced()?1:out((1-unit.bulkheadDeploy-(back?0:.12))/.67);
-    const px=x+direction*size*(.86-.36*latch), h=size*(back?.80:.91);
-    ctx.save(); ctx.globalAlpha=latch*(back?.59:.94);
-    if (!stamp('panel',px,y-h/2,size*.60,h,0,direction>0)) bracket(px,y-h/2,5,h*.45,cyan,1.5);
-    if (!back && latch<.99) line(px,y-h*.9,px,y,cyan,1.8);
+    const latch=reduced()?1:Math.max(.22,out((1-(unit.shieldDeploy??0)-(back?0:.12))/.82));
+    const px=x+direction*size*((bulkhead?.91:.69)-(bulkhead?.37:.23)*latch);
+    const h=size*(bulkhead?back?.82:1:back?.65:.91);
+    if(back&&!bulkhead) return;
+    ctx.save();
+    ctx.globalAlpha=latch*(back?.62:.86);
+    framePhase=latch<.95?latch:(time*.49+x*.037)%1;
+    stamp(art,px,y-h*.50-2,size*(bulkhead?.72:.63),h,0,direction<0);
+    if(!back && latch<.94) {
+      if(tech) line(px,y-h*.86,px,y-3,tone,1.5);
+      else for(let i=0;i<3;i++) diamond(px+direction*i*3,y-h*.69-i*3,2,tone);
+    }
     ctx.restore();
   }
 
   function drawGate(progress,outgoing) {
-    const strength=Math.sin(clamp(progress)*Math.PI);
+    const power=out(progress/.23)*(1-out((progress-.67)/.33));
+    const close=outgoing?1-out(progress):out(progress/.40);
+    const floor=106;
     for (const side of [0,1]) {
-      const x=side===0?8:312, tone=side===0?cyan:gold;
-      ctx.save(); ctx.globalAlpha=strength*(outgoing?.52:.78);
+      const tech=side===0, direction=tech?1:-1, x=tech?23:302;
+      const tone=tech?'#90c9cc':'#ecc086', dark=tech?'#243d50':'#523746';
+      ctx.save();
+      ctx.globalAlpha=power*.68;
+      oval(x+direction*12,floor+17,22+close*10,13,tone,1.3);
+      framePhase=progress;
       if (side===0) {
-        bracket(x,95,10+strength*9,43,tone,2.8);
-        for (let i=0;i<5;i++) rect(x-1,58+i*17,13*strength,2,tone);
+        const top=floor-48, bottom=floor+14;
+        ctx.fillStyle='#344d6268';
+        ctx.fillRect(x-11,top+6,22,bottom-top-6);
+        line(x-10,top,x+9,top,dark,5);
+        line(x+9,top,x+15,top+7,dark,5);
+        line(x+15,top+7,x+15,bottom,dark,5);
+        line(x+15,bottom,x+5,bottom+6,tone,2);
+        line(x-11,top+9,x-11,bottom,dark,5);
+        line(x-11,top+9,x-6,top+3,tone,1.5);
+        line(x+14,top+9,x+14,bottom-2,tone,1.5);
+        rect(x-13,bottom,7,4,tone);
+        rect(x+9,bottom,8,4,tone);
+        for(let i=0;i<8;i++) {
+          const yy=top+6+i*7;
+          const gap=Math.round(close*(8+i%3));
+          rect(x-gap-5,yy,5,4,i%2?tone:dark);
+          rect(x+gap,yy,5,4,i%2?dark:tone);
+        }
+        for(let i=0;i<4;i++) {
+          const p=clamp((progress-i*.05)*1.3);
+          const xx=x+direction*(outgoing?1-p:p)*28;
+          line(xx,floor-28+i*14,xx+10,floor-28+i*14,tone,1.5);
+          rect(xx-4,floor-29+i*14,2,2,'#cedfda');
+        }
       } else {
-        oval(x,95,9+strength*11,40,tone,2.3);
-        for (let i=0;i<4;i++) diamond(x+7*Math.sin(i*TAU/4),63+i*19,3,tone);
+        const h=31+12*close;
+        const w=6+12*close;
+        for(let i=0;i<10;i++) {
+          const a=i*TAU/10+progress*.70;
+          const xx=x+Math.cos(a)*w, yy=floor-19+Math.sin(a)*h;
+          diamond(xx,yy,i%3===0?3.5:2.1,i%3===0?tone:'#9e7692',1.4);
+        }
+        oval(x,floor-19,w,h,dark,4);
+        oval(x,floor-19,w*.88,h*.92,tone,1.15);
+        stamp('seal',x-10,floor+12,53,26);
+        for(let i=0;i<7;i++) {
+          const p=(progress+i*.143)%1;
+          const xx=x+direction*(6+(i*7)%23);
+          rect(xx,floor+9-p*64,i%3===0?2:1,2,i%2?tone:'#d8b8ca');
+        }
       }
-      burst(side===0?'reticle':'holy',x,96,26+strength*16,tone);
       ctx.restore();
     }
   }
   function drawStatus(unit,x,y,size) {
     if (!unit.silenced && !unit.slowed && !unit.poisoned && !unit.enraged) return;
+    framePhase=.4;
     const icons=[];
     if (unit.silenced) icons.push(['eclipse',violet]);
     if (unit.slowed) icons.push(['ice','#b9e7ff']);

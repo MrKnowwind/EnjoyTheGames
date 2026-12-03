@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=result-center';
+import { loadSprites, makeArena } from './arena.mjs?v=pixel-motion';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -422,16 +422,12 @@ async function decode(path) {
 }
 
 try {
-  const effectsAtlas = new Image();
-  effectsAtlas.src = './assets/skill-effects.webp';
-  const combatAtlas = new Image();
-  combatAtlas.src = './assets/combat-stamps.webp';
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=combat-art'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
+    import('./engine.mjs?v=pixel-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);
-  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion,effectsAtlas,combatAtlas);
+  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));

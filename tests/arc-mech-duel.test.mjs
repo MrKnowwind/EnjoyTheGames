@@ -209,6 +209,9 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   let chainJump = false;
   let bulkheadBlock = false;
   let bulkheadRecipients = false;
+  const areaSizes = new Map();
+  const healingEffects = new Set();
+  let poisonField = false;
   for (let seed = 1; seed <= 24; seed++) {
     const duel = setup(seed);
     for (let round = 0; round < 10; round++) {
@@ -222,7 +225,19 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
       assert.equal(duel.start(0, 0), true);
       let shieldCastTime = -1;
       const alreadyDeployed = new Set();
-      const result = settle(duel, (cue, x, y, targetX, targetY, duration, talent, value, side, actor) => {
+      const result = settle(duel, (cue, x, y, targetX, targetY, duration, talent, value, side, actor, radius) => {
+        if (radius > 0) areaSizes.set(talent, Math.max(areaSizes.get(talent) ?? 0, radius));
+        if (cue === "HEAL") {
+          assert.ok(value > 0 && side >= 0 && actor >= 0);
+          healingEffects.add(talent);
+        }
+        if (cue === "DEATHRATTLE" && talent === "VENOM") {
+          const poison = duel.state().hazards.find(zone => zone.talent === talent && zone.x === x && zone.y === y);
+          assert.ok(poison && poison.radius >= 38 && poison.life >= 6);
+          assert.equal(radius, poison.radius);
+          assert.equal(poison.duration, poison.life);
+          poisonField = true;
+        }
         if (cue === "SIGNATURE") {
           skills.add(talent);
           if (talent === "RAGE" && value > 0) {
@@ -245,12 +260,12 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
             }
             const deployed = [];
             units.forEach((unit, index) => {
-              if (unit.side !== side || unit.bulkheadDeploy !== 1 || alreadyDeployed.has(index)) return;
+              if (unit.side !== side || unit.shieldArt !== "BULKHEAD" || unit.shieldDeploy !== 1 || alreadyDeployed.has(index)) return;
               alreadyDeployed.add(index);
               deployed.push(unit);
             });
             assert.ok(deployed.length >= 1 && deployed.length <= 3);
-            assert.ok(deployed.every(unit => unit.shield && unit.bulkheadShield));
+            assert.ok(deployed.every(unit => unit.shield));
             bulkheadRecipients ||= deployed.length > 1;
           }
         }
@@ -273,6 +288,11 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.equal(skills.size, 21);
   assert.equal(secondary.size, 8);
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
+  assert.ok(poisonField);
+  for (const talent of ["MENDER", "ROSE_GUARD", "AID", "DAWN", "BLOODAXE"]) assert.ok(healingEffects.has(talent));
+  for (const [talent, radius] of [["ANCHOR", 58], ["BLOOD_MOON", 67], ["QUAKE", 54], ["PYRE", 44]]) {
+    assert.equal(areaSizes.get(talent), radius);
+  }
   assert.ok(shrinking);
   for (const cue of ["SILENCE", "KNOCKBACK", "DEATHRATTLE", "REBIRTH", "RAGE", "FRENZY", "RING"]) {
     assert.ok(events.has(cue), cue);

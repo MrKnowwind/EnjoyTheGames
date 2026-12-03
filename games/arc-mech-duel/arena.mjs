@@ -1,4 +1,4 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=result-center';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=pixel-motion';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -89,10 +89,10 @@ export function loadSprites(atlas) {
   };
   return {lookup, portrait};
 }
-export function makeArena(canvas, background, sprites, reducedMotion, effectsAtlas, combatAtlas) {
+export function makeArena(canvas, background, sprites, reducedMotion) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
-  const visuals=makeCombatEffects(ctx,reducedMotion,effectsAtlas,combatAtlas);
+  const visuals=makeCombatEffects(ctx,reducedMotion);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
@@ -115,7 +115,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     ctx.fillStyle=tint;
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
   };
-  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1) {
+  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0) {
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
@@ -142,7 +142,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     }
     const duration=effectDuration(kind,talent,life,value);
     const simulated=kind==='WINDUP'||kind==='ARROW'||kind==='RUNE';
-    effects.push({kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,age:0,seed:Math.random()*100,prominent,simulated});
+    effects.push({kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,radius,age:0,seed:Math.random()*100,prominent,simulated});
   }
   function fadeCast(cast) {
     cast.life=Math.min(cast.life,castFade);
@@ -180,7 +180,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     const lunge=attack&&!reduced?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
     const shield=formation>.92 && unit.hp>0 && unit.shield;
-    if (shield) visuals.drawShield(unit,x,y,size,true);
+    if (shield) visuals.drawShield(unit,x,y,size,true,effectTime);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3);
     ctx.fillStyle='#201425bd';
@@ -194,7 +194,7 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if (shield) visuals.drawShield(unit,x,y,size,false);
+    if (shield) visuals.drawShield(unit,x,y,size,false,effectTime);
     if (formation>.92 && unit.hp>0) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
@@ -218,8 +218,8 @@ export function makeArena(canvas, background, sprites, reducedMotion, effectsAtl
   return {
     emit,
     get casts() { return castQueues.flatMap(queue=>queue.visible); },
-    marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.59}; },
-    marchOut(){ march={out:true,elapsed:0,duration:.39}; },
+    marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.79}; },
+    marchOut(){ march={out:true,elapsed:0,duration:.54}; },
     celebrate(net) {
       emit('RESULT',160,78,0,0,.96,'CLASSIC',net);
     },
