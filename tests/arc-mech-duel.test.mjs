@@ -52,6 +52,94 @@ test("opening matches vary in troop counts and tiers beyond simply swapping side
   assert.ok(matchups.size >= 6, `only ${matchups.size} opening matchup patterns`);
 });
 
+test("each faction can draft four new specialist designs", () => {
+  const drafted = [new Set(), new Set()];
+  for (let seed = 1; seed <= 96; seed++) {
+    for (const [side, team] of setup(seed).state().teams.entries()) {
+      for (const unit of team.roster) drafted[side].add(unit.talent);
+    }
+  }
+  for (const [side,talents] of [[0,["FUSE","SAWBLADE","CLOAK","DRONE"]],[1,["BIND","CHAIN","METEOR","PRAYER"]]]) {
+    for (const talent of talents) assert.ok(drafted[side].has(talent),talent);
+  }
+});
+
+test("specialists obey countdowns, targeting, summons and channel limits in combat", () => {
+  const observed = new Set();
+  for (const seed of [1, 2, 6]) {
+    const duel = setup(seed);
+    for (let round = 1; round <= 10; round++) {
+      const opening = duel.state();
+      const startingStats = new Map(opening.units.map(unit => [unit.id,unit]));
+      for (const sniper of opening.units.filter(unit => unit.talent === "CLOAK")) assert.ok(sniper.hidden);
+      assert.ok(opening.units.every(unit => !unit.summoned));
+      duel.start(0, 0);
+      const fuses = new Map();
+      const locked = new Map();
+      let lastSummon = -Infinity;
+      for (let tick = 0; tick < 2850; tick++) {
+        const state = duel.state();
+        if (state.phase !== "FIGHT") break;
+        for (const unit of state.units) {
+          const frozen = unit.rooted || unit.praying;
+          const previous = locked.get(unit.id);
+          if (previous && frozen && unit.hp > 0) assert.deepEqual([unit.x,unit.y],previous);
+          if (frozen && unit.hp > 0) locked.set(unit.id,[unit.x,unit.y]);
+          else locked.delete(unit.id);
+          if (unit.praying && unit.hp > 0) {
+            assert.ok(unit.windup<=0);
+            assert.equal(unit.moving,false);
+          }
+          if (unit.overdrive && unit.hp > 0) {
+            assert.ok(unit.attackInterval < startingStats.get(unit.id).attackInterval);
+            observed.add("overdrive");
+          }
+          if (unit.fuse>0 && unit.hp>0) assert.ok(unit.moveSpeed > startingStats.get(unit.id).moveSpeed);
+        }
+        const drones = state.units.filter(unit => unit.summoned && unit.hp > 0);
+        assert.ok(drones.length <= 4);
+        if (drones.length) {
+          assert.ok(drones.every(unit => unit.name === "巡猎小械" && unit.charge === "NONE" && unit.side === 0));
+          assert.ok(state.time-lastSummon < 8.65);
+          observed.add("drone");
+        }
+        duel.step(1/30, (cue,x,y,toX,toY,duration,talent,value,side,actor,radius) => {
+          if (cue === "ARM") {
+            assert.equal(duration,2.3);
+            fuses.set(side,state.time);
+            observed.add("fuse");
+          }
+          if (cue === "BLAST" && fuses.has(side)) {
+            assert.ok(state.time-fuses.get(side) >= 2.2 || state.units.filter(unit => unit.talent === "FUSE").length > 1);
+            assert.equal(radius,47);
+            observed.add("blast");
+          }
+          if (cue === "SUMMON") lastSummon=state.time;
+          if (cue === "ROOT") observed.add("root");
+          if (cue === "REVEAL") observed.add("reveal");
+          if (cue === "BARRIER" && Math.hypot(toX-x,toY-y)>0.01) {
+            assert.ok(Math.hypot(toX-x,toY-y)<58);
+            observed.add("ally barrier");
+          }
+          if (cue === "SIGNATURE" && talent === "CHAIN") {
+            assert.ok(value>=0 && value<=2);
+            if (value>0) observed.add("magic chain");
+          }
+          if (cue === "SIGNATURE" && talent === "METEOR") {
+            assert.equal(radius,34);
+            observed.add("meteor");
+          }
+        });
+      }
+      assert.equal(duel.state().phase,"SETTLED");
+      duel.advance();
+    }
+  }
+  for (const cue of ["overdrive","drone","fuse","blast","root","reveal","ally barrier","magic chain","meteor"]) {
+    assert.ok(observed.has(cue),cue);
+  }
+});
+
 test("winning doubles the stake, losing forfeits it and a draw returns it", () => {
   const outcomes = new Set();
   for (let seed = 1; seed <= 20 && outcomes.size < 2; seed++) {
@@ -113,7 +201,7 @@ test("all-in locks every chip, returns zero on a loss, and ends just that challe
 });
 
 test("the Flower Cleric charges its ward while waiting for a target", () => {
-  const duel = setup(4);
+  const duel = setup(12);
   const initial = duel.state().units.find(unit => unit.talent === "ROSE_GUARD");
   assert.equal(initial.charge, "FLOW");
   assert.equal(duel.start(0, 0), true);
@@ -176,7 +264,7 @@ test("both rosters mix active and basic soldiers with distinct combat tempos", (
       }
       duel.start(0, 0);
       const result = settle(duel, (cue, x, y, toX, toY, duration, talent, amount, side, actor) => {
-        if (cue === "WINDUP" || cue === "CAST" || cue === "SIGNATURE") assert.ok(!basic[side].has(actor));
+        if (cue === "WINDUP" || cue === "CAST") assert.ok(!basic[side].has(actor));
       });
       for (const unit of result.units.filter(unit => basic[unit.side].has(unit.art))) {
         assert.equal(unit.energy, 0);
@@ -187,8 +275,8 @@ test("both rosters mix active and basic soldiers with distinct combat tempos", (
   for (const roster of regulars) {
     const units = [...roster.values()];
     const basic = units.filter(unit => unit.charge === "NONE");
-    assert.equal(units.length, 6);
-    assert.equal(basic.length, 3);
+    assert.equal(units.length, 8);
+    assert.equal(basic.length, 4);
     assert.ok(basic.some(unit => unit.passive) && basic.some(unit => !unit.passive));
     const duelists = units.filter(unit => unit.role === 0 || unit.role === 5);
     const scout = duelists.find(unit => unit.role === 5);
@@ -280,12 +368,12 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
       duel.advance();
     }
   }
-  assert.deepEqual(units.map(side => side.size), [14, 14]);
-  assert.equal(new Set([...units[0], ...units[1]]).size, 27);
+  assert.deepEqual(units.map(side => side.size), [18, 18]);
+  assert.equal(new Set([...units[0], ...units[1]]).size, 35);
   assert.ok(swarmMatch);
   assert.ok(skills.has("NIGHTFALL"), "Shadow Walk must trigger a hit effect after its dash");
   assert.ok(skills.has("BLOODAXE"), "Blood Charge must trigger a cleave effect after its dash");
-  assert.equal(skills.size, 21);
+  assert.equal(skills.size, 23);
   assert.equal(secondary.size, 8);
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(poisonField);

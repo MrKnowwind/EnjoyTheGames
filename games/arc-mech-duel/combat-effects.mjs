@@ -18,13 +18,13 @@ const skills = {
   NIGHTFALL: ['rift','eclipse','#ac83ff',48],
   MENDER:    ['restore','reticle','#8dffe2',35],
   DUSK_SHOT: ['beam','shard','#c1fbff',37],
-  BULWARK:   ['ward','panel',cyan,41],
+  BULWARK:   ['ward','shieldHit',cyan,41],
   RAGE:      ['arc','arc',cyan,40],
   RIME_GUARD:['ward','ice','#a8e6ff',36],
   VENOM:     ['mark','venom','#d7ec7c',34],
   BLOODAXE:  ['slash','redSweep',crimson,53],
   EXECUTE:   ['slash','holy',gold,47],
-  WARD:      ['ward','panel','#b9e2ff',31],
+  WARD:      ['ward','shieldHit','#b9e2ff',31],
   RAM:       ['quake','debris',gold,32],
   PIERCE:    ['beam','muzzle','#a4ffe9',26],
   EMBER:     ['fire','ember','#ffb052',31],
@@ -38,6 +38,8 @@ const skills = {
   SHROUD:    ['rift','eclipse',violet,38],
   BLOOD_MOON:['vortex','redSweep','#ff837f',62],
   DAWN:      ['restore','holy',peach,46],
+  CHAIN:     ['arc','holy','#e6bbff',35],
+  METEOR:    ['meteor','debris','#ecaa6b',34],
 };
 
 const zones = {
@@ -49,7 +51,7 @@ const zones = {
 };
 
 export function effectDuration(kind,talent,life,value) {
-  if (kind==='SIGNATURE' && talent==='RAGE') return .48+value*.065;
+  if (kind==='SIGNATURE' && (talent==='RAGE'||talent==='CHAIN')) return .48+value*.065;
   if (life) return life;
   if (kind==='SIGNATURE') return ['FROST','QUAKE','WILDFIRE','BLOODAXE','ASH_WHEEL','VOLLEY','RAM'].includes(talent)?1.05:.88;
   return {DASH:.32,SWING:.24,CRIT:.53,HIT:.24,FALL:.64,HEAL:.63,FROST:.47,BLOCK:.38,FRENZY:1,RING:1.08}[kind] ?? .38;
@@ -120,7 +122,9 @@ export function makeCombatEffects(ctx,motion) {
   }
 
   function arc(fx) {
-    const {x,y,toX,toY,age,value,seed}=fx;
+    const {x,y,toX,toY,age,value,seed,talent}=fx;
+    const magic=talent==='CHAIN';
+    const tone=magic?'#ce9cea':cyan;
     const elapsed=age-(reduced()?0:value*.065);
     if (elapsed<0 || elapsed>=.48) return;
     const t=elapsed/.48;
@@ -136,11 +140,11 @@ export function makeCombatEffects(ctx,motion) {
       ctx.lineTo(Math.round(toX+dx*part-dy/length*zig),Math.round(toY-15+dy*part+dx/length*zig));
     }
     ctx.lineTo(x,y-14);
-    ctx.lineWidth=6; ctx.strokeStyle='#143551'; ctx.stroke();
-    ctx.lineWidth=3; ctx.strokeStyle=cyan; ctx.stroke();
-    ctx.lineWidth=1; ctx.strokeStyle='#f0ffff'; ctx.stroke();
-    burst('arc',x,y-14,23+10*out(t),cyan,0,value%2===1);
-    motes(x,y-11,t,seed,cyan,9,25);
+    ctx.lineWidth=5; ctx.strokeStyle=magic?'#4f3062':'#143551'; ctx.stroke();
+    ctx.lineWidth=2.5; ctx.strokeStyle=tone; ctx.stroke();
+    ctx.lineWidth=1; ctx.strokeStyle=magic?'#ffe6bc':'#f0ffff'; ctx.stroke();
+    burst(magic?'holy':'arc',x,y-14,21+9*out(t),tone,0,value%2===1);
+    motes(x,y-11,t,seed,tone,7,24);
   }
 
   function windup({x,y,talent,side,age,duration},t) {
@@ -168,7 +172,7 @@ export function makeCombatEffects(ctx,motion) {
     const width=size*(.55+.45*rising), impact=y-14;
     if (back) {
       ctx.globalAlpha=.61*(1-t);
-      if(radius>0 && ['pulse','quake','slash','fire','vortex'].includes(style)) {
+      if(radius>0 && ['pulse','quake','slash','fire','vortex','meteor'].includes(style)) {
         const edge=radius*(.88+.12*jump);
         oval(x,y,edge,edge*.73,color,1.45);
         for(let i=0;i<6;i++) {
@@ -190,6 +194,11 @@ export function makeCombatEffects(ctx,motion) {
     ctx.globalAlpha=(.58+.42*out(t/.15))*(1-t)**.72;
     switch (style) {
       case 'arc': arc(fx); return;
+      case 'meteor':
+        burst('debris',x,y-7,23+25*jump,color);
+        ctx.globalAlpha*=.68;
+        oval(x,y,radius*(.50+.48*jump),radius*(.50+.48*jump)*.73,color,1.5);
+        break;
       case 'slash':
         burst(art,x,impact,23+width*.66,color,face?.34:-.34,face);
         if (talent==='EXECUTE') line(x,y-43,x,y-5,peach,3*(1-t)+1);
@@ -255,8 +264,8 @@ export function makeCombatEffects(ctx,motion) {
         break;
       case 'ward':
         for (const d of [-1,1]) {
-          const cx=x+d*(width*.46+(1-rising)*11);
-          stamp(talent==='RIME_GUARD'?'icePanel':'panel',cx,impact,width*.53,width*.96,0,d>0);
+          const cx=x+d*(width*.35+(1-rising)*6);
+          burst(art,cx,impact,width*.45,color,d*.26,d>0);
         }
         break;
       case 'deploy':
@@ -332,14 +341,16 @@ export function makeCombatEffects(ctx,motion) {
       if (!dash) burst('debris',toX,toY-4,18+out(t)*9,color,0,dx<0);
       motes(toX,toY-5,t,seed,color,5,17);
     } else {
-      const u=mix(x,toX,t), v=mix(y,toY,t)-13-(kind==='RUNE'?Math.sin(Math.PI*t)*9:0);
+      const meteor=talent==='METEOR';
+      const arc=meteor?29:kind==='RUNE'?9:0;
+      const u=mix(x,toX,t), v=mix(y,toY,t)-13-Math.sin(Math.PI*t)*arc;
       const tail=Math.max(0,t-(kind==='RUNE'?.23:.40));
-      const ty=mix(y,toY,tail)-13-(kind==='RUNE'?Math.sin(Math.PI*tail)*9:0);
+      const ty=mix(y,toY,tail)-13-Math.sin(Math.PI*tail)*arc;
       const tx=mix(x,toX,tail);
       line(tx,ty,u,v,tech?teal:'#634283',3);
-      line(tx,ty,u,v,kind==='RUNE'&&!tech?violet:tone,1.5);
+      line(tx,ty,u,v,meteor?gold:kind==='RUNE'&&!tech?violet:tone,meteor?2.4:1.5);
       if (t<.96) {
-        const art=kind==='RUNE'?(tech?'shard':'ember'):tech?'muzzle':'holy';
+        const art=meteor?'flame':kind==='RUNE'?(tech?'shard':'ember'):tech?'muzzle':'holy';
         burst(art,u,v,talent==='CLASSIC'?13:19,tone,angle);
       }
     }
@@ -359,12 +370,11 @@ export function makeCombatEffects(ctx,motion) {
       }
       case 'BLOCK': {
         const px=x+direction*(talent==='BULKHEAD'?10:6);
-        const tech=side===0, holy=talent==='DAWN'||talent==='EXECUTE';
+        const tech=side===0, holy=talent==='DAWN'||talent==='EXECUTE'||talent==='PRAYER';
         const tone=tech?cyan:holy?gold:talent==='RIME_GUARD'?'#b2d4d9':violet;
         const art=tech?'shieldHit':holy?'holy':talent==='RIME_GUARD'?'ice':'petals';
         burst(art,px,y-13,19+13*rise,tone,0,direction<0);
-        if(tech) bracket(px,y-12,9+rise*5,11+rise*4,tone,1.5);
-        else diamond(px,y-13,8+rise*7,tone,1.25);
+        oval(px,y-13,5+rise*6,9+rise*6,tone,1.2);
         motes(px,y-13,t,seed,tone,6,21);
         break;
       }
@@ -397,6 +407,43 @@ export function makeCombatEffects(ctx,motion) {
         burst('debris',x,y-3,24+rise*13,'#d59e7d');
         motes(x,y-2,t,seed,'#e3ac88',8,27);
         break;
+    }
+  }
+
+  function specialist(fx,t) {
+    const {kind,x,y,radius,value,seed,toX,toY}=fx;
+    const rise=out(t);
+    if(kind==='ARM') return;
+    if(kind==='BLAST') {
+      const r=radius*(.28+.72*rise);
+      oval(x,y,r,r*.73,'#e7a76b',2.6);
+      for(let i=-1;i<=1;i++) {
+        const offset=i*(7+12*rise);
+        burst('flame',x+offset,y-17+Math.abs(i)*5,43-Math.abs(i)*8,gold,0,i<0);
+      }
+      motes(x,y-9,t,seed,gold,14,radius*.9);
+    } else if(kind==='REVEAL') {
+      for(let i=0;i<4;i++) {
+        const h=6+i*5;
+        line(x-13+rise*9,y-h,x+12-rise*7,y-h,'#8dcccd',1.35);
+      }
+    } else if(kind==='SUMMON') {
+      line(toX,toY-12,x,y-8,'#a4e3dc',1.2);
+      oval(x,y,14+7*rise,6+3*rise,'#81c9c9',1.35);
+      burst('shard',x,y-10,20,cyan);
+    } else if(kind==='ROOT') {
+      for(const d of [-1,1]) {
+        line(x+d*13,y-2,x+d*(4+rise*2),y-14,'#c995d2',1.8);
+        diamond(x+d*(7+rise*2),y-9,3,'#e4bbdf',1.3);
+      }
+    } else if(kind==='PRAY') {
+      ctx.globalAlpha*=.61;
+      oval(x,y,radius*(.51+.49*rise),radius*(.51+.49*rise)*.73,gold,1.5);
+      line(x,y-39+rise*12,x,y-10,peach,2);
+    } else if(kind==='BARRIER') {
+      ctx.globalAlpha*=.69;
+      if(Math.hypot(x-toX,y-toY)>5) line(toX,toY-17,x,y-14,gold,1.1);
+      if(value>0) burst('holy',x,y-13,16,gold);
     }
   }
 
@@ -459,6 +506,7 @@ export function makeCombatEffects(ctx,motion) {
     else if (!back) {
       if (['SWING','ARROW','RUNE','DASH','KNOCKBACK'].includes(kind)) attack(fx,t);
       else if (['BLOCK','HIT','CRIT','HEAL','FROST','SILENCE','FALL'].includes(kind)) contact(fx,t);
+      else if (['ARM','BLAST','REVEAL','SUMMON','ROOT','PRAY','BARRIER'].includes(kind)) specialist(fx,t);
       else milestone(fx,t);
     }
     ctx.restore();
@@ -522,90 +570,80 @@ export function makeCombatEffects(ctx,motion) {
   }
 
   function drawShield(unit,x,y,size,back,time) {
-    const bulkhead=unit.shieldArt==='BULKHEAD';
-    const tech=unit.side===0;
-    const art=tech?'panel':unit.shieldArt==='RIME_GUARD'?'icePanel':unit.shieldArt==='DAWN'||unit.shieldArt==='EXECUTE'?'brightPanel':'wardPanel';
-    const tone=tech?'#87c3c9':art==='icePanel'?'#b2d4d9':art==='brightPanel'?'#ebc58e':'#cc90b4';
-    const direction=back?-unit.facing:unit.facing;
-    const latch=reduced()?1:Math.max(.22,out((1-(unit.shieldDeploy??0)-(back?0:.12))/.82));
-    const px=x+direction*size*((bulkhead?.91:.69)-(bulkhead?.37:.23)*latch);
-    const h=size*(bulkhead?back?.82:1:back?.65:.91);
-    if(back&&!bulkhead) return;
+    const art=unit.shieldArt;
+    const holy=art==='DAWN'||art==='EXECUTE'||art==='PRAYER';
+    const tone=holy?'#f3cb89':unit.side===0?'#82d5e2':art==='RIME_GUARD'?'#bdd8fa':'#d4a4ec';
+    const rising=reduced()?1:.72+.28*out(1-(unit.shieldDeploy??0));
+    const rx=size*.62*rising, ry=size*.59*rising, cy=y-size*.52;
     ctx.save();
-    ctx.globalAlpha=latch*(back?.62:.86);
-    framePhase=latch<.95?latch:(time*.49+x*.037)%1;
-    stamp(art,px,y-h*.50-2,size*(bulkhead?.72:.63),h,0,direction<0);
-    if(!back && latch<.94) {
-      if(tech) line(px,y-h*.86,px,y-3,tone,1.5);
-      else for(let i=0;i<3;i++) diamond(px+direction*i*3,y-h*.69-i*3,2,tone);
+    const shell=ctx.createRadialGradient(x-rx*.25,cy-ry*.28,1,x,cy,ry*1.08);
+    shell.addColorStop(0,tone+'10');
+    shell.addColorStop(.72,tone+'17');
+    shell.addColorStop(1,tone+'62');
+    ctx.beginPath();
+    for(let i=0;i<=32;i++) {
+      const a=i*TAU/32, w=rx*(1+.16*Math.sin(a));
+      const px=Math.round(x+Math.cos(a)*w), py=Math.round(cy+Math.sin(a)*ry);
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    if(back) {
+      ctx.fillStyle=shell; ctx.fill();
+      ctx.globalAlpha=.23; ctx.strokeStyle='#182838'; ctx.lineWidth=3; ctx.stroke();
+    } else {
+      ctx.globalAlpha=holy?.78:.60;
+      ctx.lineWidth=unit.barrier>0?1.45:1;
+      ctx.strokeStyle=tone; ctx.stroke();
+      ctx.globalAlpha=.17+(.13*(reduced()?1:(1+Math.cos(time*4+x*.018))*.5));
+      ctx.beginPath();
+      ctx.ellipse(x-rx*.05,cy+ry*.05,rx*.82,ry*.84,0,3.52,4.55);
+      ctx.strokeStyle='#fff6df'; ctx.lineWidth=1.65; ctx.stroke();
     }
     ctx.restore();
   }
 
   function drawGate(progress,outgoing) {
-    const power=out(progress/.23)*(1-out((progress-.67)/.33));
-    const close=outgoing?1-out(progress):out(progress/.40);
-    const floor=106;
-    for (const side of [0,1]) {
-      const tech=side===0, direction=tech?1:-1, x=tech?23:302;
-      const tone=tech?'#90c9cc':'#ecc086', dark=tech?'#243d50':'#523746';
+    const strength=out(progress/.20)*(1-out((progress-.54)/.46));
+    const width=outgoing?32+42*out(progress):26+57*out(progress/.64);
+    for(const side of [0,1]) {
+      const x=side===0?0:320;
+      const tone=side===0?'#92dde8':'#ebacb7';
+      const light=ctx.createLinearGradient(x,0,x+(side===0?width:-width),0);
+      light.addColorStop(0,tone+'ba');
+      light.addColorStop(.22,tone+'65');
+      light.addColorStop(1,tone+'00');
       ctx.save();
-      ctx.globalAlpha=power*.68;
-      oval(x+direction*12,floor+17,22+close*10,13,tone,1.3);
-      framePhase=progress;
-      if (side===0) {
-        const top=floor-48, bottom=floor+14;
-        ctx.fillStyle='#344d6268';
-        ctx.fillRect(x-11,top+6,22,bottom-top-6);
-        line(x-10,top,x+9,top,dark,5);
-        line(x+9,top,x+15,top+7,dark,5);
-        line(x+15,top+7,x+15,bottom,dark,5);
-        line(x+15,bottom,x+5,bottom+6,tone,2);
-        line(x-11,top+9,x-11,bottom,dark,5);
-        line(x-11,top+9,x-6,top+3,tone,1.5);
-        line(x+14,top+9,x+14,bottom-2,tone,1.5);
-        rect(x-13,bottom,7,4,tone);
-        rect(x+9,bottom,8,4,tone);
-        for(let i=0;i<8;i++) {
-          const yy=top+6+i*7;
-          const gap=Math.round(close*(8+i%3));
-          rect(x-gap-5,yy,5,4,i%2?tone:dark);
-          rect(x+gap,yy,5,4,i%2?dark:tone);
-        }
-        for(let i=0;i<4;i++) {
-          const p=clamp((progress-i*.05)*1.3);
-          const xx=x+direction*(outgoing?1-p:p)*28;
-          line(xx,floor-28+i*14,xx+10,floor-28+i*14,tone,1.5);
-          rect(xx-4,floor-29+i*14,2,2,'#cedfda');
-        }
-      } else {
-        const h=31+12*close;
-        const w=6+12*close;
-        for(let i=0;i<10;i++) {
-          const a=i*TAU/10+progress*.70;
-          const xx=x+Math.cos(a)*w, yy=floor-19+Math.sin(a)*h;
-          diamond(xx,yy,i%3===0?3.5:2.1,i%3===0?tone:'#9e7692',1.4);
-        }
-        oval(x,floor-19,w,h,dark,4);
-        oval(x,floor-19,w*.88,h*.92,tone,1.15);
-        stamp('seal',x-10,floor+12,53,26);
-        for(let i=0;i<7;i++) {
-          const p=(progress+i*.143)%1;
-          const xx=x+direction*(6+(i*7)%23);
-          rect(xx,floor+9-p*64,i%3===0?2:1,2,i%2?tone:'#d8b8ca');
-        }
-      }
+      ctx.globalAlpha=strength;
+      ctx.fillStyle=light;
+      ctx.fillRect(side===0?0:320-width,0,width,156);
       ctx.restore();
     }
   }
-  function drawStatus(unit,x,y,size) {
-    if (!unit.silenced && !unit.slowed && !unit.poisoned && !unit.enraged) return;
+  function drawStatus(unit,x,y,size,time) {
+    if(unit.fuse>0) {
+      const blink=reduced()?1:.72+.28*Math.cos(time*(unit.fuse>1.2?11:22));
+      ctx.save(); ctx.globalAlpha=blink;
+      oval(x,y,12,5,'#eaa269',1.3);
+      number(x,y-size-4,String(Math.ceil(unit.fuse)),'#ffe1a2',true);
+      ctx.restore();
+    }
+    if(unit.praying) {
+      ctx.save(); ctx.globalAlpha=.32;
+      oval(x,y,29,14,gold,1.15);
+      line(x,y-40,x,y-23,peach,1.25);
+      ctx.restore();
+    }
+    if(unit.rooted) {
+      line(x-11,y+1,x-4,y-5,'#caa0db',1.4);
+      line(x+11,y+1,x+4,y-5,'#caa0db',1.4);
+    }
+    if (!unit.silenced && !unit.slowed && !unit.poisoned && !unit.enraged && !unit.overdrive) return;
     framePhase=.4;
     const icons=[];
     if (unit.silenced) icons.push(['eclipse',violet]);
     if (unit.slowed) icons.push(['ice','#b9e7ff']);
     if (unit.poisoned) icons.push(['venom','#c9e576']);
-    if (unit.enraged) icons.push(['redSweep',crimson]);
+    if (unit.enraged || unit.overdrive) icons.push(['redSweep',crimson]);
     for (const [i,[art,tone]] of icons.entries()) {
       const px=x+10*(i-(icons.length-1)/2), py=y-size-2;
       rect(px-5,py-4,10,8,'#26182be8');

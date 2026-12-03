@@ -1,0 +1,3 @@
+specialists.webp
+Original character concepts generated with OpenAI ImageGen for Arc Mech Duel.
+Nine original sprites were checked, separated, cropped and registered to the game sprite grid.

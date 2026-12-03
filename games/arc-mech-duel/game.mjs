@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=pixel-motion';
+import { loadSprites, makeArena } from './arena.mjs?v=specialists';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -34,6 +34,14 @@ const skills = {
   SHROUD: ['影缚印记', '优先沉默后排并闪到其附近。毒圈接近闭合时留在原位。'],
   BLOOD_MOON: ['血月引力', '把附近敌人拉向自己并造成伤害。'],
   DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
+  FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆，伤害周围敌人。提前被击毁时会中断。'],
+  SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
+  CLOAK: ['幽频隐匿', '开场隐身最多 4.8 秒，期间敌人不会主动选中它。首次开火显形，范围攻击仍可波及。'],
+  DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
+  BIND: ['锁足咒', '命中后禁锢目标 2.35 秒。目标仍可以攻击和施法。'],
+  CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。'],
+  METEOR: ['落星轰击', '远程攻击间隔较长。星弹落地会伤害目标附近的其他敌人。'],
+  PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
 };
 const backgrounds = [
   {
@@ -43,6 +51,10 @@ const backgrounds = [
     7:'液压工兵平时切割废旧装甲，上战场时沿用那套履带和锯具。',
     8:'电弧步兵背着便携电容，专门穿过狭窄工事开辟路线。',
     9:'潜跃斥候总在巡逻队之前出发，靠轻型装甲快速穿过战线。',
+    14:'旧矿场把这种爆破车派去清除坍方，军团只更换了它的调速器。',
+    15:'赤芯锯兵的锯盘原是拆船工具，过载时会连自身的冷却液一起烧掉。',
+    16:'幽频狙击手的伪装来自低热排放的装甲，第一发射击就会暴露位置。',
+    17:'蜂巢机师背着巡猎小械的收纳舱，平日靠它们寻找受损管线。',
   },
   {
     0:'符文侍卫守过许多旧法塔，盾面记着他们巡守过的道路。',
@@ -51,6 +63,10 @@ const backgrounds = [
     7:'烈焰学徒从炉房学习控火，出战时仍带着那根旧木杖。',
     8:'林语医士沿林缘村落行医，战袍里缝着从故乡带出的草药。',
     9:'疾风剑客曾在峡谷驿道送信，过招时仍像避开迎面乱石那样灵巧。',
+    14:'缚纹法师看守过旧塔的咒锁，擅长把符文链钉进地面。',
+    15:'风暴导灵者曾在高塔引雷，知道怎样让一道闪电越过多枚导石。',
+    16:'落星咒师把陨石碎片装进匣石，只有法阵稳定后才敢释放。',
+    17:'守祷圣徒在关隘为行旅守夜，祈祷时会把一道庇护分给身边的人。',
   },
 ];
 const dialog = document.querySelector('dialog');
@@ -300,11 +316,14 @@ function paint() {
       row = document.createElement('div');
       row.dataset.faction = cast.side===0?'tech':'magic';
       const name = document.createElement('span');
-      name.textContent = (cast.label?cast.label+' · ':'')+skills[cast.talent][0];
       if (cast.actor>=0) row.append(sprites.portrait(cast.side,cast.actor,cast.side===1));
       row.append(name);
       calloutRows.set(cast,row);
       callouts.append(row);
+    }
+    if(row.dataset.count!==String(cast.count)) {
+      row.dataset.count=cast.count;
+      row.lastElementChild.textContent=(cast.label?cast.label+' · ':'')+skills[cast.talent][0]+(cast.count>1?' ×'+cast.count:'');
     }
     row.style.setProperty('--slot',--slotsBySide[cast.side]);
     row.classList.toggle('leaving',cast.leaving);
@@ -422,11 +441,12 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=pixel-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
+  const [{setup}, background, atlas, specialists] = await Promise.all([
+    import('./engine.mjs?v=specialists'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
-  sprites=loadSprites(atlas);
+  sprites=loadSprites(atlas,specialists);
   arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));

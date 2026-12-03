@@ -1,11 +1,11 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=pixel-motion';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=specialists';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
 ];
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
 const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE']);
-const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技'};
+const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动'};
 const clamp01 = value => Math.min(1,Math.max(0,value));
 const easeOut = value => 1-(1-value)**3;
 const CELL = 88;
@@ -14,8 +14,8 @@ const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 const stride = [-3,0,3,0];
 const flying = new Set([1,5]);
-const tracked = new Set([3,14]);
-const legged = new Set([0,2,4,12,15,16,17,18,19,20,23,26,27]);
+const tracked = new Set([3,14,28]);
+const legged = new Set([0,2,4,12,15,16,17,18,19,20,23,26,27,29,30,31,32,33,34,35,36]);
 
 function footing(frame) {
   const data=frame.getContext('2d').getImageData(0,0,CELL,CELL).data;
@@ -37,15 +37,17 @@ function footing(frame) {
   return ANCHOR_X;
 }
 
-export function loadSprites(atlas) {
-  const fighters = Array.from({length:28},(_,i) => {
-    const keys = [0,1].map(index => {
+export function loadSprites(atlas,specialists) {
+  const fighters = Array.from({length:37},(_,i) => {
+    const source=i<28?atlas:specialists;
+    const columns=i<28?8:3;
+    const keys = (i<28?[i*2,i*2+1]:[i-28]).map(index => {
       const key = makeCanvas(CELL,CELL);
       const ctx = key.getContext('2d');
-      ctx.drawImage(atlas, ((i*2+index)%8)*CELL, Math.floor((i*2+index)/8)*CELL, CELL,CELL,0,0,CELL,CELL);
+      ctx.drawImage(source,(index%columns)*CELL,Math.floor(index/columns)*CELL,CELL,CELL,0,0,CELL,CELL);
       return key;
     });
-    const [ready,impact] = keys;
+    const [ready] = keys;
     const compose = (x,y,angle) => {
       const frame = makeCanvas(CELL,CELL);
       const ctx = frame.getContext('2d');
@@ -55,6 +57,7 @@ export function loadSprites(atlas) {
       ctx.drawImage(ready,-ANCHOR_X,-ANCHOR_Y+4);
       return frame;
     };
+    const impact=keys[1]??compose(4,-1,-7);
     const walk = stride.map((step,index) => {
       if (flying.has(i)) return compose(step,index%2?-3:-1,step);
       if (tracked.has(i)) return compose(0,index%2?-1:0,step*.3);
@@ -62,7 +65,7 @@ export function loadSprites(atlas) {
       const frame=makeCanvas(CELL,CELL);
       const ctx=frame.getContext('2d');
       const passing=index%2;
-      const hip=i===20?59:65;
+      const hip=i===20?59:i===36?69:65;
       const split=ANCHOR_X;
       ctx.drawImage(ready,0,0,CELL,hip+2,0,-passing,CELL,hip+2);
       ctx.drawImage(ready,0,hip,split,CELL-hip,-step,-passing+hip-Number(index===1)*2,split,CELL-hip);
@@ -74,6 +77,8 @@ export function loadSprites(atlas) {
       charge:compose(-5,2,-8),recover:compose(1,0,3)};
   });
   const lookup = (side, art) => {
+    if (art===18) return fighters[36];
+    if (art>=14) return fighters[28+side*4+art-14];
     if (art<6) return fighters[side*6+art];
     if (art===6) return fighters[12+side];
     return fighters[14+side*7+art-7];
@@ -119,9 +124,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
-      const cast={talent,actor,side:side<0?(tech.has(talent)?0:1):side,label:notice,life:1.8,leaving:false};
+      const cast={talent,actor,side:side<0?(tech.has(talent)?0:1):side,label:notice,life:1.8,leaving:false,count:1,started:effectTime};
       const {visible,waiting}=castQueues[cast.side];
-      if (visible.length<3) visible.push(cast);
+      const same=[...waiting,...visible].find(row=>!row.leaving && row.talent===talent && row.label===notice &&
+        effectTime-row.started<.24);
+      if(same) same.count++;
+      else if (visible.length<3) visible.push(cast);
       else {
         fadeCast(visible[0]);
         waiting.push(cast);
@@ -134,7 +142,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       stop=kind==='CRIT'?.038:.06;
       impactCooldown=.23;
     }
-    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT'].includes(kind);
+    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
@@ -158,7 +166,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   }
   function paintUnit(unit,time) {
     if (unit.fall>.38 || (march?.out && unit.hp<=0)) return;
-    const size=[24,32,45][unit.tier];
+    const size=unit.summoned?18:[24,32,45][unit.tier];
     const [,,tint,white]=palette[unit.side];
     const y=floorY(unit.y);
     const pose=sprites.lookup(unit.side,unit.art);
@@ -168,8 +176,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const gate=unit.side===0?-16:336;
     const x=gate+(unit.x-gate)*formation;
     const walking=(march||unit.moving)&&!reduced;
-    const attack=unit.recover>(unit.signature?.17:.10);
-    const art=walking&&march?pose.walk[Math.floor(time*12+unit.x*.018)%4]
+    const attack=!unit.praying&&unit.recover>(unit.signature?.17:.10);
+    const art=unit.praying?pose.charge:walking&&march?pose.walk[Math.floor(time*12+unit.x*.018)%4]
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? pose.impact : unit.recover>0 ? pose.recover
       : walking ? pose.walk[Math.floor(time*11+unit.x*.015)%4]
@@ -182,13 +190,13 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const shield=formation>.92 && unit.hp>0 && unit.shield;
     if (shield) visuals.drawShield(unit,x,y,size,true,effectTime);
     ctx.save();
-    ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3);
+    ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
     ctx.beginPath(); ctx.ellipse(x,y,size*.3,Math.max(2,size*.09),0,0,Math.PI*2); ctx.fill();
     ctx.translate(Math.round((x+bump+lunge)*2)/2,Math.round((y+(reduced?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
     if (unit.fall && !reduced) ctx.rotate(-Math.min(.53,unit.fall*1.8));
-    if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.6)';
+    if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
     const fit=size/60;
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
@@ -199,15 +207,17 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
       const hasEnergy=unit.charge!=='NONE';
-      fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
-      fill(origin,y+4,width,1,'#543649');
-      fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
+      if (!unit.hidden) {
+        fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
+        fill(origin,y+4,width,1,'#543649');
+        fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
+      }
       if (hasEnergy) {
         fill(origin,y+6,width,1,'#392f53');
         const energyTone=unit.silenced?'#de93cd':unit.energy>=1?'#ffe1a3':unit.charge==='FLOW'?'#ad96fd':'#78daff';
         fill(origin,y+6,width*unit.energy,1,energyTone);
       }
-      visuals.drawStatus(unit,x,y,size);
+      visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {
         fill(x-4,y-size-5,2,4,'#ffbd70');
         fill(x+2,y-size-5,2,4,'#ffbd70');

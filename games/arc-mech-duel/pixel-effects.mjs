@@ -13,10 +13,9 @@ const ink={
   gold:['#3b2430','#735042','#b88556','#edba79','#f7e2af'],
   blood:['#371c31','#6b2c40','#b24d56','#ee8470','#fbd0a1'],
 };
-const tones={arc:'alloy',panel:'alloy',flame:'ember',seal:'gold',ember:'ember',shieldHit:'alloy',
+const tones={arc:'alloy',flame:'ember',seal:'gold',ember:'ember',shieldHit:'alloy',
   impact:'gold',sweep:'gold',muzzle:'alloy',bloom:'sage',eclipse:'violet',ice:'frost',venom:'acid',
-  debris:'gold',redSweep:'blood',holy:'gold',reticle:'alloy',shard:'alloy',mist:'acid',
-  wardPanel:'violet',icePanel:'frost',petals:'violet',brightPanel:'gold'};
+  debris:'gold',redSweep:'blood',holy:'gold',reticle:'alloy',shard:'alloy',mist:'acid',petals:'violet'};
 
 function raster(ctx) {
   const box=(x,y,w,h,tone)=>{
@@ -135,25 +134,6 @@ function spores({shape},p,c,type) {
   });
 }
 
-function panel({polygon,ray,box},p,c,type) {
-  const tech=type==='panel', top=tech?4:2, notch=tech?5:4;
-  const rim=[[6,top+5],[14,top],[23,top+3],[27,10],[27,21],[22,26],[14,30],[6,25],[4,18],[4,11]];
-  polygon(rim,c[0]);
-  polygon([[7,10],[15,top+2],[23,top+6],[25,11],[25,20],[21,24],[14,27],[8,23],[6,18],[6,12]],c[1]);
-  polygon([[9,12],[15,top+3],[22,top+7],[23,19],[21,23],[14,26],[9,21]],c[2]);
-  ray(7,10,14,top+1,c[3]); ray(14,top+1,22,top+4,c[4]);
-  ray(22,top+4,25,10,c[3]); ray(6,18,8,23,c[3]);
-  ray(10,12,21,19,c[1]); ray(12,11,23,18,c[3]);
-  const glint=13+Math.round(Math.sin(TAU*p)*5);
-  if(tech) {
-    box(23,glint,4,3,c[0]); box(24,glint,2,2,c[4]);
-    ray(13,top+notch,9,18,c[3]); box(13,23,2,2,c[4]);
-  } else {
-    polygon([[16,glint-4],[19,glint],[16,glint+4],[13,glint]],c[3]);
-    box(15,glint-1,2,2,c[4]); ray(7,19,14,27,c[3]);
-  }
-}
-
 function leaves({polygon,ray,box},p,c,rose) {
   const r=7+6*Math.sin(p*Math.PI);
   for(let i=0;i<5;i++) {
@@ -175,7 +155,6 @@ function geometry(brush,p,c,type) {
     case 'flame': case 'ember': flame(brush,p,c,type); return;
     case 'ice': case 'shard': crystal(brush,p,c,type==='ice'); return;
     case 'venom': case 'mist': spores(brush,p,c,type); return;
-    case 'panel': case 'wardPanel': case 'icePanel': case 'brightPanel': panel(brush,p,c,type); return;
     case 'bloom': case 'petals': leaves(brush,p,c,type==='petals'); return;
     case 'eclipse':
       shape((x,y)=>{
