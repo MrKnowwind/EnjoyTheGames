@@ -1,0 +1,3 @@
+skill-effects.webp
+Source: OpenAI ImageGen, commissioned for Arc Mech Duel (2026-12-03).
+The six original effect stamps were cropped, downsampled, and packed into a transparent lossless WebP atlas.

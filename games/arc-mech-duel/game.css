@@ -106,6 +106,10 @@ main { min-height: 100dvh; background: #261d23; }
 .skill-callouts .leaving { opacity: 0; }
 @keyframes cast-enter { from { translate: 0 4px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .skill-callouts > div { animation: none; transition-property: opacity; } }
+@media (max-width: 420px) {
+  .skill-callouts > div { bottom: calc(var(--slot) * 24px); min-height: 21px; }
+  .skill-callouts canvas { width:19px; height:19px; }
+}
 meter { width: 100%; height: 12px; accent-color: var(--mint); }
 meter::-webkit-meter-bar { background: #301e34; border: 2px solid #895c70; border-radius: 0; }
 meter::-webkit-meter-optimum-value { background: #91dcb8; box-shadow: inset 0 1px #e7ffb8; }

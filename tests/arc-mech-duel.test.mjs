@@ -206,6 +206,9 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   const events = new Set();
   let shrinking = false;
   let swarmMatch = false;
+  let chainJump = false;
+  let bulkheadBlock = false;
+  let bulkheadRecipients = false;
   for (let seed = 1; seed <= 24; seed++) {
     const duel = setup(seed);
     for (let round = 0; round < 10; round++) {
@@ -217,11 +220,39 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
       assert.ok(sizes.every(size => size <= 15));
       swarmMatch ||= Math.min(...sizes) === 4 && Math.max(...sizes) === 15;
       assert.equal(duel.start(0, 0), true);
+      let shieldCastTime = -1;
+      const alreadyDeployed = new Set();
       const result = settle(duel, (cue, x, y, targetX, targetY, duration, talent, value, side, actor) => {
-        if (cue === "SIGNATURE") skills.add(talent);
+        if (cue === "SIGNATURE") {
+          skills.add(talent);
+          if (talent === "RAGE" && value > 0) {
+            assert.ok(value <= 3 && Math.hypot(x - targetX, y - targetY) <= 56.001);
+            chainJump = true;
+          }
+        }
+        if (cue === "BLOCK" && talent === "BULKHEAD") {
+          assert.ok(value > 0 && side === 0);
+          bulkheadBlock = true;
+        }
         if (cue === "BOSS_SKILL") {
           assert.ok(side >= 0 && actor >= 0);
           secondary.add(talent);
+          if (talent === "BULKHEAD") {
+            const { time, units } = duel.state();
+            if (time !== shieldCastTime) {
+              shieldCastTime = time;
+              alreadyDeployed.clear();
+            }
+            const deployed = [];
+            units.forEach((unit, index) => {
+              if (unit.side !== side || unit.bulkheadDeploy !== 1 || alreadyDeployed.has(index)) return;
+              alreadyDeployed.add(index);
+              deployed.push(unit);
+            });
+            assert.ok(deployed.length >= 1 && deployed.length <= 3);
+            assert.ok(deployed.every(unit => unit.shield && unit.bulkheadShield));
+            bulkheadRecipients ||= deployed.length > 1;
+          }
         }
         events.add(cue);
       });
@@ -239,6 +270,7 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.ok(swarmMatch);
   assert.equal(skills.size, 19);
   assert.equal(secondary.size, 8);
+  assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(shrinking);
   for (const cue of ["SILENCE", "KNOCKBACK", "DEATHRATTLE", "REBIRTH", "RAGE", "FRENZY", "RING"]) {
     assert.ok(events.has(cue), cue);

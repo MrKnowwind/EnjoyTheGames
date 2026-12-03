@@ -4,6 +4,10 @@ const palette = [
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
 const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE']);
 const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技'};
+const stampFrames = {
+  arc:[0,0,38,38], panel:[64,0,28,44], flame:[128,0,38,56],
+  seal:[0,64,60,34], ember:[64,64,24,24], shieldHit:[128,64,28,32],
+};
 const TAU = Math.PI * 2;
 const clamp01 = value => Math.min(1,Math.max(0,value));
 const easeOut = value => 1-(1-value)**3;
@@ -91,7 +95,7 @@ export function loadSprites(atlas) {
   };
   return {lookup, portrait};
 }
-export function makeArena(canvas, background, sprites, reducedMotion) {
+export function makeArena(canvas, background, sprites, reducedMotion, effectsAtlas) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const terrain = document.createElement('canvas');
@@ -105,14 +109,14 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   flat.fillStyle='#24182b32';
   flat.fillRect(0,0,canvas.width,canvas.height);
   const effects=[];
-  const casts=[];
-  const waitingCasts=[];
+  const castQueues=Array.from({length:2},()=>({visible:[],waiting:[]}));
   const castFade=.18;
   let march=null;
   let trauma=0;
   let stop=0;
   let impactCooldown=0;
   let effectTime=0;
+  const hasEffectsAtlas=()=>effectsAtlas?.complete && effectsAtlas.naturalWidth>0;
   const fill = (x,y,w,h,tint) => {
     ctx.fillStyle=tint;
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
@@ -132,12 +136,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
       const cast={talent,actor,side:side<0?(tech.has(talent)?0:1):side,label:notice,life:1.8,leaving:false};
-      if (casts.length<3) casts.push(cast);
+      const {visible,waiting}=castQueues[cast.side];
+      if (visible.length<3) visible.push(cast);
       else {
-        casts[0].life=Math.min(casts[0].life,castFade);
-        casts[0].leaving=true;
-        waitingCasts.push(cast);
-        if (waitingCasts.length>3) waitingCasts.shift();
+        fadeCast(visible[0]);
+        waiting.push(cast);
+        if (waiting.length>3) waiting.shift();
       }
     }
     if (kind==='CAST') return;
@@ -147,14 +151,31 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       impactCooldown=.23;
     }
     if (effects.length >= 160 || (reducedMotion.matches && !special && !['CRIT','HIT','BLOCK','HEAL','REBIRTH','SILENCE','RAGE','DEATHRATTLE','RING','FRENZY'].includes(kind))) return;
-    const duration = life || (kind==='SIGNATURE'?(bosses.has(talent)?.86:.58):
+    const duration = life || (kind==='SIGNATURE'?(talent==='RAGE'?.36+value*.045:bosses.has(talent)?.86:.58):
       ['FALL','CRIT','HEAL'].includes(kind)?.54:kind==='SWING'?.17:.28);
     effects.push({kind,x,y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,age:0,seed:Math.random()*100});
+  }
+  function fadeCast(cast) {
+    cast.life=Math.min(cast.life,castFade);
+    cast.leaving=true;
   }
   function stroke(x,y,toX,toY,color,width) {
     ctx.strokeStyle=color;
     ctx.lineWidth=width;
     ctx.beginPath(); ctx.moveTo(Math.round(x),Math.round(y)); ctx.lineTo(Math.round(toX),Math.round(toY)); ctx.stroke();
+  }
+
+  function stamp(name,x,y,width,height,flip=false) {
+    if (!hasEffectsAtlas()) return;
+    const w=Math.max(1,Math.round(width)), h=Math.max(1,Math.round(height));
+    const left=Math.round(x-w/2), top=Math.round(y);
+    if (flip) {
+      ctx.save();
+      ctx.translate(left+w,top);
+      ctx.scale(-1,1);
+      ctx.drawImage(effectsAtlas,...stampFrames[name],0,0,w,h);
+      ctx.restore();
+    } else ctx.drawImage(effectsAtlas,...stampFrames[name],left,top,w,h);
   }
 
   function sparks(x,y,t,seed,count,range,tint) {
@@ -168,9 +189,83 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       fill(u,v,size+Number(i%3===1),size,i%4===1?'#fff4cd':tint);
     }
   }
+
+  function chainArc({x,y,toX,toY,age,value,seed}) {
+    const reduced=reducedMotion.matches;
+    const elapsed=age-(reduced?0:value*.045);
+    if (elapsed<0 || elapsed>=.36) return;
+    const t=elapsed/.36;
+    const dx=x-toX, dy=y-toY;
+    const length=Math.hypot(dx,dy)||1;
+    const segments=Math.min(10,Math.max(3,Math.ceil(length/8)));
+    const flicker=reduced?0:Math.floor(elapsed*18);
+    ctx.save();
+    ctx.globalAlpha=(1-t)**.7;
+    ctx.lineJoin='bevel';
+    ctx.beginPath();
+    ctx.moveTo(Math.round(toX)+.5,Math.round(toY-12)+.5);
+    for (let i=1;i<segments;i++) {
+      const part=i/segments;
+      const zig=(Math.sin(seed+i*15.17+flicker*8.56)*2.5+(i%2?2.4:-2.4))*Math.sin(Math.PI*part);
+      ctx.lineTo(Math.round(toX+dx*part-dy/length*zig)+.5, Math.round(toY-12+dy*part+dx/length*zig)+.5);
+    }
+    ctx.lineTo(Math.round(x)+.5,Math.round(y-12)+.5);
+    ctx.strokeStyle='#153e54'; ctx.lineWidth=4; ctx.stroke();
+    ctx.strokeStyle='#49dff0'; ctx.lineWidth=2.3; ctx.stroke();
+    ctx.strokeStyle='#e9fff9'; ctx.lineWidth=1; ctx.stroke();
+    const burst=reduced?16:12+11*easeOut(t);
+    stamp('arc',x,y-12-burst/2,burst,burst,value%2===1);
+    if (!reduced) sparks(x,y-12,t,seed,5,15,'#80dbf0');
+    ctx.restore();
+  }
+
+  function pyreFlash({x,y,age,seed}) {
+    const reduced=reducedMotion.matches;
+    const t=(age-.07)/.64;
+    if (t<0 || t>=1) return;
+    const rise=easeOut(clamp01(t/.18));
+    const fall=1-easeOut(clamp01((t-.42)/.58))*.87;
+    const height=reduced?32:44*rise*fall;
+    const width=reduced?21:24+9*rise;
+    ctx.save();
+    ctx.globalAlpha=(reduced?.74:1)*rise*(1-t**2);
+    stamp('flame',x,y-height+2,width,height);
+    if (!reduced) {
+      stamp('flame',x-16,y-height*.62-2,width*.56,height*.62,true);
+      stamp('flame',x+15,y-height*.51+4,width*.51,height*.51);
+      sparks(x,y-14,t,seed,10,31,'#ffae56');
+    }
+    ctx.restore();
+  }
   function effect(fx,back) {
     const {kind,x,y,toX,toY,age,duration,talent,value,side,seed}=fx;
     const t=Math.min(1,age/duration);
+    if (kind==='SIGNATURE' && talent==='RAGE') {
+      if (!back) chainArc(fx);
+      return;
+    }
+    if (kind==='BOSS_SKILL' && (talent==='PYRE' || talent==='BULKHEAD') && hasEffectsAtlas()) {
+      if (!back && talent==='PYRE') pyreFlash(fx);
+      if (!back && talent==='BULKHEAD' && t<.32) {
+        ctx.save();
+        ctx.globalAlpha=.7*(1-t/.32);
+        stamp('shieldHit',toX,toY-26,13,15);
+        ctx.restore();
+      }
+      return;
+    }
+    if (kind==='BLOCK' && talent==='BULKHEAD' && hasEffectsAtlas()) {
+      if (back) return;
+      const direction=Math.sign(toX-x)||1;
+      const impactX=x+direction*9;
+      const size=15+6*easeOut(t);
+      ctx.save();
+      ctx.globalAlpha=1-t;
+      stamp('shieldHit',impactX,y-11-size/2,size,size*1.14,direction<0);
+      if (!reducedMotion.matches) sparks(impactX,y-11,t,seed,6,17,'#77edfa');
+      ctx.restore();
+      return;
+    }
     const isTech=side<0?tech.has(talent):side===0;
     const big=bosses.has(talent);
     const tint=talent==='MENDER'?'#95ffd5':talent==='VENOM'?'#b0ed79':talent==='BLOODAXE'?'#ff846e':
@@ -216,17 +311,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
           const angle=i*TAU/(petal?5:3)+t*2;
           circle(x+Math.cos(angle)*7,y-12+Math.sin(angle)*6,3+t*4,4,angle);
         }
-      } else if (['RAGE','DUSK_SHOT','PIERCE'].includes(talent)) {
-        ctx.strokeStyle=talent==='RAGE'?'#d0f8ff':'#74eaff';
-        ctx.beginPath();
-        ctx.moveTo(toX,toY-13);
-        for(let i=1;i<6;i++) {
-          const part=i/6;
-          const zig=talent==='RAGE'?(i%2?3:-3):0;
-          ctx.lineTo(toX+(x-toX)*part,toY+(y-toY)*part-13+zig);
-        }
-        ctx.lineTo(x,y-13);
-        ctx.stroke();
+      } else if (talent==='DUSK_SHOT' || talent==='PIERCE') {
+        stroke(toX,toY-13,x,y-13,'#74eaff',1);
       } else if (talent==='MENDER' || talent==='AID') {
         for(let i=0;i<4;i++) {
           const dx=(i-1.5)*6;
@@ -365,6 +451,17 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     ctx.restore();
   }
+  function bulkheadPanel(unit,x,y,size,back) {
+    const direction=back?-unit.facing:unit.facing;
+    const deployment=1-unit.bulkheadDeploy;
+    const latch=reducedMotion.matches?1:easeOut(clamp01((deployment-(back?0:.16))/.68));
+    const height=size*(back?.72:.82);
+    ctx.save();
+    ctx.globalAlpha=latch*(back?.52:.83);
+    stamp('panel',x+direction*size*(.82-.36*latch),y-height+1,size*.52,height,direction>0);
+    ctx.restore();
+  }
+
   function paintUnit(unit,time) {
     if (unit.fall>.38 || (march?.out && unit.hp<=0)) return;
     const size=[24,32,45][unit.tier];
@@ -388,6 +485,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const bump=reduced?0:-facing*hit*3;
     const lunge=attack&&!reduced?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
+    const bulkhead=formation>.92 && unit.hp>0 && unit.bulkheadShield && hasEffectsAtlas();
+    if (bulkhead) bulkheadPanel(unit,x,y,size,true);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3);
     ctx.fillStyle='#201425bd';
@@ -401,7 +500,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if (formation>.92 && unit.hp>0 && unit.shield && unit.role!==0) {
+    if (bulkhead) bulkheadPanel(unit,x,y,size,false);
+    else if (formation>.92 && unit.hp>0 && unit.shield && unit.role!==0) {
       ctx.save();
       ctx.strokeStyle='#ffbfdfbb';
       circle(x,y-1,size*.37,8,Math.PI/8);
@@ -428,6 +528,30 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
   }
 
+  function pyreGround(x,y,radius,life) {
+    const fade=clamp01(life/.45);
+    const depth=radius*.73;
+    ctx.save();
+    ctx.globalAlpha=fade*.75;
+    ctx.beginPath();
+    ctx.ellipse(x,y,radius,depth,0,0,TAU);
+    ctx.fillStyle='#642b23a8'; ctx.fill();
+    ctx.strokeStyle='#d37843'; ctx.lineWidth=1; ctx.stroke();
+    ctx.globalAlpha=fade*.64;
+    const sealHeight=depth*1.55;
+    stamp('seal',x,y-sealHeight/2,radius*1.85,sealHeight);
+    if (!reducedMotion.matches) {
+      for (let i=0;i<4;i++) {
+        const phase=(effectTime*.62+i*.27)%1;
+        const angle=i*2.39+x*.13;
+        const distance=radius*(.32+i*.12);
+        ctx.globalAlpha=fade*Math.sin(Math.PI*phase)*.63;
+        stamp('ember',x+Math.cos(angle)*distance,y+Math.sin(angle)*distance*.73-phase*13-5,10,10,i%2===1);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawGround(state) {
     if (state.phase!=='FIGHT' && state.phase!=='SCOUT') return;
     if (state.time>=45) {
@@ -452,6 +576,10 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     for (const zone of state.hazards) {
       const x=zone.x, y=floorY(zone.y), radius=zone.radius;
+      if (zone.talent==='PYRE' && hasEffectsAtlas()) {
+        pyreGround(x,y,radius,zone.life);
+        continue;
+      }
       const techZone=zone.side===0;
       const color=zone.talent==='VENOM'?'#b6de65':techZone?'#7ce8eb':'#ffa973';
       ctx.save();
@@ -473,7 +601,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   }
   return {
     emit,
-    casts,
+    get casts() { return castQueues.flatMap(queue=>queue.visible); },
     marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.59}; },
     marchOut(){ march={out:true,elapsed:0,duration:.39}; },
     celebrate(winner, net) {
@@ -481,7 +609,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     },
     get marching() { return march!==null; },
     get stopped() { return !reducedMotion.matches && stop>0; },
-    get active() { return march!==null || effects.length>0 || casts.length>0; },
+    get active() { return march!==null || effects.length>0 || castQueues.some(queue=>queue.visible.length>0); },
     tick(dt) {
       effectTime+=dt;
       trauma=Math.max(0,trauma-dt*4.6);
@@ -495,18 +623,21 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         effects[i].age+=dt;
         if(effects[i].age>=effects[i].duration)effects.splice(i,1);
       }
-      for (const cast of casts) {
-        cast.life-=dt;
-        if (cast.life<=castFade) cast.leaving=true;
-      }
-      while (casts[0]?.life<=0) casts.shift();
-      while (casts.length<3 && waitingCasts.length) casts.push(waitingCasts.shift());
-      if (waitingCasts.length && casts.length===3) {
-        casts[0].life=Math.min(casts[0].life,castFade);
-        casts[0].leaving=true;
+      for (const {visible,waiting} of castQueues) {
+        for (const cast of visible) {
+          cast.life-=dt;
+          if (cast.life<=castFade) cast.leaving=true;
+        }
+        while (visible[0]?.life<=0) visible.shift();
+        while (visible.length<3 && waiting.length) visible.push(waiting.shift());
+        if (visible.length===3 && waiting.length) fadeCast(visible[0]);
       }
     },
-    clear(){ effects.length=0; casts.length=0; waitingCasts.length=0; march=null; trauma=0; stop=0; impactCooldown=0; },
+    clear(){
+      effects.length=0;
+      for (const {visible,waiting} of castQueues) { visible.length=0; waiting.length=0; }
+      march=null; trauma=0; stop=0; impactCooldown=0;
+    },
     draw(state, animationTime = state.time) {
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);

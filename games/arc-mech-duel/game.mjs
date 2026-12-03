@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=battle-tempo';
+import { loadSprites, makeArena } from './arena.mjs?v=skill-effects';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -285,15 +285,16 @@ function paint() {
     alert.textContent = zone==='ring'?'毒圈收缩 · 圈外持续伤害':zone==='frenzy'?'双方攻击提升':'';
   }
   arena.draw(state,performance.now()/1000);
+  const casts = arena.casts;
   for (const [cast, row] of calloutRows) {
-    if (!arena.casts.includes(cast)) {
+    if (!casts.includes(cast)) {
       row.remove();
       calloutRows.delete(cast);
     }
   }
   const slotsBySide = [0,0];
-  for (const cast of arena.casts) slotsBySide[cast.side]++;
-  for (const cast of arena.casts) {
+  for (const cast of casts) slotsBySide[cast.side]++;
+  for (const cast of casts) {
     let row = calloutRows.get(cast);
     if (!row) {
       row = document.createElement('div');
@@ -420,12 +421,14 @@ async function decode(path) {
 }
 
 try {
+  const effectsAtlas = new Image();
+  effectsAtlas.src = './assets/skill-effects.webp';
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=battle-tempo'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
+    import('./engine.mjs?v=skill-effects'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);
-  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
+  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion,effectsAtlas);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
