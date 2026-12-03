@@ -1,4 +1,4 @@
-import { makeArena, portrait } from './arena.mjs';
+import { loadSprites, makeArena } from './arena.mjs?v=pixel-arena';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -17,7 +17,7 @@ const stakes = byId('stakes');
 const ledger = byId('ledger').querySelector('ol');
 const sign = value => value > 0 ? '+'+value : String(value);
 const number = new Intl.NumberFormat('zh-CN');
-let api, arena, state, frame=0, last=0, pending=0, selectedSide=-1, selectedStake=0;
+let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,7 +91,7 @@ function update() {
       if (skill[unit.talent]) { label.textContent += unit.tier===2?' ◆':' ◇'; row.tabIndex=0; }
       row.title = rank[unit.tier]+(skill[unit.talent]?' · '+skill[unit.talent]:'');
       count.textContent = '×'+unit.count;
-      row.append(portrait(unit,side),label,count);
+      row.append(sprites.portrait(side,unit.art,side===1),label,count);
       roster.append(row);
     }
     const support = card.querySelector('.support');
@@ -144,7 +144,7 @@ function paint() {
 
 function queue() {
   if (!frame && !dialog.open && !document.hidden && !byId('game').hidden &&
-      (state.phase==='FIGHT' || arena.active)) {
+      (state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
     frame=requestAnimationFrame(step);
   }
 }
@@ -152,6 +152,15 @@ function queue() {
 function step(now) {
   frame=0;
   if (dialog.open || document.hidden || byId('game').hidden) { last=0; return; }
+  if (state.phase==='SCOUT') {
+    const tick=Math.floor(now/125);
+    if (tick!==scoutFrame) {
+      scoutFrame=tick;
+      arena.draw(state,now/1000);
+    }
+    queue();
+    return;
+  }
   const dt=last?Math.min(.08,(now-last)/1000):0;
   last=now;
   const previousPhase=state.phase;
@@ -189,6 +198,7 @@ byId('retry').onclick=()=>location.reload();
 dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if(state)queue(); });
 content.addEventListener('click',e=>{ if(e.target.hasAttribute('data-close'))dialog.close(); });
 document.addEventListener('visibilitychange',()=>{ last=0; if(state)queue(); });
+motion.addEventListener('change',()=>{ if (state) queue(); });
 
 async function decode(path) {
   const image = new Image();
@@ -198,11 +208,15 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background] = await Promise.all([
-    import('./engine.mjs'), decode('./assets/arena.webp'), decode('./assets/logo.webp'),
+  const [{setup}, background, atlas] = await Promise.all([
+    import('./engine.mjs'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters.webp'), decode('./assets/logo.webp'),
   ]);
   api=setup();
-  arena=makeArena(document.querySelector('.arena canvas'),background,motion);
+  sprites=loadSprites(atlas);
+  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
+  const showcase=byId('showcase');
+  showcase.prepend(sprites.portrait(0,4));
+  showcase.append(sprites.portrait(1,4,true));
   byId('loading').hidden=true;
   byId('home').hidden=false;
 } catch(error) {

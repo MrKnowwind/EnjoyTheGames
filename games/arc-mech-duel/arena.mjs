@@ -4,97 +4,74 @@ const palette = [
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY']);
 const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL']);
 const TAU = Math.PI * 2;
+// Keep every unit's ground contact below the arena's rear wall.
+const floorY = y => 38 + y * .73;
 
-function sprite(side, kind) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 28;
-  canvas.height = 30;
-  const c = canvas.getContext('2d');
-  const [navy, mid, light, white] = palette[side];
-  const box = (x,y,w,h,tint) => { c.fillStyle=tint; c.fillRect(x,y,w,h); };
-  const shape = (points,tint) => {
-    c.fillStyle=tint;
-    c.beginPath();
-    c.moveTo(...points[0]);
-    for (const point of points.slice(1)) c.lineTo(...point);
-    c.closePath();
-    c.fill();
+const CELL = 88;
+const ANCHOR_X = 42;
+const ANCHOR_Y = 78;
+const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
+const stride = [-3,0,3,0];
+
+export function loadSprites(atlas) {
+  const fighters = Array.from({length:12},(_,i) => {
+    const keys = [0,1].map(index => {
+      const key = makeCanvas(CELL,CELL);
+      const ctx = key.getContext('2d');
+      ctx.drawImage(atlas, ((i*2+index)%8)*CELL, Math.floor((i*2+index)/8)*CELL, CELL,CELL,0,0,CELL,CELL);
+      return key;
+    });
+    const [ready,impact] = keys;
+    const compose = (x,y,angle) => {
+      const frame = makeCanvas(CELL,CELL);
+      const ctx = frame.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(ANCHOR_X+x,ANCHOR_Y-4+y);
+      ctx.rotate(angle*Math.PI/180);
+      ctx.drawImage(ready,-ANCHOR_X,-ANCHOR_Y+4);
+      return frame;
+    };
+    const walk = stride.map((step,index) => {
+      if (i===1 || i===5) return compose(step,index%2?-3:-1,step);
+      if (i===3) return compose(step*.5,index%2?-1:0,0);
+      const frame=makeCanvas(CELL,CELL);
+      const ctx=frame.getContext('2d');
+      const passing=index%2;
+      const hip=64;
+      const split=ANCHOR_X;
+      ctx.drawImage(ready,0,0,CELL,hip,0,-passing,CELL,hip);
+      ctx.drawImage(ready,0,hip,split,CELL-hip,-step,-passing+hip-Number(index===1)*2,split,CELL-hip);
+      ctx.drawImage(ready,split,hip,CELL-split,CELL-hip,split+step,-passing+hip-Number(index===3)*2,CELL-split,CELL-hip);
+      return frame;
+    });
+    return {ready,impact,idle:compose(0,-1,0),walk,windup:compose(-3,0,-5),
+      charge:compose(-4,-2,-7),recover:compose(2,0,3)};
+  });
+  const lookup = (side, art) => fighters[art===6?6:side*6+art];
+  const portrait = (side, art, mirrored=false) => {
+    const icon = makeCanvas(CELL,CELL);
+    icon.setAttribute('aria-hidden','true');
+    const ctx=icon.getContext('2d');
+    ctx.imageSmoothingEnabled=false;
+    if(mirrored){ctx.translate(CELL,0);ctx.scale(-1,1);}
+    if(art===6)ctx.filter='saturate(.36)';
+    ctx.drawImage(lookup(side,art).ready,0,0);
+    return icon;
   };
-  if (!side && kind === 1) {
-    shape([[2,11],[6,8],[10,9],[14,5],[17,5],[21,9],[26,10],[26,16],[19,19],[16,23],[11,23],[9,19],[2,17]],'#071023');
-    box(4,11,20,5,mid); box(10,9,10,8,navy); box(14,11,8,3,light);
-    box(7,17,12,2,white); box(11,21,3,4,light); box(20,17,3,5,light);
-    return canvas;
-  }
-  if (!side && kind !== 6) {
-    const heavy = kind >= 3;
-    box(7,21,5,7,'#0b1326'); box(16,21,6,7,'#0b1326');
-    box(7,23,4,3,mid); box(17,23,4,3,mid); box(6,27,7,2,navy); box(16,27,8,2,navy);
-    shape([[3,13],[7,9],[9,9],[9,3],[19,3],[19,8],[23,9],[26,14],[24,22],[6,22]],'#0a1226');
-    box(heavy?4:7,11,heavy?20:15,9,mid); box(10,5,8,6,mid);
-    box(13,7,6,2,white); box(12,14,5,4,navy); box(13,14,3,2,light);
-    box(heavy?2:5,12,5,6,navy); box(20,12,5,7,navy);
-    if (kind===0 || kind===4) {
-      shape([[20,11],[27,12],[27,20],[23,25],[19,21],[19,14]],navy);
-      box(22,13,4,7,light); box(23,14,2,3,white);
-    }
-    if (kind===2 || kind===5) {
-      box(19,13,9,5,'#0a1325'); box(20,14,8,2,light);
-      box(7,4,2,8,mid); box(7,2,2,2,light);
-      if (kind===5) { box(2,6,7,6,navy); box(2,7,8,2,light); box(16,1,6,3,white); }
-    }
-    if (kind===3) { box(23,2,2,21,mid); box(24,2,3,10,light); box(22,4,2,5,white); }
-    if (kind===4) { box(2,6,6,5,mid); box(3,5,5,2,light); box(11,1,7,2,light); }
-    return canvas;
-  }
-  const arcane = ['#a45bd1','#e2a75d','#927ae8','#de79b7','#d5aa62','#8486da','#8493ab'][kind];
-  const dark = kind===6 ? '#26354e' : '#221532';
-  shape([[7,25],[9,11],[10,7],[13,3],[17,3],[21,7],[21,12],[24,25],[24,28],[5,28]],dark);
-  shape([[9,25],[11,11],[17,10],[21,16],[22,25],[18,27],[6,26]],arcane);
-  box(11,8,8,5,navy); box(15,9,5,2,white); box(9,27,5,2,dark); box(17,27,5,2,dark);
-  box(11,14,7,2,light); box(13,17,4,2,dark);
-  if ([0,6].includes(kind)) {
-    shape([[20,14],[27,15],[26,22],[23,26],[19,22]],dark);
-    box(21,16,5,5,arcane); box(23,16,1,7,white); box(21,18,5,1,white);
-    box(5,8,2,15,white); box(3,20,6,2,arcane);
-  } else if (kind===1) {
-    shape([[24,7],[27,11],[27,17],[23,23],[21,22],[25,17],[25,11],[22,8]],arcane);
-    box(22,8,1,14,white); box(17,14,10,1,light);
-  } else if (kind===5) {
-    box(5,13,4,10,arcane); box(24,10,3,13,light);
-    shape([[8,7],[11,1],[13,5],[18,5],[20,1],[23,9]],arcane);
-    box(14,9,5,1,light);
-  } else {
-    box(24,8,2,19,arcane);
-    shape([[24,1],[28,5],[25,9],[21,5]],light); box(24,4,2,2,white);
-    if (kind===3) { box(9,3,11,3,arcane); box(13,1,3,4,white); }
-    if (kind===4) { box(9,1,13,5,arcane); box(10,1,2,2,white); box(15,0,2,4,white); box(19,1,2,2,white); }
-  }
-  return canvas;
+  return {lookup, portrait};
 }
-const sprites = palette.map((_,side)=>Array.from({length:7},(_,i)=>sprite(side,i)));
-sprites[1][6] = sprites[0][6];
-
-export function portrait(unit, side) {
-  const icon = document.createElement('canvas');
-  icon.width = 28;
-  icon.height = 30;
-  icon.setAttribute('aria-hidden','true');
-  icon.getContext('2d').drawImage(sprites[side][unit.art],0,0);
-  return icon;
-}
-
-export function makeArena(canvas, background, reducedMotion) {
+export function makeArena(canvas, background, sprites, reducedMotion) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
   const flat = terrain.getContext('2d');
+  flat.imageSmoothingEnabled=false;
   const scale = Math.max(canvas.width/background.width, canvas.height/background.height);
   const w = background.width*scale, h = background.height*scale;
   flat.drawImage(background,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
-  flat.fillStyle='#0b11294a';
+  flat.fillStyle='#24182b32';
   flat.fillRect(0,0,canvas.width,canvas.height);
   const effects=[];
   let banner=null;
@@ -116,7 +93,7 @@ export function makeArena(canvas, background, reducedMotion) {
     const special = kind==='WINDUP'||kind==='SIGNATURE';
     if (effects.length >= 180 || (reducedMotion.matches && !special && kind!=='HIT' && kind!=='CRIT')) return;
     const duration = life || (kind==='SIGNATURE'?(bosses.has(talent)?.82:.52):kind==='FALL'?.44:.28);
-    effects.push({kind,x,y,toX,toY,talent,value,duration,age:0,seed:Math.random()*100});
+    effects.push({kind,x,y:floorY(y),toX,toY:floorY(toY),talent,value,duration,age:0,seed:Math.random()*100});
     if (kind==='SIGNATURE' && bosses.has(talent)) banner={talent,life:.85};
   }
   function effect(fx,back) {
@@ -209,18 +186,26 @@ export function makeArena(canvas, background, reducedMotion) {
   }
   function paintUnit(unit,time) {
     if (unit.fall>.38) return;
-    const size=[16,22,32][unit.tier];
+    const size=[24,32,45][unit.tier];
     const [,,tint,white]=palette[unit.side];
+    const y=floorY(unit.y);
+    const pose=sprites.lookup(unit.side,unit.art);
+    const reduced=reducedMotion.matches;
+    const art=unit.windup>0 ? (unit.signature?pose.charge:pose.windup)
+      : unit.recover>.16 ? pose.impact
+      : unit.recover>0 ? pose.recover
+      : unit.moving && !reduced ? pose.walk[Math.floor(time*11+unit.x*.015)%4]
+      : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready;
     ctx.save();
     ctx.globalAlpha=unit.fall?1-unit.fall/.39:1;
-    const y=unit.y+(unit.moving?Math.floor(Math.sin(time*23)*1.5):0);
-    fill(unit.x-size*.42,unit.y-1,Math.round(size*.84),3,'#080f20b5');
-    const lean=(unit.windup>0?-1:unit.recover>0?2:0)*unit.facing;
-    ctx.translate(Math.round(unit.x+lean),Math.round(y));
+    ctx.fillStyle='#201425bd';
+    ctx.beginPath(); ctx.ellipse(unit.x,y,size*.3,Math.max(2,size*.09),0,0,TAU); ctx.fill();
+    ctx.translate(Math.round(unit.x*2)/2,Math.round(y*2)/2);
     ctx.scale(unit.facing,1);
-    if (unit.hit>0) ctx.filter='brightness(1.55)';
-    ctx.drawImage(sprites[unit.side][unit.art],-size/2,-size,size,size);
-    ctx.filter='none';
+    if (unit.hit>0) ctx.filter='brightness(1.65)';
+    else if (unit.art===6) ctx.filter='saturate(.36)';
+    const fit=size/60;
+    ctx.drawImage(art,-ANCHOR_X*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
     if(unit.hp>0 && (unit.hp<1 || unit.tier===2)) {
       fill(unit.x-size/2,y-size-2,size,2,'#07101e');
@@ -239,18 +224,27 @@ export function makeArena(canvas, background, reducedMotion) {
       if(banner)banner.life-=dt;
     },
     clear(){ effects.length=0; banner=null; },
-    draw(state) {
+    draw(state, animationTime = state.time) {
+      ctx.setTransform(1,0,0,1,0,0);
       ctx.drawImage(terrain,0,0);
+      ctx.scale(canvas.width/320,canvas.height/156);
       effects.forEach(fx=>effect(fx,true));
       const units=state.units.length?state.units:state.teams.flatMap((team,side)=> {
         const visible=team.roster.flatMap(unit=>Array.from({length:unit.count},()=>unit));
-        const rows=Math.min(5,visible.length);
-        return visible.map((unit,index)=>({
-          ...unit, side, hp:1, x:side?263-Math.floor(index/5)*19:57+Math.floor(index/5)*19,
-          y:94+(index%5-(rows-1)/2)*17, facing:side?-1:1,
-        }));
+        const columns=Math.ceil(visible.length/5);
+        const rows=Math.ceil(visible.length/columns);
+        return visible.map((unit,index)=>{
+          const column=index%columns;
+          const row=Math.floor(index/columns);
+          const position=48+column*26+(row%2)*6;
+          const spacing=visible.length<=3?35:rows>=5?24:27;
+          return {
+            ...unit, side, hp:1, x:side?320-position:position,
+            y:96+(row-(rows-1)/2)*spacing+(column%2)*6, facing:side?-1:1,
+          };
+        });
       });
-      units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,state.time));
+      units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
       effects.forEach(fx=>effect(fx,false));
       if (banner?.life>0) {
         fill(123,19,74,14,'#121d36e8');
