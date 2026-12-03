@@ -96,8 +96,7 @@ meter::-webkit-meter-optimum-value { background: #91dcb8; box-shadow: inset 0 1p
 #teams { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 .team { --faction: var(--mint); --frame: #648f86; display: grid; grid-template-rows: auto 1fr auto; gap: .35rem; border: 2px solid var(--frame); background: #302334; box-shadow: inset 0 2px #fff0ca2a; padding: .35rem .43rem .43rem; min-width: 0; clip-path: var(--cut); }
 .team.magic { --faction: var(--rose); --frame: #b37672; background: #3b273d; }
-.team > header { color: var(--faction); display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 .35rem; font-size: .92rem; }
-.odds { color: #f1d9c8; font: 700 .73rem ui-monospace, "Microsoft YaHei", monospace; }
+.team > header { color: var(--faction); font-size: .92rem; }
 .roster { list-style: none; padding: 0; display: grid; align-content: start; gap: 2px; }
 .roster li { display: flex; align-items: center; gap: 3px; min-height: 27px; background: #21182b; padding: 0 3px; font-size: .76rem; }
 .roster li:has(.unit-skill) { padding: 0; }

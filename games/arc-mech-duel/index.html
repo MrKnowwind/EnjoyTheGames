@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#211627">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=formation">
+  <link rel="stylesheet" href="./game.css?v=random-roster">
 </head>
 <body>
 <main>
@@ -29,7 +29,7 @@
     </header>
     <div class="arena">
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
-      <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技战力"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法战力"></meter></div>
+      <div class="battle-hud"><meter id="tech-hp" min="0" max="1" value="1" aria-label="科技军团剩余生命"></meter><b id="clock">VS</b><meter id="magic-hp" min="0" max="1" value="1" aria-label="魔法议会剩余生命"></meter></div>
       <div class="skill-callouts" aria-hidden="true"><span hidden></span><span hidden></span></div>
       <output id="verdict" hidden></output>
     </div>
@@ -46,11 +46,11 @@
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
 <template id="team">
   <article class="team">
-    <header><b></b><span class="odds"></span></header>
+    <header><b></b></header>
     <ul class="roster"></ul>
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=formation"></script>
+<script type="module" src="./game.mjs?v=random-roster"></script>
 </body>
 </html>

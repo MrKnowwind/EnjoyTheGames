@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=formation';
+import { loadSprites, makeArena } from './arena.mjs?v=random-roster';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -12,6 +12,14 @@ const skills = {
   ROSE_GUARD: ['花冠护佑', '优先治疗受伤的友军并授予一层护盾。友军健康时也可预先施盾。'],
   WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，对其周围的敌人造成大范围伤害。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后发动斩击，对低血量敌人造成额外伤害。'],
+  MENDER: ['纳米修复', '治疗最多两名友军，并清除减速。技能就绪后会等待合适的修复目标。'],
+  DUSK_SHOT: ['磁轨穿刺', '优先狙击射程内生命比例最低的敌方远程单位，造成额外伤害。'],
+  BULWARK: ['矩阵屏障', '重击后补充吸收下一击伤害的护盾，装甲还能降低受到的伤害。'],
+  RAGE: ['链式电弧', '脉冲会跳跃至目标附近的另一名敌人。生命低于一半后，出手更频繁。'],
+  RIME_GUARD: ['霜晶壁垒', '攻击后补充护盾。护盾抵挡伤害时，降低攻击者的移动速度。'],
+  VENOM: ['蛇毒刻印', '给目标施加刻印，随后追加两次毒伤。'],
+  BLOODAXE: ['血月突袭', '突进并横扫附近敌人。自身生命低于一半后，攻击会回复生命。'],
+  EXECUTE: ['晨辉裁决', '突进斩击敌人，对生命低于四成的目标造成额外伤害。'],
 };
 const dialog = document.querySelector('dialog');
 const content = byId('dialog-content');
@@ -57,9 +65,9 @@ function enter() {
 
 function showHelp() {
   popup('如何观战',
-    '<ol><li>查看两侧阵容和赔率。点按精英或首领，即可查看专属技能。</li>'+
+    '<ol><li>观察双方随机抽出的阵容。点按精英或首领，可以查看专属技能。</li>'+
     '<li>分配虚拟筹码后观战。单位自动移动和施放技能。</li>'+
-    '<li>猜中按赔率结算，平局退回筹码。连中三次解锁一次全押。</li>'+
+    '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。连中三次解锁一次全押。</li>'+
     '<li>一轮挑战有十场比赛，最后以剩余筹码计分。</li></ol>'+
     '<div><button class="primary" data-close>了解了</button></div>');
 }
@@ -109,7 +117,9 @@ function showSkill(unit, side) {
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   card.querySelector('h3').textContent = name;
   content.querySelector('.skill-description').textContent = detail;
-  content.querySelector('.skill-timing').textContent = timing+'施放，随后每三次出手施放一次。';
+  content.querySelector('.skill-timing').textContent = unit.talent==='MENDER'
+    ? '第二次出手起就绪，有受伤或被减速的友军进入范围时施放。'
+    : timing+'施放，随后每三次出手施放一次。';
 }
 
 function update() {
@@ -126,7 +136,6 @@ function update() {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
     card.querySelector('header b').textContent = faction[side];
-    card.querySelector('.odds').textContent = (team.odds/100).toFixed(2)+'× · '+team.power+' 战力';
     const roster = card.querySelector('.roster');
     for (const unit of team.roster) {
       const row = document.createElement('li');
@@ -284,7 +293,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas] = await Promise.all([
-    import('./engine.mjs?v=formation'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters.webp?v=formation'), decode('./assets/logo.webp'),
+    import('./engine.mjs?v=random-roster'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'), decode('./assets/logo.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas);

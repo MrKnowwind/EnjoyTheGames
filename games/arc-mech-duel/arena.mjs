@@ -1,8 +1,8 @@
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
 ];
-const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY']);
-const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL']);
+const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
+const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE']);
 const TAU = Math.PI * 2;
 // Keep every unit's ground contact below the arena's rear wall.
 const floorY = y => 38 + y * .73;
@@ -14,7 +14,7 @@ const makeCanvas = (width, height) => Object.assign(document.createElement('canv
 const stride = [-3,0,3,0];
 
 export function loadSprites(atlas) {
-  const fighters = Array.from({length:14},(_,i) => {
+  const fighters = Array.from({length:28},(_,i) => {
     const keys = [0,1].map(index => {
       const key = makeCanvas(CELL,CELL);
       const ctx = key.getContext('2d');
@@ -33,7 +33,7 @@ export function loadSprites(atlas) {
     };
     const walk = stride.map((step,index) => {
       if (i===1 || i===5) return compose(step,index%2?-3:-1,step);
-      if (i===3) return compose(step*.5,index%2?-1:0,0);
+      if (i===3 || i===14) return compose(step*.5,index%2?-1:0,0);
       const frame=makeCanvas(CELL,CELL);
       const ctx=frame.getContext('2d');
       const passing=index%2;
@@ -47,7 +47,11 @@ export function loadSprites(atlas) {
     return {ready,impact,idle:compose(0,-1,0),walk,windup:compose(-3,0,-5),
       charge:compose(-4,-2,-7),recover:compose(2,0,3)};
   });
-  const lookup = (side, art) => fighters[art===6?12+side:side*6+art];
+  const lookup = (side, art) => {
+    if (art<6) return fighters[side*6+art];
+    if (art===6) return fighters[12+side];
+    return fighters[14+side*7+art-7];
+  };
   const portrait = (side, art, mirrored=false) => {
     const icon = makeCanvas(CELL,CELL);
     icon.setAttribute('aria-hidden','true');
@@ -107,7 +111,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const t=Math.min(1,age/duration);
     const isTech=tech.has(talent);
     const big=bosses.has(talent);
-    const tint=isTech?'#72edff':'#e8a7ff';
+    const tint=talent==='MENDER'?'#95ffd5':talent==='VENOM'?'#b0ed79':talent==='BLOODAXE'?'#ff846e':
+      talent==='EXECUTE'?'#ffdc8d':talent==='RIME_GUARD'?'#bdf6ff':isTech?'#72edff':'#e8a7ff';
     ctx.save();
     ctx.globalAlpha=1-t*.85;
     ctx.strokeStyle=tint;
@@ -131,23 +136,40 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     if (!back && kind==='SIGNATURE') {
       const count=big?22:12;
-      if (talent==='FROST' || talent==='QUAKE') {
+      if (['FROST','QUAKE','BULWARK'].includes(talent)) {
         const r=(big?35:21)*t;
         ctx.strokeStyle='#a5f6ff';
         ctx.strokeRect(Math.round(x-r),Math.round(y-r*.34),Math.round(r*2),Math.round(r*.68));
         for(let i=0;i<5;i++) fill(x-r+i*r*.5,y-r*.34,2,3,'#ccfbff');
-      } else if (talent==='ASH_WHEEL') {
+      } else if (talent==='ASH_WHEEL' || talent==='BLOODAXE') {
         const direction=x>=toX?1:-1;
         ctx.beginPath();
         ctx.ellipse(x-direction*4,y-10,8+t*12,7+t*4,0,-1.1+direction*.4,1.4+direction*.4);
         ctx.stroke();
         fill(x+direction*(5+t*12),y-13,3,2,'#fff2c1');
-      } else if (talent==='ROSE_GUARD' || talent==='ECLIPSE') {
+      } else if (['ROSE_GUARD','ECLIPSE','RIME_GUARD','VENOM'].includes(talent)) {
         const petal=talent==='ROSE_GUARD';
-        ctx.strokeStyle=petal?'#ffacd6':'#ab91ff';
+        ctx.strokeStyle=petal?'#ffacd6':tint;
         for(let i=0;i<(petal?5:3);i++) {
           const angle=i*TAU/(petal?5:3)+t*2;
           circle(x+Math.cos(angle)*7,y-12+Math.sin(angle)*6,3+t*4,4,angle);
+        }
+      } else if (talent==='RAGE' || talent==='DUSK_SHOT') {
+        ctx.strokeStyle=talent==='RAGE'?'#d0f8ff':'#74eaff';
+        ctx.beginPath();
+        ctx.moveTo(toX,toY-13);
+        for(let i=1;i<6;i++) {
+          const part=i/6;
+          const zig=talent==='RAGE'?(i%2?3:-3):0;
+          ctx.lineTo(toX+(x-toX)*part,toY+(y-toY)*part-13+zig);
+        }
+        ctx.lineTo(x,y-13);
+        ctx.stroke();
+      } else if (talent==='MENDER') {
+        for(let i=0;i<4;i++) {
+          const dx=(i-1.5)*6;
+          const dy=y-7-(i%2)*6-t*13;
+          fill(x+dx-2,dy,5,1,tint); fill(x+dx,dy-2,1,5,tint);
         }
       }
       if (talent==='VOLLEY'||talent==='WILDFIRE') {
@@ -165,8 +187,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         const v=y+Math.sin(a)*speed*t*.6-(isTech?3:10)*Math.sin(t*Math.PI);
         fill(u,v,isTech?3:2,2,i%3===0?'#fff3ba':tint);
       }
-      if (talent==='NIGHTFALL') {
-        ctx.strokeStyle='#f4c9ff';
+      if (talent==='NIGHTFALL' || talent==='EXECUTE') {
+        ctx.strokeStyle=talent==='NIGHTFALL'?'#f4c9ff':'#ffe8a5';
         ctx.beginPath(); ctx.moveTo(x-11,y-27); ctx.lineTo(x+10,y-2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x+10,y-25); ctx.lineTo(x-10,y-3); ctx.stroke();
       }
