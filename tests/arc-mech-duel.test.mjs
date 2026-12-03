@@ -268,7 +268,9 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.deepEqual(units.map(side => side.size), [14, 14]);
   assert.equal(new Set([...units[0], ...units[1]]).size, 27);
   assert.ok(swarmMatch);
-  assert.equal(skills.size, 19);
+  assert.ok(skills.has("NIGHTFALL"), "Shadow Walk must trigger a hit effect after its dash");
+  assert.ok(skills.has("BLOODAXE"), "Blood Charge must trigger a cleave effect after its dash");
+  assert.equal(skills.size, 21);
   assert.equal(secondary.size, 8);
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(shrinking);
