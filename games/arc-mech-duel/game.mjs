@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=specialists';
+import { loadSprites, makeArena } from './arena.mjs?v=shield-salvo';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -9,7 +9,7 @@ const skills = {
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
   VOLLEY: ['轨道火力', '同时向附近敌人发射副弹，在主目标位置留下持续伤害区。'],
   ECLIPSE: ['月蚀印记', '降低目标伤害并沉默 2.55 秒，打断正在蓄力的技能。'],
-  ROSE_GUARD: ['花冠护佑', '优先治疗受伤的友军并授予一层护盾。友军健康时也可预先施盾。'],
+  ROSE_GUARD: ['花冠护佑', '优先治疗受伤的友军，并提供相当于目标最大生命 18% 的护盾。友军健康时也可预先施盾。'],
   WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
   MENDER: ['纳米修复', '治疗最多两名友军，清除主目标的减速与沉默。技力满后会等待修复目标。'],
@@ -28,6 +28,7 @@ const skills = {
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '伤害并长时间减速周围敌人。'],
   SCAN: ['目标标记', '优先标记并沉默脆弱的后排单位。'],
+  MISSILE_SALVO: ['九联导弹齐射', '原地蓄力 1.25 秒，立刻获得 3 层挡伤护盾，每层完全挡下 1 次伤害。蓄力后分 3 波发射共 9 枚范围导弹。'],
   BULKHEAD: ['展开隔舱', '为附近至多三名没有护盾的友军补充护盾。'],
   OVERLOAD: ['过载电场', '在敌人脚下留下持续放电区。'],
   PYRE: ['日冕封印', '点燃敌人脚下的大范围场地，二阶段持续更久。'],
@@ -36,7 +37,7 @@ const skills = {
   DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆，伤害周围敌人。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
-  CLOAK: ['幽频隐匿', '开场隐身最多 4.8 秒，期间敌人不会主动选中它。首次开火显形，范围攻击仍可波及。'],
+  CLOAK: ['幽频隐匿', '开场隐身 4.8 秒，开火时持续隐身。敌人无法主动选中它，范围攻击仍能造成伤害。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
   BIND: ['锁足咒', '命中后禁锢目标 2.35 秒。目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。'],
@@ -53,7 +54,7 @@ const backgrounds = [
     9:'潜跃斥候总在巡逻队之前出发，靠轻型装甲快速穿过战线。',
     14:'旧矿场把这种爆破车派去清除坍方，军团只更换了它的调速器。',
     15:'赤芯锯兵的锯盘原是拆船工具，过载时会连自身的冷却液一起烧掉。',
-    16:'幽频狙击手的伪装来自低热排放的装甲，第一发射击就会暴露位置。',
+    16:'幽频狙击手靠低热装甲维持伪装，常在敌人发现它之前就射出第一发子弹。',
     17:'蜂巢机师背着巡猎小械的收纳舱，平日靠它们寻找受损管线。',
   },
   {
@@ -165,7 +166,7 @@ function showRestart() {
 
 function showUnit(unit, side) {
   const [name, detail] = skills[unit.talent] ?? (unit.passive
-    ? ['开场护盾','入场时自带一层护盾，抵挡第一次受击的部分伤害。']
+    ? ['开场护盾','入场时获得相当于最大生命 16% 的护盾。受伤时先扣护盾，再扣生命。']
     : ['基础攻击',unit.role===2?'远距离射击单个敌人。':'用电弧攻击单个敌人。']);
   popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
     '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing" hidden></p>'+
@@ -187,11 +188,15 @@ function showUnit(unit, side) {
     timing.hidden = false;
     timing.textContent = '第一次生命归零后进入二阶段，恢复部分生命并释放领域。';
   }
-  const extra = content.querySelector('.extra-skill');
-  if (unit.extra && skills[unit.extra]) {
+  const firstExtra = content.querySelector('.extra-skill');
+  const extras = [unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.salvo].filter(Boolean);
+  for (const [index,move] of extras.entries()) {
+    const [name,detail] = skills[move.talent];
+    const extra = index===0?firstExtra:firstExtra.cloneNode(true);
     extra.hidden = false;
-    extra.querySelector('h3').textContent = skills[unit.extra][0]+' · 独立冷却';
-    extra.querySelector('p').textContent = '初动 '+unit.initial+' 秒，冷却 '+unit.cooldown+' 秒。'+skills[unit.extra][1];
+    extra.querySelector('h3').textContent = name+' · 独立冷却';
+    extra.querySelector('p').textContent = '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail;
+    if(index>0) firstExtra.after(extra);
   }
 }
 
@@ -442,7 +447,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=specialists'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=shield-salvo'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

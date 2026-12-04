@@ -1,4 +1,5 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=specialists';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=shield-salvo';
+import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=shield-salvo';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -12,10 +13,6 @@ const CELL = 88;
 const ANCHOR_X = 42;
 const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
-const stride = [-3,0,3,0];
-const flying = new Set([1,5]);
-const tracked = new Set([3,14,28]);
-const legged = new Set([0,2,4,12,15,16,17,18,19,20,23,26,27,29,30,31,32,33,34,35,36]);
 
 function footing(frame) {
   const data=frame.getContext('2d').getImageData(0,0,CELL,CELL).data;
@@ -57,24 +54,12 @@ export function loadSprites(atlas,specialists) {
       ctx.drawImage(ready,-ANCHOR_X,-ANCHOR_Y+4);
       return frame;
     };
-    const impact=keys[1]??compose(4,-1,-7);
-    const walk = stride.map((step,index) => {
-      if (flying.has(i)) return compose(step,index%2?-3:-1,step);
-      if (tracked.has(i)) return compose(0,index%2?-1:0,step*.3);
-      if (!legged.has(i)) return compose(step*.28,index%2?-2:0,step*.9);
-      const frame=makeCanvas(CELL,CELL);
-      const ctx=frame.getContext('2d');
-      const passing=index%2;
-      const hip=i===20?59:i===36?69:65;
-      const split=ANCHOR_X;
-      ctx.drawImage(ready,0,0,CELL,hip+2,0,-passing,CELL,hip+2);
-      ctx.drawImage(ready,0,hip,split,CELL-hip,-step,-passing+hip-Number(index===1)*2,split,CELL-hip);
-      ctx.drawImage(ready,split,hip,CELL-split,CELL-hip,split+step,-passing+hip-Number(index===3)*2,CELL-split,CELL-hip);
-      return frame;
-    });
-    const registration=flying.has(i)?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
-    return {ready,impact,registration,idle:compose(0,-1,0),walk,windup:compose(-2,1,-4),
-      charge:compose(-5,2,-8),recover:compose(1,0,3)};
+    const motion=spriteMotion(ready,i);
+    const impact=keys[1]??motion.strikes[2];
+    const registration=motion.flying||motion.strikes?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
+    return {ready,impact,registration,idle:compose(0,-1,0),...motion,bounds:measureSprite(ready),
+      windup:motion.strikes?.[0]??compose(-2,1,-4),charge:motion.strikes?.[0]??compose(-5,2,-8),
+      recover:motion.strikes?.[3]??compose(1,0,3)};
   });
   const lookup = (side, art) => {
     if (art===18) return fighters[36];
@@ -142,14 +127,14 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       stop=kind==='CRIT'?.038:.06;
       impactCooldown=.23;
     }
-    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY'].includes(kind);
+    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
     const duration=effectDuration(kind,talent,life,value);
-    const simulated=kind==='WINDUP'||kind==='ARROW'||kind==='RUNE';
+    const simulated=kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     effects.push({kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,radius,age:0,seed:Math.random()*100,prominent,simulated});
   }
   function fadeCast(cast) {
@@ -176,33 +161,41 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const gate=unit.side===0?-16:336;
     const x=gate+(unit.x-gate)*formation;
     const walking=(march||unit.moving)&&!reduced;
-    const attack=!unit.praying&&unit.recover>(unit.signature?.17:.10);
-    const art=unit.praying?pose.charge:walking&&march?pose.walk[Math.floor(time*12+unit.x*.018)%4]
+    const pace=march?Math.abs(x-gate):unit.distanceWalked;
+    const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
+    const attack=unit.recover>(unit.signature?.17:.10);
+    const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
+    const art=unit.salvoing?pose.charge : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
-      : attack ? pose.impact : unit.recover>0 ? pose.recover
-      : walking ? pose.walk[Math.floor(time*11+unit.x*.015)%4]
+      : attack ? strike : unit.recover>0 ? pose.recover
+      : walking ? cycle
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready;
     const facing=march?.out?(unit.side===0?-1:1):unit.facing;
     const hit=unit.hit/.13;
-    const bump=reduced?0:-facing*hit*3;
+    const bump=reduced||unit.salvoing?0:-facing*hit*3;
     const lunge=attack&&!reduced?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
-    const shield=formation>.92 && unit.hp>0 && unit.shield;
-    if (shield) visuals.drawShield(unit,x,y,size,true,effectTime);
+    const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
+    const fit=size/60;
+    const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
+    const drawX=x+bump+lunge;
+    const bounds=pose.bounds;
+    const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
+    const shieldTop=y-(ANCHOR_Y-bounds.top)*fit;
+    const shellWidth=(bounds.right-bounds.left)*fit;
+    if (shield) visuals.drawShield(unit,shieldX,y,shieldTop,shellWidth,size,true,effectTime);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
     ctx.beginPath(); ctx.ellipse(x,y,size*.3,Math.max(2,size*.09),0,0,Math.PI*2); ctx.fill();
-    ctx.translate(Math.round((x+bump+lunge)*2)/2,Math.round((y+(reduced?0:unit.fall*15))*2)/2);
+    ctx.translate(Math.round(drawX*2)/2,Math.round((y+(reduced?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
     if (unit.fall && !reduced) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
-    const fit=size/60;
-    const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if (shield) visuals.drawShield(unit,x,y,size,false,effectTime);
+    if (shield) visuals.drawShield(unit,shieldX,y,shieldTop,shellWidth,size,false,effectTime);
     if (formation>.92 && unit.hp>0) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
@@ -211,8 +204,15 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
         fill(origin,y+4,width,1,'#543649');
         fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
+        if (unit.barrier>0) {
+          const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
+          fill(origin+Math.min(width*unit.hp,width-shieldWidth),y+3.5,shieldWidth,1.75,'#f6fcff');
+        }
+        for (let charge=0;charge<unit.blockCharges;charge++) {
+          fill(x-5+charge*4,y+8,2,2,'#ffd398');
+        }
       }
-      if (hasEnergy) {
+      if (hasEnergy && !unit.hidden) {
         fill(origin,y+6,width,1,'#392f53');
         const energyTone=unit.silenced?'#de93cd':unit.energy>=1?'#ffe1a3':unit.charge==='FLOW'?'#ad96fd':'#78daff';
         fill(origin,y+6,width*unit.energy,1,energyTone);

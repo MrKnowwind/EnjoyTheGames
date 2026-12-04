@@ -64,6 +64,107 @@ test("each faction can draft four new specialist designs", () => {
   }
 });
 
+test("the sniper can fire while cloaked, takes splash damage and reveals on its timer", () => {
+  let firedWhileHidden = false;
+  let hurtWhileHidden = false;
+  let revealedOnTimer = false;
+  for (let seed = 1; seed <= 96 && !(firedWhileHidden && hurtWhileHidden && revealedOnTimer); seed++) {
+    const duel = setup(seed);
+    const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
+    if (!sniperIds.length) continue;
+    duel.start(0, 0);
+    for (let tick = 0; tick < 153 && duel.state().phase === "FIGHT"; tick++) {
+      const before = duel.state();
+      duel.step(1/30, (cue, x, y, toX, toY, life, talent, value, side, actor) => {
+        if (cue === "ARROW" && side === 0 && actor === 16 && before.time < 4.7) {
+          assert.ok(duel.state().units.some(unit => sniperIds.includes(unit.id) && unit.x === x && unit.y === y && unit.hidden));
+          firedWhileHidden = true;
+        }
+        if (cue === "REVEAL" && talent === "CLOAK") {
+          assert.ok(Math.abs(duel.state().time - 4.8) <= 1/30);
+          revealedOnTimer = true;
+        }
+      });
+      const after = duel.state();
+      for (const unit of after.units.filter(unit => sniperIds.includes(unit.id))) {
+        if (unit.hidden && unit.hp < before.units.find(old => old.id === unit.id).hp) hurtWhileHidden = true;
+      }
+    }
+  }
+  assert.ok(firedWhileHidden && hurtWhileHidden && revealedOnTimer);
+});
+
+test("an opening guard shield absorbs damage in points and survives a small hit", () => {
+  const duel = setup(3);
+  const guards = duel.state().units.filter(unit => unit.role === 0);
+  assert.ok(guards.length);
+  for (const guard of guards) {
+    assert.ok(guard.barrier > 0 && guard.barrier < guard.maxHp);
+    assert.equal(guard.blockCharges, 0);
+  }
+  duel.start(0, 0);
+  let observed = false;
+  for (let tick = 0; tick < 420 && !observed; tick++) {
+    const before = duel.state();
+    duel.step(1/60, () => {});
+    const after = duel.state();
+    observed = after.units.some(unit => {
+      const previous = before.units.find(old => old.id === unit.id);
+      return unit.role === 0 && unit.barrier > 0 && unit.barrier < previous.barrier && unit.hp === previous.hp;
+    });
+  }
+  assert.ok(observed);
+});
+
+test("Orbital Command holds position, absorbs individual hits and launches a nine-missile salvo on its own cooldown", () => {
+  let blocked = false;
+  let volleys = 0;
+  let repeats = false;
+  for (let seed = 1; seed <= 24 && !(blocked && volleys && repeats); seed++) {
+    const duel = setup(seed);
+    for (let round = 0; round < 10; round++) {
+      duel.start(0, 0);
+      const boss = state => state.units.find(unit => unit.side === 0 && unit.talent === "VOLLEY");
+      if (!boss(duel.state())) {
+        settle(duel);
+        duel.advance();
+        continue;
+      }
+      let started = -Infinity;
+      let missiles = 0;
+      for (let tick = 0; tick < 3160 && duel.state().phase === "FIGHT"; tick++) {
+        const before = duel.state();
+        const prior = boss(before);
+        duel.step(1/40, (cue, x, y, toX, toY, duration, talent, value) => {
+          if (talent !== "MISSILE_SALVO") return;
+          if (cue === "BOSS_SKILL") {
+            const time = duel.state().time;
+            assert.ok(time >= 8.5 - 1e-7 && time - started >= 13 - 1e-7);
+            repeats ||= Number.isFinite(started);
+            assert.equal(boss(duel.state()).blockCharges, 3);
+            started = time;
+            missiles = 0;
+          }
+          if (cue === "MISSILE") {
+            assert.ok(duel.state().time - started >= 1.23);
+            if (++missiles === 9) volleys++;
+          }
+          if (cue === "BLOCK") {
+            const now = boss(duel.state());
+            assert.ok(value > 0 && now.blockCharges < prior.blockCharges && now.hp === prior.hp);
+            assert.equal(now.barrier, prior.barrier);
+            blocked = true;
+          }
+        });
+        const now = boss(duel.state());
+        if (prior.salvoing && now.salvoing && now.hp > 0) assert.deepEqual([now.x,now.y],[prior.x,prior.y]);
+      }
+      duel.advance();
+    }
+  }
+  assert.ok(blocked && volleys && repeats);
+});
+
 test("specialists obey countdowns, targeting, summons and channel limits in combat", () => {
   const observed = new Set();
   for (const seed of [1, 2, 6]) {
@@ -77,7 +178,7 @@ test("specialists obey countdowns, targeting, summons and channel limits in comb
       const fuses = new Map();
       const locked = new Map();
       let lastSummon = -Infinity;
-      for (let tick = 0; tick < 2850; tick++) {
+      for (let tick = 0; tick < 3280; tick++) {
         const state = duel.state();
         if (state.phase !== "FIGHT") break;
         for (const unit of state.units) {
@@ -103,7 +204,7 @@ test("specialists obey countdowns, targeting, summons and channel limits in comb
           assert.ok(state.time-lastSummon < 8.65);
           observed.add("drone");
         }
-        duel.step(1/30, (cue,x,y,toX,toY,duration,talent,value,side,actor,radius) => {
+        duel.step(1/40, (cue,x,y,toX,toY,duration,talent,value,side,actor,radius) => {
           if (cue === "ARM") {
             assert.equal(duration,2.3);
             fuses.set(side,state.time);
@@ -241,8 +342,9 @@ test("boss cooldown casts wait for their opener and do not spend the small skill
       const units = before.units.filter(match);
       if (units.length !== 1) continue;
       const [unit] = units;
-      assert.equal(cast.talent, unit.extra);
-      assert.ok(duel.state().time >= unit.initial);
+      const opener = cast.talent===unit.salvo?.talent?unit.salvo.initial:unit.initial;
+      assert.ok(cast.talent===unit.extra || cast.talent===unit.salvo?.talent);
+      assert.ok(duel.state().time >= opener);
       assert.ok(duel.state().units.find(match).energy >= unit.energy);
       verified = true;
     }
@@ -374,7 +476,8 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.ok(skills.has("NIGHTFALL"), "Shadow Walk must trigger a hit effect after its dash");
   assert.ok(skills.has("BLOODAXE"), "Blood Charge must trigger a cleave effect after its dash");
   assert.equal(skills.size, 23);
-  assert.equal(secondary.size, 8);
+  assert.equal(secondary.size, 9);
+  assert.ok(secondary.has("MISSILE_SALVO"));
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(poisonField);
   for (const talent of ["MENDER", "ROSE_GUARD", "AID", "DAWN", "BLOODAXE"]) assert.ok(healingEffects.has(talent));
