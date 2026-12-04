@@ -325,6 +325,135 @@ test("magnetic rail fire warns on a fixed line and can pierce more than one enem
   assert.ok(pierced);
 });
 
+test("Matrix Bulwark charges by attacking and releases three successively larger waves", () => {
+  let complete=false;
+  for(let seed=1;seed<=18&&!complete;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!complete;round++) {
+      const matrices=duel.state().units.filter(u=>u.name==="矩阵壁垒");
+      assert.ok(matrices.every(u=>u.charge==="ATTACK"&&u.talent==="MATRIX_WAVE"));
+      duel.start(0,0);
+      const waves=new Map();
+      settle(duel,(cue,x,y,tx,ty,life,talent,stage,side,art,radius,id)=>{
+        if(talent!=="MATRIX_WAVE") return;
+        if(cue==="CAST") waves.set(id,[]);
+        if(cue==="GROUND_IMPACT"){
+          const sequence=waves.get(id);
+          assert.ok(sequence);
+          sequence.push(radius);
+          if(sequence.length===3) {
+            assert.ok(sequence[0]<sequence[1]&&sequence[1]<sequence[2]&&sequence[2]>=125);
+            complete=true;
+          }
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(complete);
+});
+
+test("Titan channels four stationary orbital targets and gains follow-up melee strikes only in phase two", () => {
+  let launched=false,followed=false;
+  for(let seed=1;seed<=22&&!(launched&&followed);seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!(launched&&followed);round++) {
+      const titans=duel.state().units.filter(u=>u.name==="泰坦要塞");
+      assert.ok(titans.every(u=>u.charge==="FLOW"));
+      duel.start(0,0);
+      const marks=new Map();
+      settle(duel,(cue,x,y,tx,ty,life,talent,stage,side,art,radius,id)=>{
+        if(cue==="CAST"&&talent==="ORBITAL_BOMB"){
+          const points=duel.state().warnings.filter(a=>a.talent===talent&&a.actor===id);
+          assert.equal(points.length,4);
+          assert.equal(new Set(points.map(({toX,toY})=>`${toX},${toY}`)).size,4);
+          assert.ok(life>=1);
+          marks.set(id,points);
+        }
+        if(cue==="GROUND_IMPACT"&&talent==="ORBITAL_BOMB"){
+          const point=marks.get(id)?.[stage];
+          assert.ok(point);
+          assert.deepEqual([x,y,radius],[point.toX,point.toY,point.radius]);
+          launched=true;
+        }
+        if(cue==="COMBO"){
+          assert.equal(duel.state().units.find(u=>u.id===id)?.form,2);
+          followed=true;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(launched&&followed);
+});
+
+test("Solar High Priest casts an attack-charged fireball, sequences a cross, and ignites the arena on rebirth", () => {
+  const seen=new Set();
+  for(let seed=1;seed<=22&&seen.size<3;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&seen.size<3;round++) {
+      const priests=duel.state().units.filter(u=>u.name==="日蚀大祭司");
+      assert.ok(priests.every(u=>u.charge==="ATTACK"));
+      duel.start(0,0);
+      const pillars=new Map();
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+        if(cue==="SIGNATURE"&&talent==="SOLAR_FIREBALL"){
+          assert.ok(radius>0);
+          seen.add("fireball");
+        }
+        if(cue==="BOSS_SKILL"&&talent==="WILDFIRE") pillars.set(id,[]);
+        if(cue==="GROUND_IMPACT"&&talent==="WILDFIRE"){
+          assert.ok(!duel.state().hazards.some(zone=>zone.talent==="WILDFIRE"));
+          const strikes=pillars.get(id);
+          assert.ok(strikes);
+          strikes.push([x,y,value]);
+          if(value===4) {
+            assert.equal(strikes[0][2],0);
+            assert.ok(new Set(strikes.map(([x,y])=>`${x},${y}`)).size>=5);
+            seen.add("pillars");
+          }
+        }
+        if(cue==="CAST"&&talent==="SOLAR_WILDFIRE"){
+          const state=duel.state();
+          assert.ok(state.units.some(u=>u.name==="日蚀大祭司"&&u.form===2));
+          assert.ok(state.hazards.some(zone=>zone.talent===talent&&zone.radius>=178&&zone.life>4));
+          seen.add("wildfire");
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.deepEqual([...seen].sort(),["fireball","pillars","wildfire"]);
+});
+
+test("Blood Moon's charged rush follows its warned lane and launches an enemy it crosses", () => {
+  let knocked=false;
+  for(let seed=1;seed<=16&&!knocked;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!knocked;round++) {
+      duel.start(0,0);
+      const lanes=new Map();
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+        if(talent!=="BLOOD_RAM") return;
+        if(cue==="BOSS_SKILL") {
+          const lane=duel.state().warnings.find(a=>a.actor===id&&a.talent===talent);
+          assert.equal(lane.shape,"LINE");
+          assert.ok(Math.hypot(lane.x-lane.toX,lane.y-lane.toY)>30);
+          lanes.set(id,lane);
+        }
+        if(cue==="CHARGE_HIT") {
+          const state=duel.state(),lane=lanes.get(id);
+          const source=state.units.find(u=>u.id===id);
+          assert.ok(source.rushing&&source.x!==lane.x);
+          knocked ||= state.units.some(u=>u.side!==side&&u.knockedUp>0);
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(knocked);
+});
+
 test("the stealth sniper banks passive charge until struck, then blinks and recloaks for two seconds", () => {
   let blinked=false, revealed=false;
   for(let seed=1;seed<=12&&!revealed;seed++) {
@@ -662,7 +791,7 @@ test("boss cooldown casts wait for their opener and do not spend the small skill
       const units = before.units.filter(match);
       if (units.length !== 1) continue;
       const [unit] = units;
-      const move = [unit.salvo,unit.leap].find(move=>move?.talent===cast.talent);
+      const move = [unit.salvo,unit.leap,unit.technique].find(move=>move?.talent===cast.talent);
       const opener = move?.initial ?? unit.initial;
       assert.ok(cast.talent===unit.extra || move);
       assert.ok(duel.state().time >= opener);
@@ -797,8 +926,8 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.ok(skills.has("NIGHTFALL"), "Shadow Walk must trigger a hit effect after its dash");
   assert.ok(skills.has("BLOODAXE"), "Blood Charge must trigger a cleave effect after its dash");
   assert.equal(skills.size, 29);
-  assert.equal(secondary.size, 10);
-  assert.ok(secondary.has("MISSILE_SALVO"));
+  assert.equal(secondary.size, 14);
+  for (const talent of ["MISSILE_SALVO","BULWARK","QUAKE","WILDFIRE","BLOOD_RAM"]) assert.ok(secondary.has(talent));
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(poisonField);
   for (const talent of ["MENDER", "ROSE_GUARD", "AID", "DAWN", "BLOODAXE"]) assert.ok(healingEffects.has(talent));

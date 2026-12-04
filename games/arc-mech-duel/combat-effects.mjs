@@ -14,7 +14,6 @@ const skills = {
   VOLLEY:    ['barrage','muzzle',cyan,37],
   ECLIPSE:   ['moon','eclipse','#cf9af7',40],
   ROSE_GUARD:['restore','bloom','#ffa2da',34],
-  WILDFIRE:  ['fire','flame','#ff9454',48],
   NIGHTFALL: ['rift','eclipse','#ac83ff',48],
   MENDER:    ['restore','reticle','#8dffe2',35],
   BULWARK:   ['ward','shieldHit',cyan,41],
@@ -51,7 +50,7 @@ const zones = {
 export function effectDuration(kind,talent,life,value) {
   if (kind==='SIGNATURE' && (talent==='RAGE'||talent==='CHAIN')) return .48+value*.065;
   if (life) return life;
-  if (kind==='SIGNATURE') return ['FROST','QUAKE','WILDFIRE','BLOODAXE','ASH_WHEEL','VOLLEY','RAM'].includes(talent)?1.05:.88;
+  if (kind==='SIGNATURE') return ['FROST','QUAKE','BLOODAXE','ASH_WHEEL','VOLLEY','RAM'].includes(talent)?1.05:.88;
   return {DASH:.32,SWING:.24,CRIT:.53,HIT:.24,FALL:.64,HEAL:.63,FROST:.47,BLOCK:.38,FRENZY:1,RING:1.08,BUD_HIT:.38}[kind] ?? .38;
 }
 
@@ -254,17 +253,16 @@ export function makeCombatEffects(ctx,motion) {
         }
         break;
       case 'fire':
-        if (talent==='WILDFIRE') oval(x,y,width*.59,width*.29,'#ed86c4',2.5);
         if (talent==='EMBER') {
           burst('ember',x,y-10-15*jump,17+width*.72,color);
           break;
         }
-        for (const [i,offset] of (reduced()||talent==='WILDFIRE'?[0]:[-1,0,1]).entries()) {
+        for (const [i,offset] of (reduced()?[0]:[-1,0,1]).entries()) {
           const phase=clamp((t-i*.04)*1.11), lift=out(phase/.20)*(1-out((phase-.50)/.50)*.86);
           if (lift<.09) continue;
-          const h=size*(talent==='WILDFIRE'?1.36:offset===0?1:.60)*lift;
+          const h=size*(offset===0?1:.60)*lift;
           framePhase=phase;
-          stamp(art,x+offset*size*.32,y-h/2+2,size*(talent==='WILDFIRE'?.89:.60),h,0,offset<0);
+          stamp(art,x+offset*size*.32,y-h/2+2,size*.60,h,0,offset<0);
         }
         break;
       case 'ward':
@@ -355,6 +353,18 @@ export function makeCombatEffects(ctx,motion) {
       if (dash && t<.61) burst(magic?'eclipse':'reticle',toX,toY-10,magic?28:22,color,angle);
       if (!dash) burst('debris',toX,toY-4,18+out(t)*9,color,0,dx<0);
       motes(toX,toY-5,t,seed,color,5,17);
+    } else if (talent==='SOLAR_FIREBALL') {
+      const travel=p=>mix(y,toY,p)-18-Math.sin(Math.PI*p)*24;
+      const px=mix(x,toX,t), py=travel(t);
+      for(let i=3;i>0;i--) {
+        const p=Math.max(0,t-i*.10);
+        const r=7-i*1.3;
+        const tx=mix(x,toX,p), ty=travel(p);
+        stamp('flame',tx,ty,r*3,r*2,angle);
+      }
+      oval(px,py,8,7,'#442035',2);
+      oval(px,py,6.5,5.5,'#ffb950',2.2);
+      diamond(px,py,3.2,'#fff5b7',2.6);
     } else if (talent==='CLOAK') {
       const direction=Math.sign(dx)||1;
       const mx=x+direction*12.6, my=y-17;

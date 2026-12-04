@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=field-balance';
+import { loadSprites, makeArena } from './arena.mjs?v=boss-techniques';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -10,15 +10,20 @@ const skills = {
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
   ECLIPSE: ['月蚀印记', '伤害并削弱命中点附近的敌人。主目标沉默 2.55 秒，周围敌人沉默 1.6 秒。'],
   ROSE_GUARD: ['花冠护佑', '普攻向敌人发射法术。技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，持续 6.4 秒，触碰敌人时造成伤害。'],
-  WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
+  WILDFIRE: ['日蚀炎柱', '锁定前方十字区域。从中心起，火柱依次沿四个方向升起。一次施法最多伤害同一敌人一次。'],
+  SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
+  SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
   MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时为一名友军大量回血，并修复附近另一名伤员。主目标解除减速和沉默。'],
   DUSK_SHOT: ['磁轨穿刺', '优先朝射程内生命比例最低的敌方远程单位瞄准。锁定射线，蓄力 0.76 秒后贯穿蓝色直线内的所有敌人。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
+  MATRIX_WAVE: ['扩散矩阵', '普攻积攒技力。以自己为中心连续释放三道伤害波，并推开波及的敌人。最后一道蓝色波纹的半径接近半场。'],
+  ORBITAL_BOMB: ['轨道轰炸', '技力随时间回复。锁定四个随机敌方位置并短暂吟唱，随后依次轰炸蓝圈。可以走位闪避，同一敌人每次最多承受两发。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次，后续弹射伤害逐步降低。'],
   RIME_GUARD: ['霜晶壁垒', '攻击后补充护盾。护盾抵挡伤害时，降低攻击者的移动速度。'],
   VENOM: ['蛇毒刻印', '给目标施加两跳毒伤。阵亡后留下短时毒雾。'],
   BLOODAXE: ['血月突袭', '向敌人突进并横扫，伤害主目标周围的敌人并击退主目标。'],
+  BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
   EXECUTE: ['晨辉裁决', '普攻积攒技力。蓄力后横扫前方紫色扇形，重创低于 40% 生命的敌人。击倒敌人时为自己补充护盾。'],
   DAWN_LEAP: ['破晓天坠', '锁定能覆盖最多敌人的区域，跃起 1.36 秒。空中无法被选中。紫色落点随蓄力移动并填满，落地重击圈内敌人。'],
   WARD: ['护卫姿态', '为自己和附近一名友军补充护盾。'],
@@ -47,11 +52,11 @@ const skills = {
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
 };
 const bossTraits={
-  QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。受击也能积攒重力震荡的技力。'],
+  QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
   VOLLEY:['协同火力','普攻可向另一名敌人发射一枚副弹。'],
-  BULWARK:['矩阵装甲','开场获得相当于最大生命 16% 的护盾，战斗伤害减轻 18%。矩阵屏障的技力随时间回复。'],
+  BULWARK:['矩阵装甲','开场获得相当于最大生命 16% 的护盾，战斗伤害减轻 18%。'],
   RAGE:['临界过载','生命降到 45% 时狂暴，攻击间隔缩短，攻击伤害提高并立即补充技力。阵亡后留下持续电场。'],
-  WILDFIRE:['日蚀余火','第二阶段会延长日蚀炎柱和日冕封印留下的火场。'],
+  WILDFIRE:skills.SOLAR_WILDFIRE,
   NIGHTFALL:['影袭步法','开战时可主动绕到敌人身后两次，进入第二阶段后刷新次数。影界穿行的技力随时间回复。'],
   BLOODAXE:['血月狂暴','生命降到 45% 时狂暴，攻击加快、伤害提高并补充技力。狂暴后的攻击会回复生命。'],
   EXECUTE:['审判护甲','开场获得相当于最大生命 16% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
@@ -198,10 +203,11 @@ function showUnit(unit, side) {
   if (unit.phases>1) {
     const timing = content.querySelector('.skill-timing');
     timing.hidden = false;
-    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，补满技力并获得护盾，留下持续伤害领域，同时进入狂暴，提升输出。';
+    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，获得护盾并进入狂暴。'+
+      (unit.identity==='WILDFIRE'?'触发燎原。':'释放持续伤害领域。');
   }
   const list = content.querySelector('.boss-details');
-  const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown}].filter(Boolean);
+  const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.technique].filter(Boolean);
   function addEntry(heading,detail,core=false) {
     const entry=document.createElement('section');
     entry.className='extra-skill';
@@ -218,8 +224,8 @@ function showUnit(unit, side) {
     addEntry(name+(core?' · 核心技能':' · 独立冷却'),
       '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,core);
   }
-  if (bossTraits[unit.talent] && unit.tier===2) {
-    const [heading,detail]=bossTraits[unit.talent];
+  if (bossTraits[unit.identity] && unit.tier===2) {
+    const [heading,detail]=bossTraits[unit.identity];
     addEntry(heading+' · 被动',detail);
   }
 }
@@ -471,7 +477,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=field-balance'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=boss-techniques'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

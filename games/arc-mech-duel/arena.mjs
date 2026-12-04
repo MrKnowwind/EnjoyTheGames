@@ -1,7 +1,7 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=field-balance';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=boss-techniques';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=field-balance';
 import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
-import {makeThreatEffects} from './threat-effects.mjs?v=field-balance';
+import {makeThreatEffects} from './threat-effects.mjs?v=boss-techniques';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -14,6 +14,8 @@ const bossMotion={
   OVERLOAD:[-2,-3,-.13,1.06], PYRE:[1,-4,-.08,1.03], SHROUD:[3,-3,.17,.92],
   BLOOD_MOON:[-3,1,.15,1.06], DAWN:[0,-3,-.13,1.02], MISSILE_SALVO:[-2,-2,-.09,1.04],
   DAWN_LEAP:[1,4,.12,1.08], EXECUTE:[3,1,.12,1.01],
+  MATRIX_WAVE:[-1,3,.10,1.04], ORBITAL_BOMB:[-2,-2,-.07,1.04], QUAKE:[-1,4,.12,1.07],
+  WILDFIRE:[1,-3,-.12,1.04], BLOOD_RAM:[3,2,.20,1.06], TITAN_COMBO:[2,2,.13,1.05],
 };
 const clamp01 = value => Math.min(1,Math.max(0,value));
 const easeOut = value => 1-(1-value)**3;
@@ -23,8 +25,8 @@ const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 // Visible height above the feet for each coat. The two arrays follow the faction rosters.
 const characterHeights=[
-  [24.5,17,23,22.5,40,39,24,20.5,21.5,20.5,25,24,39,40,23.5,23,23.5,27,12.5],
-  [24,21.5,24,23.5,43,42,24,20,21.5,20.5,26,21.5,40,43,26.5,25,24,25],
+  [25,18,24,25,42,39,24,21.5,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5],
+  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 
@@ -144,7 +146,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       stop=kind==='CRIT'?.038:.06;
       impactCooldown=.23;
     }
-    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT','LIGHTNING'].includes(kind);
+    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+      'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
@@ -155,7 +158,9 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
     effects.push(fx);
-    if((kind==='BOSS_SKILL'||kind==='SIGNATURE')&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
+    const poseEvent=kind==='BOSS_SKILL'||kind==='SIGNATURE'||kind==='COMBO'||
+      (kind==='GROUND_IMPACT'&&talent==='MATRIX_WAVE');
+    if(poseEvent&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
   }
   function fadeCast(cast) {
     cast.life=Math.min(cast.life,castFade);
@@ -193,7 +198,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const held=unit.chargePose||unit.salvoing;
     const choreography=bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const art=unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -207,13 +212,15 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
     const drawX=x+bump+lunge+(choreography?.[0]??0)*facing*power;
-    const drawY=y+(choreography?.[1]??0)*power;
+    const lift=!reduced&&unit.knockedUp>0?Math.sin(Math.PI*clamp01(unit.knockedUp/.58))*size*.40:0;
+    const drawY=y+(choreography?.[1]??0)*power-lift;
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
-    const shieldTop=y-(ANCHOR_Y-bounds.top)*fit;
+    const shieldY=y-lift;
+    const shieldTop=shieldY-(ANCHOR_Y-bounds.top)*fit;
     const wardWidth=(bounds.right-bounds.left)*fit;
     const bound=formation>.92 && unit.hp>0 && unit.rooted;
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
-    if (shield) wards.drawShield(unit,shieldX,y,shieldTop,wardWidth,size,true,effectTime);
+    if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,true,effectTime);
     wards.drawBuds(unit,x,y,true);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
@@ -230,7 +237,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if (shield) wards.drawShield(unit,shieldX,y,shieldTop,wardWidth,size,false,effectTime);
+    if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,false,effectTime);
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0) {
@@ -320,7 +327,10 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       ctx.translate(dx/2,dy/2);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
-        for (const zone of state.hazards) visuals.drawZone(zone,effectTime);
+        for (const zone of state.hazards) {
+          if(zone.talent==='SOLAR_WILDFIRE') threats.drawWildfire(zone,effectTime);
+          else visuals.drawZone(zone,effectTime);
+        }
         for (const [index,warning] of state.warnings.entries()) {
           const overlap=warning.shape==='CIRCLE'&&state.warnings.some((other,i)=>i<index&&other.shape==='CIRCLE'&&
             other.side===warning.side&&Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);

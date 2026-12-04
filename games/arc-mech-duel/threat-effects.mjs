@@ -4,8 +4,9 @@ const clamp=n=>Math.min(1,Math.max(0,n));
 const mix=(a,b,p)=>a+(b-a)*p;
 const ease=n=>1-(1-clamp(n))**3;
 const ground=y=>38+y*.73;
-const delayed=new Set(['ANCHOR','OVERLOAD','PYRE','BLOOD_MOON']);
-const directed=new Set(['SCAN','BULKHEAD','SHROUD','DAWN','MISSILE_SALVO']);
+const delayed=new Set(['ANCHOR','OVERLOAD','PYRE','BLOOD_MOON','QUAKE']);
+const directed=new Set(['SCAN','BULKHEAD','SHROUD','DAWN','MISSILE_SALVO','BULWARK']);
+const techniques=new Set(['MATRIX_WAVE','ORBITAL_BOMB','WILDFIRE','TITAN_COMBO','BLOOD_RAM','SOLAR_FIREBALL']);
 
 export function makeThreatEffects(ctx,reduced) {
   function path(points,fill,stroke,width=1,close=false) {
@@ -39,7 +40,7 @@ export function makeThreatEffects(ctx,reduced) {
   }
 
   function drawWarning(area,overlap=false) {
-    const {shape,x,y,toX,toY,halfAngle,radius,side,progress}=area;
+    const {shape,x,y,toX,toY,halfAngle,radius,side,progress,talent}=area;
     const color=colors[side]||colors[0];
     const fill=area.quiet||overlap?'26':'46';
     ctx.save();
@@ -75,6 +76,13 @@ export function makeThreatEffects(ctx,reduced) {
       const inside=radius*Math.sqrt(clamp(progress));
       circleShape(inside,color,fill,null);
       if(progress>.18&&!area.quiet) circleShape(inside,color,null,'90');
+      if(talent==='ORBITAL_BOMB') {
+        for(const angle of [0,PI/2,PI,PI*1.5]) {
+          const cx=Math.cos(angle),cy=Math.sin(angle);
+          line(cx*(radius-5),cy*(radius-5),cx*(radius+3),cy*(radius+3),'#d4f6ff',1.25);
+        }
+        gem(0,0,2,color);
+      }
       if (travelling) {
         for(let i=0;i<4;i++) {
           const a=i*PI/2+PI/4, c=Math.cos(a),s=Math.sin(a);
@@ -176,6 +184,109 @@ export function makeThreatEffects(ctx,reduced) {
     }
   }
 
+  function solarPillar(x,y,height,width,phase) {
+    const lean=Math.sin(phase*5)*width*.2;
+    path([[x-width,y],[x-width*.75,y-height*.55],[x+lean,y-height],[x+width*.72,y-height*.54],[x+width,y]],
+      '#71213ae0','#e96355',1.45,true);
+    path([[x-width*.59,y],[x-width*.30,y-height*.61],[x+lean,y-height*.89],[x+width*.35,y-height*.62],[x+width*.61,y]],
+      '#ff9b5ccd','#ffd77d',1.35,true);
+    path([[x-width*.20,y],[x+lean*.45,y-height*.68],[x+width*.20,y]],'#fff4b6',null,1,true);
+    line(x-width*.75,y-2,x+width*.75,y-2,'#fff4bb',1.7);
+  }
+
+  function technique(fx,t,back) {
+    const {kind,talent,x,y,toX,toY,radius,seed,value}=fx;
+    const p=ease(t);
+    if (kind==='GROUND_IMPACT') {
+      if (talent==='MATRIX_WAVE') {
+        const r=radius*(.26+.74*p);
+        if (back) {
+          ring(x,y,r,r*.73,'#1f577c',4.9);
+          ring(x,y,r,r*.73,'#79ddff',2.35);
+          ring(x,y,r*.88,r*.643,'#cdf9ff',1);
+        } else {
+          for(let i=0;i<8;i++) {
+            const a=i*TAU/8+value*.18;
+            const dx=Math.cos(a)*r,dy=Math.sin(a)*r*.73;
+            line(x+dx*.93,y+dy*.92,x+dx,y+dy,'#dffcff',1.35);
+          }
+        }
+      } else if (talent==='ORBITAL_BOMB') {
+        if (back) {
+          ring(x,y,radius*(.47+.53*p),radius*.73*(.47+.53*p),'#87ddff',1.9);
+          ring(x,y,radius*p,radius*.73*p,'#e7f8ff',1);
+        } else {
+          const width=4.6*(1-t)**2+.75;
+          if(t<.64) {
+            path([[x-8,y-84],[x+3,y-84],[x+width,y],[x-width,y]],'#55bfff9b',null,1,true);
+            line(x-2,y-84,x,y,'#e6ffff',width);
+          }
+          scatter(x,y,9,24,t,'#afecff',seed);
+        }
+      } else if (talent==='WILDFIRE') {
+        if (back) {
+          ring(x,y,radius*(.62+.38*p),radius*.60,'#e5766b',1.4);
+          return;
+        }
+        const rise=reduced()?1:ease(t/.24);
+        const height=(value===0?55:43)*rise*(1-.31*t);
+        solarPillar(x,y-1,height,value===0?9:7,t);
+        if (t<.72) {
+          const cap=y-height*.85;
+          ring(x,cap,6+p*4,4+p*2,'#ffb782',1.35);
+          gem(x,cap,2.2,'#fff1bc');
+        }
+        scatter(x,y-8,7,17,t,'#ffd98a',seed);
+      }
+      return;
+    }
+    if (back) return;
+    if (kind==='COMBO') {
+      const sign=Math.sign(x-toX)||1;
+      path([[x-sign*17,y-4],[x+sign*6,y-23],[x+sign*12,y-21],[x+sign*1,y-10]],
+        '#82dbffa4','#e5fcff',1.6,true);
+      scatter(x,y-11,7,16,t,'#b8efff',seed);
+    } else if (kind==='CHARGE_HIT') {
+      const d=Math.sign(x-toX)||1;
+      for(let i=0;i<3;i++) line(x+d*i*3,y-4-i*5,x+d*(8+i*3)*p,y-18-i*6-p*10,'#f3a6ba',1.6);
+      scatter(x,y-10,7,17,t,'#ffd1ce',seed);
+    } else if (talent==='BLOOD_RAM' && kind==='SIGNATURE') {
+      const dx=toX-x,dy=toY-y;
+      for(let i=0;i<5;i++) {
+        const v=clamp(p-i*.11),px=x+dx*v,py=y+dy*v;
+        line(px-dx*.17,py-dy*.17-8-i,px,py-7-i,'#eb85a7',Math.max(1,2.2-.23*i));
+      }
+    } else if (talent==='SOLAR_FIREBALL' && kind==='SIGNATURE') {
+      ring(x,y,radius*p,radius*.73*p,'#f8aa70',1.8);
+      gem(x,y-13,8*(1-t),'#ffd18b');
+      scatter(x,y-5,12,radius,t,'#ffe6ae',seed);
+    }
+  }
+
+  function drawWildfire(zone,time) {
+    const fade=clamp(zone.life/.7)*clamp((zone.duration-zone.life+.16)/.40);
+    const clock=reduced()?0:time;
+    ctx.save();
+    ctx.globalAlpha=.78*fade;
+    const heat=ctx.createLinearGradient(0,44,0,156);
+    heat.addColorStop(0,'#6e2b4800');
+    heat.addColorStop(.32,'#9a39353d');
+    heat.addColorStop(1,'#cb562652');
+    ctx.fillStyle=heat; ctx.fillRect(0,44,320,112);
+    for(let row=0;row<4;row++) for(let col=0;col<11;col++) {
+      const seed=col*2.13+row*7.13;
+      const x=7+col*31+Math.sin(seed*3)*9, y=61+row*28+Math.cos(seed)*8;
+      const phase=.52+.48*Math.sin(seed+clock*3.9);
+      const height=(7+phase*12)*(1+row*.14), tip=x+Math.sin(seed+phase)*3;
+      path([[x-6,y],[x-5,y-4],[x-2,y-height*.63],[x-.5,y-height*.43],[tip,y-height],
+        [x+3.5,y-height*.56],[x+6,y-height*.68],[x+5,y-2],[x+2,y+1]],
+        '#e46a3dbb','#f39c61a8',.7,true);
+      path([[x-2,y],[x-1,y-4],[tip,y-height*.59],[x+2,y-3],[x+3,y]],'#ffc77bb3',null,1,true);
+      if(col%3===row%3) gem(x+3,y-height-2,1,'#ffd69e');
+    }
+    ctx.restore();
+  }
+
   function boss(fx,t,back) {
     const {kind,talent,x,y,toX,toY,side,radius,seed}=fx;
     const p=ease(t), tone=colors[side]||colors[0];
@@ -186,10 +297,11 @@ export function makeThreatEffects(ctx,reduced) {
         ring(toX,toY,r,r*.73,tone,1.9);
         return;
       }
-      if(talent==='ANCHOR') {
+      if(talent==='ANCHOR'||talent==='QUAKE') {
         for(let i=0;i<6;i++) {
           const a=i*TAU/6, dx=Math.cos(a)*radius*p, dy=Math.sin(a)*radius*p*.73;
-          path([[toX+dx*.60,toY+dy*.60],[toX+dx,toY+dy],[toX+dx*.90,toY+dy-5]],null,'#b5f2ff',1.7);
+          path([[toX+dx*.60,toY+dy*.60],[toX+dx,toY+dy],[toX+dx*.90,toY+dy-5]],null,
+            talent==='QUAKE'?'#fee2a5':'#b5f2ff',1.7);
         }
       } else if(talent==='BLOOD_MOON') {
         const swirl=radius*(1-.78*p);
@@ -221,7 +333,7 @@ export function makeThreatEffects(ctx,reduced) {
         path([[x,y-5],[x+d*19*p,y-23],[x+d*14*p,y-34],[x+d*28*p,y-28],[x+d*11*p,y-10]],
           '#573d88ba','#d0a3ff',1.1,true);
       }
-    } else if (talent==='BULKHEAD') {
+    } else if (talent==='BULKHEAD'||talent==='BULWARK') {
       ring(toX,toY-8,10+16*p,4+6*p,tone,1.4);
       for(const d of [-1,1]) {
         const px=toX+d*(12+4*p), py=toY-15+5*p;
@@ -248,14 +360,16 @@ export function makeThreatEffects(ctx,reduced) {
       kind==='EVADE' || (kind==='BOSS_SKILL'&&talent==='DAWN_LEAP');
     const isDelayed=delayed.has(talent)&&(kind==='SIGNATURE'||kind==='BOSS_SKILL');
     const isDirected=directed.has(talent)&&kind==='BOSS_SKILL';
-    if (!isDecisive&&!isDelayed&&!isDirected) return false;
+    const isTechnique=techniques.has(talent)&&['GROUND_IMPACT','COMBO','CHARGE_HIT','SIGNATURE','BOSS_SKILL'].includes(kind);
+    if (!isDecisive&&!isDelayed&&!isDirected&&!isTechnique) return false;
     const t=clamp(age/duration);
     ctx.save();
     ctx.globalAlpha=1-t*.91;
-    if(isDecisive) decisive(fx,t,back);
+    if(isTechnique) technique(fx,t,back);
+    else if(isDecisive) decisive(fx,t,back);
     else boss(fx,t,back);
     ctx.restore();
     return !isDirected;
   }
-  return {drawWarning,drawPerformance};
+  return {drawWarning,drawPerformance,drawWildfire};
 }
