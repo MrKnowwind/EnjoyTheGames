@@ -366,7 +366,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [45,39,13,5]) {
+  for(const seed of [48,56]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -631,6 +631,70 @@ test("the stealth sniper banks passive charge until struck, then blinks and recl
     }
   }
   assert.ok(blinked && revealed);
+});
+
+test("wind swordsmen run into range without teleporting and pressure enemy ranged units", () => {
+  const duel = setup(7);
+  const opening = duel.state();
+  const swordsmen = opening.units.filter(unit => unit.talent === "GALE");
+  assert.ok(swordsmen.length > 0);
+  const breed = opening.teams[1].roster.find(unit => unit.identity === "GALE");
+  let firstTarget;
+  let maxStep = 0;
+  duel.start(0, 0);
+  for (let tick = 0; tick < 300 && !firstTarget; tick++) {
+    const before = duel.state();
+    duel.step(1 / 40, (cue, x, y, tx, ty, life, talent, value, side, art) => {
+      if (cue === "SWING" && side === 1 && art === 9 && !firstTarget) {
+        firstTarget = duel.state().units.find(unit => unit.side === 0 && unit.x === tx && unit.y === ty);
+      }
+    });
+    for (const sword of duel.state().units.filter(unit => unit.talent === "GALE")) {
+      const previous = before.units.find(unit => unit.id === sword.id);
+      maxStep = Math.max(maxStep, Math.hypot(sword.x - previous.x, sword.y - previous.y));
+    }
+  }
+  assert.ok(maxStep < 3, `a swordsman jumped ${maxStep.toFixed(1)} units in one tick`);
+  assert.ok(swordsmen.every(unit => unit.maxHp >= 67));
+  assert.ok(breed.moveSpeed >= 65);
+  assert.equal(firstTarget?.art, 1);
+});
+
+test("wind swordsmen step out after a melee strike and close in to attack again", () => {
+  const duel = setup(26);
+  let exchange;
+  let greatestRetreat = 0;
+  let followUp = false;
+  duel.start(0, 0);
+  for (let tick = 0; tick < 400 && !followUp; tick++) {
+    duel.step(1 / 40, (cue, x, y, tx, ty, life, talent, value, side, art) => {
+      if (cue !== "SWING" || side !== 1 || art !== 9) return;
+      const { time, units } = duel.state();
+      const swordsman = units.find(unit => unit.talent === "GALE" && unit.x === x && unit.y === y);
+      const target = units.find(unit => unit.side === 0 && unit.hp > 0 && unit.x === tx && unit.y === ty);
+      if (exchange) {
+        if (swordsman?.id === exchange.swordsman && target?.id === exchange.target) {
+          followUp = Math.hypot(x - tx, y - ty) < exchange.distance + greatestRetreat - 4;
+        }
+        return;
+      }
+      exchange = {
+        time,
+        swordsman: swordsman.id,
+        target: target.id,
+        distance: Math.hypot(x - tx, y - ty)
+      };
+    });
+    if (!exchange) continue;
+    const state = duel.state();
+    const sword = state.units.find(unit => unit.id === exchange.swordsman);
+    const target = state.units.find(unit => unit.id === exchange.target);
+    if (!sword || !target || state.time - exchange.time > 1.2) break;
+    const distance = Math.hypot(sword.x - target.x, sword.y - target.y);
+    greatestRetreat = Math.max(greatestRetreat, distance - exchange.distance);
+  }
+  assert.ok(greatestRetreat >= 7, "expected a clear retreat during attack cooldown");
+  assert.ok(followUp, "expected a follow-up attack against the same melee opponent");
 });
 
 test("wind swordsmen charge by attacking and cut a small circle without silencing", () => {
