@@ -135,12 +135,13 @@ function strikePose(sprite,id,power) {
 
 export function measureSprite(sprite) {
   const pixels=sprite.getContext('2d').getImageData(0,0,CELL,CELL).data;
-  const box={left:CELL,right:0,top:CELL};
+  const box={left:CELL,right:0,top:CELL,bottom:0};
   for(let y=0;y<CELL;y++) for(let x=0;x<CELL;x++) {
     if(pixels[(y*CELL+x)*4+3]<64) continue;
     box.left=Math.min(box.left,x);
     box.right=Math.max(box.right,x);
     box.top=Math.min(box.top,y);
+    box.bottom=Math.max(box.bottom,y);
   }
   return box;
 }

@@ -1,7 +1,7 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=threat-colors';
-import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=ward-forms';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=field-balance';
+import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=field-balance';
 import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
-import {makeThreatEffects} from './threat-effects.mjs?v=threat-colors';
+import {makeThreatEffects} from './threat-effects.mjs?v=field-balance';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -21,6 +21,12 @@ const CELL = 88;
 const ANCHOR_X = 42;
 const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
+// Visible height above the feet for each coat. The two arrays follow the faction rosters.
+const characterHeights=[
+  [24.5,17,23,22.5,40,39,24,20.5,21.5,20.5,25,24,39,40,23.5,23,23.5,27,12.5],
+  [24,21.5,24,23.5,43,42,24,20,21.5,20.5,26,21.5,40,43,26.5,25,24,25],
+];
+const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 
 function footing(frame) {
   const data=frame.getContext('2d').getImageData(0,0,CELL,CELL).data;
@@ -138,7 +144,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       stop=kind==='CRIT'?.038:.06;
       impactCooldown=.23;
     }
-    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT'].includes(kind);
+    const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT','LIGHTNING'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
@@ -165,10 +171,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   }
   function paintUnit(unit,time) {
     if (unit.airborne || unit.fall>.38 || (march?.out && unit.hp<=0)) return;
-    const size=unit.summoned?18:[24,32,45][unit.tier];
     const [,,tint,white]=palette[unit.side];
     const y=floorY(unit.y);
     const pose=sprites.lookup(unit.side,unit.art);
+    const bounds=pose.bounds;
+    const fit=characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
+    const size=fit*60;
     const reduced=reducedMotion.matches;
     const travel=march?clamp01((march.elapsed-(march.out?0:unit.y*.0006))/(march.duration-(march.out?0:unit.y*.0006))):1;
     const formation=march?.out?1-travel**1.55:easeOut(travel);
@@ -197,11 +205,9 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const lunge=attack&&!reduced&&!sniper?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
-    const fit=size/60;
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
     const drawX=x+bump+lunge+(choreography?.[0]??0)*facing*power;
     const drawY=y+(choreography?.[1]??0)*power;
-    const bounds=pose.bounds;
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
     const shieldTop=y-(ANCHOR_Y-bounds.top)*fit;
     const wardWidth=(bounds.right-bounds.left)*fit;
@@ -228,7 +234,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0) {
-      const width=unit.tier===2?28:unit.tier===1?20:15;
+      const width=unit.tier===2?28:unit.summoned?12:17;
       const origin=x-width/2;
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
       if (!unit.hidden) {
@@ -268,6 +274,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.79}; },
     marchOut(){ march={out:true,elapsed:0,duration:.54}; },
     celebrate(net) {
+      for (let i=effects.length-1;i>=0;i--) if(completedMotion.has(effects[i].kind)) effects.splice(i,1);
+      stages.clear();
       emit('RESULT',160,78,0,0,.96,'CLASSIC',net);
     },
     get marching() { return march!==null; },

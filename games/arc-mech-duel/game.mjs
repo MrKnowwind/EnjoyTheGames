@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=threat-colors';
+import { loadSprites, makeArena } from './arena.mjs?v=field-balance';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -8,11 +8,11 @@ const skills = {
   ASH_WHEEL: ['合金横扫', '撞锤横扫并击退主目标。生命降到 45% 后狂暴。'],
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
-  ECLIPSE: ['月蚀印记', '降低目标伤害并沉默 2.55 秒，打断正在蓄力的技能。'],
+  ECLIPSE: ['月蚀印记', '伤害并削弱命中点附近的敌人。主目标沉默 2.55 秒，周围敌人沉默 1.6 秒。'],
   ROSE_GUARD: ['花冠护佑', '普攻向敌人发射法术。技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，持续 6.4 秒，触碰敌人时造成伤害。'],
   WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
-  MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时修复最多两名友军，清除主目标的减速和沉默。'],
+  MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时为一名友军大量回血，并修复附近另一名伤员。主目标解除减速和沉默。'],
   DUSK_SHOT: ['磁轨穿刺', '优先朝射程内生命比例最低的敌方远程单位瞄准。锁定射线，蓄力 0.76 秒后贯穿蓝色直线内的所有敌人。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次，后续弹射伤害逐步降低。'],
@@ -42,7 +42,7 @@ const skills = {
   GALE: ['疾风圆斩', '普攻积攒技力。蓄力后旋身斩击周围一小圈的所有敌人。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
-  CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。'],
+  CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。每名被击中的敌人随后各承受一次落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
 };
@@ -198,7 +198,7 @@ function showUnit(unit, side) {
   if (unit.phases>1) {
     const timing = content.querySelector('.skill-timing');
     timing.hidden = false;
-    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，补满技力并获得护盾，留下持续伤害领域，同时进入狂暴。';
+    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，补满技力并获得护盾，留下持续伤害领域，同时进入狂暴，提升输出。';
   }
   const list = content.querySelector('.boss-details');
   const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown}].filter(Boolean);
@@ -471,7 +471,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=threat-colors'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=field-balance'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

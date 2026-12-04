@@ -130,7 +130,7 @@ export function makeThreatEffects(ctx,reduced) {
     }
     if(talent==='DUSK_SHOT') {
       if(back) return;
-      const d=Math.sign(toX-x)||1, sx=x+d*12, sy=y-16;
+      const d=Math.sign(toX-x)||1, sx=x+d*11, sy=y-12;
       const beamEnd=t<.15?ease(t/.15):1;
       const tx=mix(sx,toX,beamEnd),ty=mix(sy,toY-13,beamEnd);
       line(sx,sy,tx,ty,'#174487',7*(1-t)+1);

@@ -37,6 +37,37 @@ test("the lineup previews the exact fighters and placements that enter combat", 
   assert.equal(duel.state().phase, "FINAL");
 });
 
+test("a wiped side settles on the same tick even when a death field is still active", () => {
+  let sawDeathFieldAtWipe=false;
+  for(let seed=1;seed<=18 && !sawDeathFieldAtWipe;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10 && !sawDeathFieldAtWipe;round++) {
+      duel.start(0,0);
+      for(let tick=0;tick<2600;tick++) {
+        let fallenSideWithField=-1;
+        duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side)=>{
+          if(cue!=="DEATHRATTLE") return;
+          const {units,hazards}=duel.state();
+          if(!units.some(unit=>unit.hp>0 && unit.side===side) && hazards.some(zone=>zone.side===side && zone.life>0)) {
+            fallenSideWithField=side;
+          }
+        });
+        const state=duel.state();
+        const live=[0,1].map(side=>state.units.some(unit=>unit.side===side && unit.hp>0));
+        if(fallenSideWithField>=0 && !live[fallenSideWithField]) {
+          assert.notEqual(state.phase,"FIGHT");
+          assert.equal(state.winner,live[1-fallenSideWithField]?1-fallenSideWithField:-1);
+          sawDeathFieldAtWipe=true;
+        }
+        if(state.phase!=="FIGHT") break;
+        assert.ok(live.every(Boolean), "a team with no living units kept fighting");
+      }
+      duel.advance();
+    }
+  }
+  assert.ok(sawDeathFieldAtWipe);
+});
+
 test("opening matches vary in troop counts and tiers beyond simply swapping sides", () => {
   const matchups = new Set();
   for (let seed = 1; seed <= 32; seed++) {
@@ -100,6 +131,46 @@ test("the binder starts with one cast and the meteor mage fires slower, heavier 
     if (firstCast) observed.add("bind");
   }
   assert.deepEqual([...observed].sort(),["bind","meteor"]);
+});
+
+test("the cold moon damages groups and storm chains deal a separate delayed lightning hit", () => {
+  let group=false, lightning=false;
+  for(let seed=1;seed<=16 && !(group&&lightning);seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10 && !(group&&lightning);round++) {
+      const {units}=duel.state();
+      duel.start(0,0);
+      if (!units.some(u=>u.talent==="ECLIPSE" || u.talent==="CHAIN")) {
+        settle(duel);
+        duel.advance();
+        continue;
+      }
+      let lastArc=-Infinity;
+      for(let tick=0;tick<2550 && duel.state().phase==="FIGHT";tick++) {
+        const hits=[];
+        let moon;
+        let thunder;
+        duel.step(1/40,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
+          if(cue==="HIT"||cue==="BLOCK"||cue==="CRIT") hits.push([x,y,value]);
+          if(cue==="SIGNATURE"&&talent==="ECLIPSE") moon={x,y,radius};
+          if(cue==="SIGNATURE"&&talent==="CHAIN") lastArc=duel.state().time;
+          if(cue==="LIGHTNING"&&talent==="CHAIN") thunder={x,y};
+        });
+        if(moon) {
+          assert.equal(moon.radius,40);
+          const inRange=hits.filter(([x,y,value])=>value>0&&Math.hypot(x-moon.x,y-moon.y)<=moon.radius);
+          group ||= new Set(inRange.map(([x,y])=>`${x},${y}`)).size>=2;
+        }
+        if(thunder) {
+          assert.ok(duel.state().time>lastArc || units.filter(u=>u.talent==="CHAIN").length>1);
+          assert.ok(hits.some(([x,y,value])=>x===thunder.x&&y===thunder.y&&value>0));
+          lightning=true;
+        }
+      }
+      duel.advance();
+    }
+  }
+  assert.ok(group&&lightning);
 });
 
 test("healers attack with basic casts, heal only on skills, and the Flower Cleric's two buds deal contact damage", () => {
