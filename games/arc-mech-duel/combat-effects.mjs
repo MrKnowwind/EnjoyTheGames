@@ -17,13 +17,11 @@ const skills = {
   WILDFIRE:  ['fire','flame','#ff9454',48],
   NIGHTFALL: ['rift','eclipse','#ac83ff',48],
   MENDER:    ['restore','reticle','#8dffe2',35],
-  DUSK_SHOT: ['beam','shard','#c1fbff',37],
   BULWARK:   ['ward','shieldHit',cyan,41],
   RAGE:      ['arc','arc',cyan,40],
   RIME_GUARD:['ward','ice','#a8e6ff',36],
   VENOM:     ['mark','venom','#d7ec7c',34],
   BLOODAXE:  ['slash','redSweep',crimson,53],
-  EXECUTE:   ['slash','holy',gold,47],
   WARD:      ['ward','shieldHit','#b9e2ff',31],
   RAM:       ['quake','debris',gold,32],
   PIERCE:    ['beam','muzzle','#a4ffe9',26],
@@ -201,7 +199,6 @@ export function makeCombatEffects(ctx,motion) {
         break;
       case 'slash':
         burst(art,x,impact,23+width*.66,color,face?.34:-.34,face);
-        if (talent==='EXECUTE') line(x,y-43,x,y-5,peach,3*(1-t)+1);
         break;
       case 'quake':
         for (let i=-2;i<=2;i++) {
@@ -220,7 +217,7 @@ export function makeCombatEffects(ctx,motion) {
         }
         break;
       case 'beam': {
-        const strength=talent==='DUSK_SHOT'?6:3.2;
+        const strength=3.2;
         if (t<.66) {
           line(toX,toY-15,x,impact,'#183245',strength+3);
           line(toX,toY-15,x,impact,color,strength);

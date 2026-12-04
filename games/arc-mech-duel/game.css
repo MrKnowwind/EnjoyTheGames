@@ -171,7 +171,10 @@ dialog[data-view="pause"] h2, dialog[data-view="restart"] h2 { text-align: cente
 dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .skill-card small, .skill-timing { color: var(--muted); font-size: .82rem; }
 .unit-background { color:#ffe0b9; }
+.boss-details { display:grid; gap:6px; }
+.boss-details:empty { display:none; }
 .extra-skill { display:grid; gap:4px; padding:.46rem .55rem; border-left:2px solid var(--gold); background:#2d2037; }
+.extra-skill[data-core] { background:#443042; border-left-width:4px; }
 .extra-skill h3 { margin:0; color:var(--gold); font-size:.92rem; }
 .extra-skill p { font-size:.82rem; }
 @media (min-width: 620px) {

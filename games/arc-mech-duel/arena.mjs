@@ -1,13 +1,20 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=ward-forms';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=threat-colors';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=ward-forms';
 import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
+import {makeThreatEffects} from './threat-effects.mjs?v=threat-colors';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
 ];
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
-const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE']);
-const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动'};
+const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE','DAWN_LEAP']);
+const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动',EVADE:'闪避'};
+const bossMotion={
+  ANCHOR:[-1,4,.13,.97], SCAN:[-2,-1,-.06,1.03], BULKHEAD:[0,1,-.10,1.07],
+  OVERLOAD:[-2,-3,-.13,1.06], PYRE:[1,-4,-.08,1.03], SHROUD:[3,-3,.17,.92],
+  BLOOD_MOON:[-3,1,.15,1.06], DAWN:[0,-3,-.13,1.02], MISSILE_SALVO:[-2,-2,-.09,1.04],
+  DAWN_LEAP:[1,4,.12,1.08], EXECUTE:[3,1,.12,1.01],
+};
 const clamp01 = value => Math.min(1,Math.max(0,value));
 const easeOut = value => 1-(1-value)**3;
 const CELL = 88;
@@ -85,6 +92,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
   const wards=makeWardEffects(ctx,()=>reducedMotion.matches);
+  const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
@@ -96,6 +104,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   flat.fillStyle='#24182b32';
   flat.fillRect(0,0,canvas.width,canvas.height);
   const effects=[];
+  const stages=new Map();
   const castQueues=Array.from({length:2},()=>({visible:[],waiting:[]}));
   const castFade=.18;
   let march=null;
@@ -107,7 +116,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.fillStyle=tint;
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
   };
-  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0) {
+  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
@@ -135,9 +144,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
-    const duration=effectDuration(kind,talent,life,value);
+    const duration=kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const simulated=kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
-    effects.push({kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),talent,value,side,duration,radius,age:0,seed:Math.random()*100,prominent,simulated});
+    const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,
+      duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
+    effects.push(fx);
+    if((kind==='BOSS_SKILL'||kind==='SIGNATURE')&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
   }
   function fadeCast(cast) {
     cast.life=Math.min(cast.life,castFade);
@@ -152,7 +164,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
   }
   function paintUnit(unit,time) {
-    if (unit.fall>.38 || (march?.out && unit.hp<=0)) return;
+    if (unit.airborne || unit.fall>.38 || (march?.out && unit.hp<=0)) return;
     const size=unit.summoned?18:[24,32,45][unit.tier];
     const [,,tint,white]=palette[unit.side];
     const y=floorY(unit.y);
@@ -168,7 +180,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const sniper=unit.talent==='CLOAK';
     const attack=unit.recover>(unit.signature?.17:.10);
     const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
-    const art=unit.salvoing?pose.charge : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const stage=stages.get(unit.id);
+    const playing=stage && stage.age<Math.min(stage.duration,.46) && unit.hp>0 && !unit.moving && !march;
+    const held=unit.chargePose||unit.salvoing;
+    const choreography=bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
+    const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
+    const art=held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -182,7 +199,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
     const fit=size/60;
     const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
-    const drawX=x+bump+lunge;
+    const drawX=x+bump+lunge+(choreography?.[0]??0)*facing*power;
+    const drawY=y+(choreography?.[1]??0)*power;
     const bounds=pose.bounds;
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
     const shieldTop=y-(ANCHOR_Y-bounds.top)*fit;
@@ -195,8 +213,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
     ctx.beginPath(); ctx.ellipse(x,y,size*.3,Math.max(2,size*.09),0,0,Math.PI*2); ctx.fill();
-    ctx.translate(Math.round(drawX*2)/2,Math.round((y+(reduced?0:unit.fall*15))*2)/2);
+    ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
+    if(power) {
+      ctx.rotate(choreography[2]*power);
+      ctx.scale(1+(choreography[3]-1)*power,1-(choreography[3]-1)*power);
+    }
     if (unit.fall && !reduced) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
@@ -208,14 +230,14 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (formation>.92 && unit.hp>0) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
-      const hasEnergy=unit.charge!=='NONE';
+      const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
       if (!unit.hidden) {
         fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
         fill(origin,y+4,width,1,'#543649');
         fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
         if (unit.barrier>0) {
           const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
-          fill(origin+Math.min(width*unit.hp,width-shieldWidth),y+3.5,shieldWidth,1.75,'#f6fcff');
+          fill(origin,y+4,shieldWidth,1.25,'#ffffffa6');
         }
         for (let charge=0;charge<unit.blockCharges;charge++) {
           fill(x-5+charge*4,y+8,2,2,'#ffd398');
@@ -223,8 +245,10 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       }
       if (hasEnergy && !unit.hidden) {
         fill(origin,y+6,width,1,'#392f53');
-        const energyTone=unit.silenced?'#de93cd':unit.energy>=1?'#ffe1a3':unit.charge==='FLOW'?'#ad96fd':'#78daff';
-        fill(origin,y+6,width*unit.energy,1,energyTone);
+        const progress=unit.coreTalent?unit.coreProgress:unit.energy;
+        const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
+          unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
+        fill(origin,y+6,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {
@@ -232,6 +256,10 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         fill(x+2,y-size-5,2,4,'#ffbd70');
       }
     }
+  }
+
+  function paintEffect(fx,back) {
+    if (!threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
   }
 
   return {
@@ -268,6 +296,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     },
     clear(){
       effects.length=0;
+      stages.clear();
       for (const {visible,waiting} of castQueues) { visible.length=0; waiting.length=0; }
       march=null; trauma=0; stop=0; impactCooldown=0;
     },
@@ -284,6 +313,19 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         for (const zone of state.hazards) visuals.drawZone(zone,effectTime);
+        for (const [index,warning] of state.warnings.entries()) {
+          const overlap=warning.shape==='CIRCLE'&&state.warnings.some((other,i)=>i<index&&other.shape==='CIRCLE'&&
+            other.side===warning.side&&Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
+          threats.drawWarning(warning,overlap);
+        }
+        for (const unit of state.units) if (unit.hp>0&&unit.fuse>0) {
+          threats.drawWarning({shape:'CIRCLE',toX:unit.x,toY:unit.y,radius:47,side:unit.side,
+            progress:clamp01(1-unit.fuse/2.3)});
+        }
+        for (const fx of effects) if (fx.kind==='MISSILE') {
+          threats.drawWarning({shape:'CIRCLE',toX:fx.toX,toY:fx.worldToY,radius:19,side:fx.side,
+            progress:clamp01(fx.age/fx.duration),quiet:true});
+        }
         const channeling=state.units.filter(unit=>unit.praying&&unit.hp>0);
         for (const [index,unit] of channeling.entries()) {
           const overlap=channeling.some((other,i)=>i<index && Math.hypot(unit.x-other.x,unit.y-other.y)<35);
@@ -291,13 +333,13 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
         }
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
-      for (const fx of effects) if (fx.prominent) visuals.drawEffect(fx,true);
+      for (const fx of effects) if (fx.prominent) paintEffect(fx,true);
       state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
-      for (const fx of effects) if (!fx.prominent) visuals.drawEffect(fx,false);
+      for (const fx of effects) if (!fx.prominent) paintEffect(fx,false);
       let settlement;
       for (const fx of effects) {
         if (fx.kind==='RESULT') settlement=fx;
-        else if (fx.prominent) visuals.drawEffect(fx,false);
+        else if (fx.prominent) paintEffect(fx,false);
       }
       ctx.restore();
       if (settlement) visuals.drawEffect(settlement,false);

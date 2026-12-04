@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=ward-forms';
+import { loadSprites, makeArena } from './arena.mjs?v=threat-colors';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -7,19 +7,20 @@ const skills = {
   FROST: ['磁脉冲', '磁脉冲击退敌人，伤害并减速目标附近的敌人。'],
   ASH_WHEEL: ['合金横扫', '撞锤横扫并击退主目标。生命降到 45% 后狂暴。'],
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
-  VOLLEY: ['轨道火力', '同时向附近敌人发射副弹，在主目标位置留下持续伤害区。'],
+  VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
   ECLIPSE: ['月蚀印记', '降低目标伤害并沉默 2.55 秒，打断正在蓄力的技能。'],
   ROSE_GUARD: ['花冠护佑', '普攻向敌人发射法术。技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，持续 6.4 秒，触碰敌人时造成伤害。'],
   WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
   MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时修复最多两名友军，清除主目标的减速和沉默。'],
-  DUSK_SHOT: ['磁轨穿刺', '优先狙击射程内生命比例最低的敌方远程单位，造成额外伤害。'],
+  DUSK_SHOT: ['磁轨穿刺', '优先朝射程内生命比例最低的敌方远程单位瞄准。锁定射线，蓄力 0.76 秒后贯穿蓝色直线内的所有敌人。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
-  RAGE: ['链式电弧', '电弧最多再弹射三次。低血量时狂暴，阵亡后留下持续放电区。'],
+  RAGE: ['链式电弧', '电弧最多再弹射三次，后续弹射伤害逐步降低。'],
   RIME_GUARD: ['霜晶壁垒', '攻击后补充护盾。护盾抵挡伤害时，降低攻击者的移动速度。'],
   VENOM: ['蛇毒刻印', '给目标施加两跳毒伤。阵亡后留下短时毒雾。'],
-  BLOODAXE: ['血月突袭', '突进并横扫、击退敌人。狂暴后攻击会回复生命。'],
-  EXECUTE: ['晨辉裁决', '突进斩击残血敌人，技能击倒目标后为自己补充护盾。'],
+  BLOODAXE: ['血月突袭', '向敌人突进并横扫，伤害主目标周围的敌人并击退主目标。'],
+  EXECUTE: ['晨辉裁决', '普攻积攒技力。蓄力后横扫前方紫色扇形，重创低于 40% 生命的敌人。击倒敌人时为自己补充护盾。'],
+  DAWN_LEAP: ['破晓天坠', '锁定能覆盖最多敌人的区域，跃起 1.36 秒。空中无法被选中。紫色落点随蓄力移动并填满，落地重击圈内敌人。'],
   WARD: ['护卫姿态', '为自己和附近一名友军补充护盾。'],
   RAM: ['撞击', '击退主目标并波及周围敌人。'],
   PIERCE: ['弹射', '强化射击，并向主目标附近另一名敌人弹射。'],
@@ -27,22 +28,33 @@ const skills = {
   AID: ['战地急救', '普攻向敌人发射法术。技力满时治疗一名友军，清除其减速和沉默。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '伤害并长时间减速周围敌人。'],
-  SCAN: ['目标标记', '优先标记并沉默脆弱的后排单位。'],
+  SCAN: ['目标标记', '优先标记生命比例最低的后排单位，造成伤害并沉默 1.8 秒。'],
   MISSILE_SALVO: ['九联导弹齐射', '原地蓄力 1.25 秒，立刻获得 3 层挡伤护盾，每层完全挡下 1 次伤害。蓄力后分 3 波发射共 9 枚范围导弹。'],
-  BULKHEAD: ['展开隔舱', '为附近至多三名没有护盾的友军补充护盾。'],
+  BULKHEAD: ['展开隔舱', '为附近生命比例最低、没有数值护盾的至多三名友军提供相当于各自最大生命 18% 的护盾。'],
   OVERLOAD: ['过载电场', '在敌人脚下留下持续放电区。'],
   PYRE: ['日冕封印', '点燃敌人脚下的大范围场地，二阶段持续更久。'],
-  SHROUD: ['影缚印记', '优先沉默后排并闪到其附近。毒圈接近闭合时留在原位。'],
+  SHROUD: ['影缚印记', '优先锁定后排，造成伤害并沉默 2.8 秒。可移动时闪到目标身旁，毒圈接近闭合时留在原位。'],
   BLOOD_MOON: ['血月引力', '把附近敌人拉向自己并造成伤害。'],
   DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆，伤害周围敌人。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
-  CLOAK: ['幽频隐匿', '开场隐身 4.8 秒，开火时持续隐身。敌人无法主动选中它，范围攻击仍能造成伤害。'],
+  CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力随时间回复，充满后受击会随机闪到至少 44 距离外，并再次隐身 2 秒。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
+  GALE: ['疾风圆斩', '普攻积攒技力。蓄力后旋身斩击周围一小圈的所有敌人。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
+};
+const bossTraits={
+  QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。受击也能积攒重力震荡的技力。'],
+  VOLLEY:['协同火力','普攻可向另一名敌人发射一枚副弹。'],
+  BULWARK:['矩阵装甲','开场获得相当于最大生命 16% 的护盾，战斗伤害减轻 18%。矩阵屏障的技力随时间回复。'],
+  RAGE:['临界过载','生命降到 45% 时狂暴，攻击间隔缩短，攻击伤害提高并立即补充技力。阵亡后留下持续电场。'],
+  WILDFIRE:['日蚀余火','第二阶段会延长日蚀炎柱和日冕封印留下的火场。'],
+  NIGHTFALL:['影袭步法','开战时可主动绕到敌人身后两次，进入第二阶段后刷新次数。影界穿行的技力随时间回复。'],
+  BLOODAXE:['血月狂暴','生命降到 45% 时狂暴，攻击加快、伤害提高并补充技力。狂暴后的攻击会回复生命。'],
+  EXECUTE:['审判护甲','开场获得相当于最大生命 16% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const backgrounds = [
   {
@@ -170,7 +182,7 @@ function showUnit(unit, side) {
     : ['基础攻击',unit.role===2?'远距离射击单个敌人。':'用电弧攻击单个敌人。']);
   popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
     '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing" hidden></p>'+
-    '<div class="extra-skill" hidden><h3></h3><p></p></div>'+
+    '<div class="boss-details"></div>'+
     '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
   card.prepend(sprites.portrait(side,unit.art,side===1));
@@ -186,17 +198,29 @@ function showUnit(unit, side) {
   if (unit.phases>1) {
     const timing = content.querySelector('.skill-timing');
     timing.hidden = false;
-    timing.textContent = '第一次生命归零后进入二阶段，恢复部分生命并释放领域。';
+    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，补满技力并获得护盾，留下持续伤害领域，同时进入狂暴。';
   }
-  const firstExtra = content.querySelector('.extra-skill');
-  const extras = [unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.salvo].filter(Boolean);
-  for (const [index,move] of extras.entries()) {
+  const list = content.querySelector('.boss-details');
+  const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown}].filter(Boolean);
+  function addEntry(heading,detail,core=false) {
+    const entry=document.createElement('section');
+    entry.className='extra-skill';
+    if(core) entry.dataset.core='';
+    const title=document.createElement('h3'), description=document.createElement('p');
+    title.textContent=heading;
+    description.textContent=detail;
+    entry.append(title,description);
+    list.append(entry);
+  }
+  for (const move of extras) {
     const [name,detail] = skills[move.talent];
-    const extra = index===0?firstExtra:firstExtra.cloneNode(true);
-    extra.hidden = false;
-    extra.querySelector('h3').textContent = name+' · 独立冷却';
-    extra.querySelector('p').textContent = '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail;
-    if(index>0) firstExtra.after(extra);
+    const core=move.talent===unit.coreTalent;
+    addEntry(name+(core?' · 核心技能':' · 独立冷却'),
+      '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,core);
+  }
+  if (bossTraits[unit.talent] && unit.tier===2) {
+    const [heading,detail]=bossTraits[unit.talent];
+    addEntry(heading+' · 被动',detail);
   }
 }
 
@@ -447,7 +471,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=ward-forms'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=threat-colors'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

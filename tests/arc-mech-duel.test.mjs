@@ -226,6 +226,145 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
   assert.ok(observed);
 });
 
+test("magnetic rail fire warns on a fixed line and can pierce more than one enemy", () => {
+  let pierced=false;
+  for(let seed=1;seed<=20&&!pierced;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!pierced;round++) {
+      duel.start(0,0);
+      const warnings=new Map();
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
+        if(talent!=="DUSK_SHOT") return;
+        if(cue==="CAST") {
+          const warning=duel.state().warnings.find(area=>area.talent===talent && area.x===x && area.y===y);
+          assert.equal(warning.shape,"LINE");
+          assert.ok(warning.radius>=8 && Math.hypot(warning.toX-warning.x,warning.toY-warning.y)>=135);
+          warnings.set(`${x},${y}`,warning);
+        }
+        if(cue==="SIGNATURE") {
+          const warning=warnings.get(`${x},${y}`);
+          assert.ok(warning);
+          assert.deepEqual([x,y,tx,ty,radius],[warning.x,warning.y,warning.toX,warning.toY,warning.radius]);
+          pierced ||= value>1;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(pierced);
+});
+
+test("the stealth sniper banks passive charge until struck, then blinks and recloaks for two seconds", () => {
+  let blinked=false, revealed=false;
+  for(let seed=1;seed<=12&&!revealed;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!revealed;round++) {
+      const snipers=duel.state().units.filter(u=>u.talent==="CLOAK");
+      if(snipers.length) assert.ok(snipers.every(u=>u.charge==="FLOW"));
+      duel.start(0,0);
+      if(!snipers.length) {
+        settle(duel);
+        duel.advance();
+        continue;
+      }
+      const starts=new Map();
+      for(let tick=0;tick<2650 && duel.state().phase==="FIGHT";tick++) {
+        const before=duel.state();
+        duel.step(1/40,(cue,x,y,tx,ty,life,talent)=>{
+          if(talent!=="CLOAK") return;
+          if(cue==="EVADE") {
+            assert.equal(life,2);
+            assert.ok(Math.hypot(x-tx,y-ty)>=44);
+            const hit=duel.state().units.find(u=>u.talent==="CLOAK" && u.x===tx && u.y===ty);
+            assert.ok(hit && hit.hidden && hit.energy<.02);
+            const prior=before.units.find(u=>u.id===hit.id);
+            assert.ok(prior.energy>.98 && (hit.hp<prior.hp || hit.barrier<prior.barrier));
+            starts.set(hit.id,duel.state().time);
+            blinked=true;
+          }
+          if(cue==="REVEAL") {
+            const unit=duel.state().units.find(u=>u.talent==="CLOAK" && u.x===x && u.y===y);
+            const start=starts.get(unit?.id);
+            if(start===undefined) return;
+            assert.ok(Math.abs(duel.state().time-start-2)<.03);
+            revealed=true;
+            starts.delete(unit.id);
+          }
+        });
+      }
+      duel.advance();
+    }
+  }
+  assert.ok(blinked && revealed);
+});
+
+test("wind swordsmen charge by attacking and cut a small circle without silencing", () => {
+  let cut=false;
+  for(let seed=1;seed<=20&&!cut;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!cut;round++) {
+      const swordsmen=duel.state().units.filter(u=>u.name==="疾风剑客");
+      assert.ok(swordsmen.every(u=>u.charge==="ATTACK" && u.talent==="GALE"));
+      duel.start(0,0);
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,actor,radius)=>{
+        if(side!==1 || actor!==9) return;
+        assert.notEqual(cue,"SILENCE");
+        if(cue==="SIGNATURE" && talent==="GALE") {
+          assert.equal(radius,28);
+          assert.deepEqual([x,y],[tx,ty]);
+          cut ||= value>0;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(cut);
+});
+
+test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the largest enemy cluster", () => {
+  let leapt=false, fanned=false;
+  for(let seed=1;seed<=16&&!(leapt&&fanned);seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10&&!(leapt&&fanned);round++) {
+      const judge=duel.state().units.find(u=>u.name==="破晓审判官");
+      duel.start(0,0);
+      let landing,fan;
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
+        if(!judge || side!==1 || art!==13) return;
+        if(cue==="BOSS_SKILL" && talent==="DAWN_LEAP") {
+          const state=duel.state();
+          const boss=state.units.find(u=>u.id===judge.id);
+          const enemies=state.units.filter(u=>u.side===0 && u.hp>0 && !u.hidden && !u.airborne);
+          landing=state.warnings.find(a=>a.talent===talent);
+          assert.ok(boss.airborne && boss.coreTalent===talent);
+          assert.equal(landing.shape,"LEAP");
+          assert.ok(radius>=50 && life>=1);
+          const count=(x,y)=>enemies.filter(u=>Math.hypot(u.x-x,u.y-y)<=radius+.0001).length;
+          assert.ok(enemies.every(u=>count(tx,ty)>=count(u.x,u.y)));
+        }
+        if(cue==="SIGNATURE" && talent==="DAWN_LEAP") {
+          const boss=duel.state().units.find(u=>u.id===judge.id);
+          assert.ok(landing && !boss.airborne && boss.coreProgress<.25);
+          assert.deepEqual([boss.x,boss.y,tx,ty],[landing.toX,landing.toY,landing.toX,landing.toY]);
+          leapt ||= value>0;
+        }
+        if(cue==="CAST" && talent==="EXECUTE") {
+          fan=duel.state().warnings.find(a=>a.talent===talent);
+          assert.equal(fan.shape,"FAN");
+          assert.ok(fan.halfAngle>0 && fan.halfAngle<Math.PI/2);
+        }
+        if(cue==="SIGNATURE" && talent==="EXECUTE") {
+          assert.ok(fan);
+          assert.deepEqual([x,y,tx,ty],[fan.x,fan.y,fan.toX,fan.toY]);
+          fanned ||= value>0;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(leapt && fanned);
+});
+
 test("Orbital Command holds position, absorbs individual hits and launches a nine-missile salvo on its own cooldown", () => {
   let blocked = false;
   let volleys = 0;
@@ -452,8 +591,9 @@ test("boss cooldown casts wait for their opener and do not spend the small skill
       const units = before.units.filter(match);
       if (units.length !== 1) continue;
       const [unit] = units;
-      const opener = cast.talent===unit.salvo?.talent?unit.salvo.initial:unit.initial;
-      assert.ok(cast.talent===unit.extra || cast.talent===unit.salvo?.talent);
+      const move = [unit.salvo,unit.leap].find(move=>move?.talent===cast.talent);
+      const opener = move?.initial ?? unit.initial;
+      assert.ok(cast.talent===unit.extra || move);
       assert.ok(duel.state().time >= opener);
       assert.ok(duel.state().units.find(match).energy >= unit.energy);
       verified = true;
@@ -585,8 +725,8 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   assert.ok(swarmMatch);
   assert.ok(skills.has("NIGHTFALL"), "Shadow Walk must trigger a hit effect after its dash");
   assert.ok(skills.has("BLOODAXE"), "Blood Charge must trigger a cleave effect after its dash");
-  assert.equal(skills.size, 23);
-  assert.equal(secondary.size, 9);
+  assert.equal(skills.size, 29);
+  assert.equal(secondary.size, 10);
   assert.ok(secondary.has("MISSILE_SALVO"));
   assert.ok(chainJump && bulkheadBlock && bulkheadRecipients);
   assert.ok(poisonField);
