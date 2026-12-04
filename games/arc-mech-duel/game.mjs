@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=solar-fire';
+import { loadSprites, makeArena } from './arena.mjs?v=reinforcements';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -50,6 +50,19 @@ const skills = {
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。每名被击中的敌人随后各承受一次落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
+  CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
+  BUCKSHOT: ['近距霰弹', '向前方扇形喷射霰弹。敌人离枪口越近，承受的伤害越高。'],
+  ENGINEER: ['架设连射炮塔', '没有普攻。短暂读条后架设一座持续 10 秒的连射炮塔，只维修自己架设的炮塔。'],
+  GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
+  LASER_BLADE: ['能量过载', '以较长的近战距离斩击。技力充满后为自己提供 27% 最大生命护盾，并在 4.5 秒内缩短攻击间隔。'],
+  EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
+  GARGOYLE: ['石化坠击', '悬浮时地面近战打不到它。飞到近处后短暂石化，随后下砸，并留在石座上 1.6 秒。此时可被近战攻击。'],
+  MAGIC_GLOVE: ['捏握把戏', '普攻拍击，技力满后抓住附近一名敌人并持续造成伤害。首领被抓住的时间更短。'],
+  GRIFFIN: ['掠阵俯冲', '开局飞向远程敌人最密集的区域并俯冲。落地后用爪击牵制敌人。'],
+  HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
+  DEVOUR: ['吞食与消化', '扎根原地，让藤蔓从地下延伸并穿刺落点。技力满时秒杀身边一个非首领，或重创首领。随后消化 15 秒，期间停止攻击和回技力，缓慢回血。'],
+  VOID_JELLY: ['虚空潮汐', '触须能伸到普通近战够不到的位置，受击目标会短暂随机移动。施放后随身携带大范围伤害光环，持续 5.4 秒。'],
+  FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const bossTraits={
   QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
@@ -476,12 +489,12 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=gale-lunge'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
-    decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements] = await Promise.all([
+    import('./engine.mjs?v=reinforcements'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
-  sprites=loadSprites(atlas,specialists);
+  sprites=loadSprites(atlas,specialists,reinforcements);
   arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));

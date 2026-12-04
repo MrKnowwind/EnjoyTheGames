@@ -1,0 +1,6 @@
+Reinforcements sprite atlas
+
+Original Arc Mech Duel character sprites generated with OpenAI ImageGen and
+packed for this game. The science-fiction designs use the existing Arc Mech
+Duel roster as an art reference. The gargoyle uses an original stone statue
+and pedestal sprite shared by its flying and grounded states.

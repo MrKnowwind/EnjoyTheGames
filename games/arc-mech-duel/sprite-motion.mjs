@@ -32,8 +32,9 @@ const bipeds = new Map([
   [12,[43,55,8]],[13,[42,59,7]],[15,[40,55,8]],[16,[43,55,9]],[17,[41,58,7]],
   [18,[43,57,6]],[19,[43,59,6]],[23,[44,61,8]],[24,[42,62,5]],[25,[45,59,8]],
   [26,[45,59,7]],[27,[43,62,6]],[29,[42,53,8]],[30,[41,48,8]],[31,[44,56,7]],
+  [37,[40,58,7]],[38,[38,59,6]],[39,[46,58,7]],[40,[42,59,7]],[41,[34,57,8]],[42,[40,60,6]],
 ]);
-const hover = new Set([1,5]);
+const hover = new Set([1,5,43,44,48]);
 const wheels = new Set([3,14,28]);
 const stride = [-1,-.66,0,.66,1,.66,0,-.66];
 
@@ -54,8 +55,8 @@ function walkPose(sprite,id,index) {
       }
       return;
     }
-    if (id===20 || id===36) {
-      const dog=id===36;
+    if (id===20 || id===36 || id===45 || id===46) {
+      const dog=id!==20;
       const hip=dog?66:58, split=dog?40:43, dip=Math.round(lift*2);
       const torso=[[0,0],[88,0],[88,hip+(dog?2:5)],[split,hip+1],[0,hip+4]];
       for (const d of [-1,1]) {
@@ -147,12 +148,18 @@ export function measureSprite(sprite) {
 }
 
 export function spriteMotion(sprite,id) {
-  const specialist=id>=28;
+  const specialist=id>=28 && id<37;
+  const replacement=id>=37 && id<=48;
   const gait=id===30?13:id===36?12:hover.has(id)?23:wheels.has(id)?19:16;
   return {
     flying:hover.has(id),
     gait,
     walk:stride.map((_,i)=>walkPose(sprite,id,i)),
-    strikes:specialist?[-.34,.55,1,.38].map((power,index)=>id===30?sniperPose(sprite,index):strikePose(sprite,id,power)):null,
+    strikes:specialist?[-.34,.55,1,.38].map((power,index)=>id===30?sniperPose(sprite,index):strikePose(sprite,id,power))
+      :replacement?[-.45,.85,1,.3].map(power=>compose(ctx=>{
+        const ranged=id<=40||id===42;
+        part(ctx,sprite,full,41,73,Math.round(power*(ranged?-3:5)),
+          Math.round(power*(id===44?-3:1)),power*(ranged?-4:id===41?17:9));
+      })):null,
   };
 }
