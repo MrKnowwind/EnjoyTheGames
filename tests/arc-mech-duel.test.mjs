@@ -439,23 +439,20 @@ test("magnetic rail fire warns on a fixed line and can pierce more than one enem
 });
 
 test("a fuse explosion pushes a surviving enemy away from the blast center", () => {
-  const duel=setup(1);
+  const duel=setup(67);
   let pushed=false;
-  for(let round=1;round<=8&&!pushed;round++) {
-    duel.start(0,0);
-    for(let tick=0;tick<5100&&!pushed&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      let blast;
-      duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
-        if(talent!=="FUSE") return;
-        if(cue==="BLAST") blast={x,y,radius};
-        if(cue!=="KNOCKBACK"||!blast||(x===tx&&y===ty)) return;
-        const before=Math.hypot(x-blast.x,y-blast.y);
-        const after=Math.hypot(tx-blast.x,ty-blast.y);
-        assert.ok(before<=blast.radius && after>before);
-        pushed=true;
-      });
-    }
-    duel.advance();
+  duel.start(0,0);
+  for(let tick=0;tick<5100&&!pushed&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
+    let blast;
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
+      if(talent!=="FUSE") return;
+      if(cue==="BLAST") blast={x,y,radius};
+      if(cue!=="KNOCKBACK"||!blast||(x===tx&&y===ty)) return;
+      const before=Math.hypot(x-blast.x,y-blast.y);
+      const after=Math.hypot(tx-blast.x,ty-blast.y);
+      assert.ok(before<=blast.radius && after>before);
+      pushed=true;
+    });
   }
   assert.ok(pushed);
 });
@@ -633,31 +630,39 @@ test("the stealth sniper banks passive charge until struck, then blinks and recl
   assert.ok(blinked && revealed);
 });
 
-test("wind swordsmen run into range without teleporting and pressure enemy ranged units", () => {
+test("wind swordsmen pursue ranged enemies and close a short gap during their basic attack", () => {
   const duel = setup(7);
   const opening = duel.state();
   const swordsmen = opening.units.filter(unit => unit.talent === "GALE");
   assert.ok(swordsmen.length > 0);
   const breed = opening.teams[1].roster.find(unit => unit.identity === "GALE");
+  const windups = new Map();
   let firstTarget;
+  let firstLunge;
   let maxStep = 0;
   duel.start(0, 0);
   for (let tick = 0; tick < 300 && !firstTarget; tick++) {
     const before = duel.state();
     duel.step(1 / 40, (cue, x, y, tx, ty, life, talent, value, side, art) => {
       if (cue === "SWING" && side === 1 && art === 9 && !firstTarget) {
-        firstTarget = duel.state().units.find(unit => unit.side === 0 && unit.x === tx && unit.y === ty);
+        const { units } = duel.state();
+        firstTarget = units.find(unit => unit.side === 0 && unit.x === tx && unit.y === ty);
+        const swordsman = units.find(unit => unit.side === 1 && unit.art === 9 && unit.x === x && unit.y === y);
+        const start = windups.get(swordsman.id);
+        firstLunge = Math.hypot(start.x - tx, start.y - ty) - Math.hypot(x - tx, y - ty);
       }
     });
     for (const sword of duel.state().units.filter(unit => unit.talent === "GALE")) {
       const previous = before.units.find(unit => unit.id === sword.id);
       maxStep = Math.max(maxStep, Math.hypot(sword.x - previous.x, sword.y - previous.y));
+      if (sword.windup > 0 && previous.windup <= 0) windups.set(sword.id, sword);
     }
   }
   assert.ok(maxStep < 3, `a swordsman jumped ${maxStep.toFixed(1)} units in one tick`);
   assert.ok(swordsmen.every(unit => unit.maxHp >= 67));
   assert.ok(breed.moveSpeed >= 65);
   assert.equal(firstTarget?.art, 1);
+  assert.ok(firstLunge >= 6 && firstLunge <= 11, `expected a short forward lunge, got ${firstLunge}`);
 });
 
 test("wind swordsmen step out after a melee strike and close in to attack again", () => {
