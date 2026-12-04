@@ -1,7 +1,7 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=boss-techniques';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=fuse-draft';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=field-balance';
 import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
-import {makeThreatEffects} from './threat-effects.mjs?v=boss-techniques';
+import {makeThreatEffects} from './threat-effects.mjs?v=fuse-draft';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -147,7 +147,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       impactCooldown=.23;
     }
     const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
-      'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT'].includes(kind);
+      'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
@@ -335,10 +335,6 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
           const overlap=warning.shape==='CIRCLE'&&state.warnings.some((other,i)=>i<index&&other.shape==='CIRCLE'&&
             other.side===warning.side&&Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
           threats.drawWarning(warning,overlap);
-        }
-        for (const unit of state.units) if (unit.hp>0&&unit.fuse>0) {
-          threats.drawWarning({shape:'CIRCLE',toX:unit.x,toY:unit.y,radius:47,side:unit.side,
-            progress:clamp01(1-unit.fuse/2.3)});
         }
         for (const fx of effects) if (fx.kind==='MISSILE') {
           threats.drawWarning({shape:'CIRCLE',toX:fx.toX,toY:fx.worldToY,radius:19,side:fx.side,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setup } from "../games/arc-mech-duel/engine.mjs";
+import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
 function positions(state) {
   return state.units.map(({ name, side, x, y, facing }) => ({ name, side, x, y, facing }));
@@ -75,12 +76,58 @@ test("opening matches vary in troop counts and tiers beyond simply swapping side
       assert.ok(roster.length <= 3);
       const counts = [0, 0, 0];
       for (const unit of roster) counts[unit.tier] += unit.count;
-      assert.ok(counts.reduce((sum, count) => sum + count, 0) <= 15);
+      assert.ok(counts.some(count=>count>0));
       return counts.join(",");
     });
     matchups.add(shapes.sort().join(" / "));
   }
   assert.ok(matchups.size >= 6, `only ${matchups.size} opening matchup patterns`);
+});
+
+test("a fixed ground warning needs only its destination to follow a unit across the canvas", () => {
+  const points=[];
+  const ctx={
+    save(){},restore(){},scale(){},beginPath(){},arc(){},fill(){},stroke(){},
+    translate(x,y){ points.push([x,y]); },
+  };
+  makeThreatEffects(ctx,()=>false).drawWarning({
+    shape:"CIRCLE",toX:245,toY:104,radius:47,side:0,progress:.4,
+  });
+  assert.deepEqual(points,[[245,38+104*.73]]);
+});
+
+test("teams without bosses field a troop-heavy formation against two bosses", () => {
+  const swarms=new Set();
+  let largeRegularDraft=false;
+  for(let seed=1;seed<=36;seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10;round++) {
+      const formations=duel.state().teams.map(({roster})=>{
+        const counts=[0,0,0];
+        for(const unit of roster) counts[unit.tier]+=unit.count;
+        return counts;
+      });
+      for(const [side,team] of formations.entries()) {
+        const [troops,elites,bosses]=formations[1-side];
+        if(team[2]<2 && bosses===0 && troops+elites>15) largeRegularDraft=true;
+        if(team[2]===2&&bosses===0) {
+          assert.ok(troops>=20 && elites>=2,
+            `expected reinforcements against two bosses, found ${troops} troops and ${elites} elites`);
+          swarms.add(side);
+        }
+      }
+      for(const unit of duel.state().units) {
+        if(formations[unit.side].reduce((count,value)=>count+value,0)>15) {
+          assert.ok(unit.x>=24 && unit.x<=296 && unit.y>=20 && unit.y<=146);
+        }
+      }
+      duel.start(0,0);
+      settle(duel);
+      duel.advance();
+    }
+  }
+  assert.equal(swarms.size,2);
+  assert.ok(largeRegularDraft);
 });
 
 test("each faction can draft four new specialist designs", () => {
@@ -295,6 +342,52 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
     });
   }
   assert.ok(observed);
+});
+
+test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
+  let verified=false;
+  for(const seed of [13,5,21]) {
+    if(verified) break;
+    const duel=setup(seed);
+    for(let round=1;round<=10&&!verified;round++) {
+      const units=duel.state().units;
+      const frostMatch=units.some(u=>u.talent==="FUSE")&&units.some(u=>u.talent==="RIME_GUARD");
+      duel.start(0,0);
+      let victim;
+      let shattered=false;
+      const observe=(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+        if(!frostMatch) return;
+        if(cue==="ARM" && talent==="FUSE") {
+          const state=duel.state();
+          const car=state.units.find(u=>u.id===id);
+          const warning=state.warnings.find(w=>w.actor===id && w.talent==="FUSE");
+          assert.ok(car && warning);
+          assert.deepEqual([warning.toX,warning.toY,warning.radius],[car.x,car.y,radius]);
+        }
+        if(cue==="BLAST") {
+          victim=duel.state().units.find(u=>u.talent==="RIME_GUARD" && u.hp>0 && u.barrier>0 &&
+            Math.hypot(u.x-x,u.y-y)<=radius);
+          shattered=false;
+        }
+        if(!victim || x!==victim.x || y!==victim.y) return;
+        if(cue==="SHIELD_BREAK" && talent==="FUSE") {
+          const now=duel.state().units.find(u=>u.id===victim.id);
+          assert.equal(now.barrier+now.blockCharges,0);
+          assert.equal(now.hp,victim.hp);
+          shattered=true;
+        }
+        if(cue==="HIT" && shattered) {
+          const now=duel.state().units.find(u=>u.id===victim.id);
+          assert.ok(Math.round((victim.hp-now.hp)*now.maxHp)>=65);
+          verified=true;
+          victim=undefined;
+        }
+      };
+      for(let tick=0;tick<5100 && (tick%20!==0 || duel.state().phase==="FIGHT");tick++) duel.step(1/60,observe);
+      duel.advance();
+    }
+  }
+  assert.ok(verified);
 });
 
 test("magnetic rail fire warns on a fixed line and can pierce more than one enemy", () => {
@@ -860,7 +953,6 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
         for (const unit of roster) units[side].add(unit.name);
         return roster.reduce((sum, unit) => sum + unit.count, 0);
       });
-      assert.ok(sizes.every(size => size <= 15));
       swarmMatch ||= Math.min(...sizes) === 4 && Math.max(...sizes) === 15;
       assert.equal(duel.start(0, 0), true);
       let shieldCastTime = -1;

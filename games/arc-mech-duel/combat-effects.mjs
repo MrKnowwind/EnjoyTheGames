@@ -467,6 +467,14 @@ export function makeCombatEffects(ctx,motion) {
         burst('flame',x+offset,y-17+Math.abs(i)*5,43-Math.abs(i)*8,gold,0,i<0);
       }
       motes(x,y-9,t,seed,gold,14,radius*.9);
+    } else if(kind==='SHIELD_BREAK') {
+      const spread=6+rise*13;
+      for(let i=0;i<7;i++) {
+        const a=i*TAU/7+seed;
+        const px=x+Math.cos(a)*spread, py=y-11+Math.sin(a)*spread*.62;
+        diamond(px,py,i%3===0?2.6:1.65,i%2?'#eaf9ff':'#8ed6ed',1.05);
+        line(px,py,px+Math.cos(a)*3.8,py+Math.sin(a)*3,'#f7c693',1);
+      }
     } else if(kind==='REVEAL') {
       for(let i=0;i<4;i++) {
         const h=6+i*5;
@@ -635,7 +643,7 @@ export function makeCombatEffects(ctx,motion) {
       if (['SWING','ARROW','RUNE','DASH','KNOCKBACK'].includes(kind)) attack(fx,t);
       else if (kind==='LIGHTNING') thunderbolt(fx,t);
       else if (['BLOCK','HIT','CRIT','HEAL','FROST','SILENCE','FALL'].includes(kind)) contact(fx,t);
-      else if (['ARM','BLAST','REVEAL','ROOT','PRAY','BARRIER','BUD_HIT','MISSILE','MISSILE_IMPACT'].includes(kind) ||
+      else if (['ARM','BLAST','SHIELD_BREAK','REVEAL','ROOT','PRAY','BARRIER','BUD_HIT','MISSILE','MISSILE_IMPACT'].includes(kind) ||
         (kind==='BOSS_SKILL' && talent==='MISSILE_SALVO')) specialist(fx,t);
       else milestone(fx,t);
     }

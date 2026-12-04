@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=boss-techniques';
+import { loadSprites, makeArena } from './arena.mjs?v=fuse-draft';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -41,7 +41,7 @@ const skills = {
   SHROUD: ['影缚印记', '优先锁定后排，造成伤害并沉默 2.8 秒。可移动时闪到目标身旁，毒圈接近闭合时留在原位。'],
   BLOOD_MOON: ['血月引力', '把附近敌人拉向自己并造成伤害。'],
   DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
-  FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆，伤害周围敌人。提前被击毁时会中断。'],
+  FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆。先击碎范围内敌人的数值护盾和全部挡伤层，再造成伤害。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
   CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力随时间回复，充满后受击会随机闪到至少 44 距离外，并再次隐身 2 秒。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
   GALE: ['疾风圆斩', '普攻积攒技力。蓄力后旋身斩击周围一小圈的所有敌人。'],
@@ -477,7 +477,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=boss-techniques'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=fuse-draft'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

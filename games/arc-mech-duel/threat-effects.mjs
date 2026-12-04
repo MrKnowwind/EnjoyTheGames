@@ -65,7 +65,7 @@ export function makeThreatEffects(ctx,reduced) {
     } else {
       const travelling=shape==='LEAP';
       const travel=travelling?ease(progress/.79):1;
-      const px=mix(x,toX,travel), py=mix(y,toY,travel);
+      const px=travelling?mix(x,toX,travel):toX, py=travelling?mix(y,toY,travel):toY;
       if (travelling && progress<.86) {
         const end=ground(toY);
         ring(toX,end,9,6,color+'a5',1.4);
