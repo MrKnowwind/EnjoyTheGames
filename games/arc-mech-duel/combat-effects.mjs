@@ -31,7 +31,6 @@ const skills = {
   SCAN:      ['lock','reticle','#94c9ff',33],
   BULKHEAD:  ['deploy','shieldHit',cyan,29],
   OVERLOAD:  ['storm','shard',cyan,47],
-  PYRE:      ['fire','flame','#ff9a55',58],
   SHROUD:    ['rift','eclipse',violet,38],
   BLOOD_MOON:['vortex','redSweep','#ff837f',62],
   DAWN:      ['restore','holy',peach,46],
@@ -40,7 +39,6 @@ const skills = {
 };
 
 const zones = {
-  PYRE: ['seal','ember','#773424','#ffc26c'], WILDFIRE: ['seal','flame','#562036','#eb8b78'],
   EMBER: ['seal','ember','#683718','#eaa254'], VOLLEY: ['reticle','muzzle','#193e56','#61cfee'],
   OVERLOAD: ['reticle','shard','#103c51','#7af5fb'], RAGE: ['reticle','arc','#223b59','#9baeff'],
   VENOM: ['venom','venom','#3a4322','#bbc960'], QUAKE: ['debris','shard','#433e39','#c8be9b'],
@@ -353,18 +351,6 @@ export function makeCombatEffects(ctx,motion) {
       if (dash && t<.61) burst(magic?'eclipse':'reticle',toX,toY-10,magic?28:22,color,angle);
       if (!dash) burst('debris',toX,toY-4,18+out(t)*9,color,0,dx<0);
       motes(toX,toY-5,t,seed,color,5,17);
-    } else if (talent==='SOLAR_FIREBALL') {
-      const travel=p=>mix(y,toY,p)-18-Math.sin(Math.PI*p)*24;
-      const px=mix(x,toX,t), py=travel(t);
-      for(let i=3;i>0;i--) {
-        const p=Math.max(0,t-i*.10);
-        const r=7-i*1.3;
-        const tx=mix(x,toX,p), ty=travel(p);
-        stamp('flame',tx,ty,r*3,r*2,angle);
-      }
-      oval(px,py,8,7,'#442035',2);
-      oval(px,py,6.5,5.5,'#ffb950',2.2);
-      diamond(px,py,3.2,'#fff5b7',2.6);
     } else if (talent==='CLOAK') {
       const direction=Math.sign(dx)||1;
       const mx=x+direction*12.6, my=y-17;
@@ -459,15 +445,7 @@ export function makeCombatEffects(ctx,motion) {
     const {kind,x,y,radius,value,seed,toX,toY,talent,side}=fx;
     const rise=out(t);
     if(kind==='ARM') return;
-    if(kind==='BLAST') {
-      const r=radius*(.28+.72*rise);
-      oval(x,y,r,r*.73,'#e7a76b',2.6);
-      for(let i=-1;i<=1;i++) {
-        const offset=i*(7+12*rise);
-        burst('flame',x+offset,y-17+Math.abs(i)*5,43-Math.abs(i)*8,gold,0,i<0);
-      }
-      motes(x,y-9,t,seed,gold,14,radius*.9);
-    } else if(kind==='SHIELD_BREAK') {
+    if(kind==='SHIELD_BREAK') {
       const spread=6+rise*13;
       for(let i=0;i<7;i++) {
         const a=i*TAU/7+seed;
@@ -532,6 +510,49 @@ export function makeCombatEffects(ctx,motion) {
         rect(x+d*(19-6*p),y-26-(d+1)*2,2,2,'#ffdfa8');
       }
     }
+  }
+
+  function blast({x,y,radius,seed},t,back) {
+    const travel=out(t/.57), fade=1-t;
+    const edge=radius*(.18+.82*travel);
+    if(back) {
+      ctx.save();
+      ctx.translate(x,y);ctx.scale(1,.73);
+      const heat=ctx.createRadialGradient(0,0,1,0,0,edge);
+      heat.addColorStop(0,'#fff0b63e');heat.addColorStop(.62,'#e0684c42');heat.addColorStop(1,'#a43a4500');
+      ctx.fillStyle=heat;ctx.fillRect(-edge,-edge,edge*2,edge*2);
+      ctx.restore();
+      ctx.globalAlpha=fade*.86;
+      oval(x,y,edge,edge*.73,'#572b39',4.7*fade+1);
+      oval(x,y,edge,edge*.73,'#ffbc77',2.1*fade+1);
+      oval(x,y,edge*.78,edge*.57,'#f48d63',1.2);
+      return;
+    }
+    if(t<.45) {
+      const kick=out(t/.23);
+      ctx.globalAlpha=(1-t/.45)*.94;
+      burst('flame',x,y-13-kick*12,38+25*kick,'#ffb15f');
+      burst('impact',x,y-10-kick*5,31+25*kick,'#ffeea7');
+      if(t<.17) {
+        diamond(x,y-12,6+kick*11,'#fff5c8',2.1);
+        line(x-9-kick*14,y-12,x+9+kick*14,y-12,'#ffda97',1.8);
+      }
+    }
+    ctx.globalAlpha=fade*.7;
+    for(let i=0;i<5;i++) {
+      const a=seed+i*TAU/5;
+      const drift=radius*travel*(.44+i*.075);
+      const px=x+Math.cos(a)*drift, py=y+Math.sin(a)*drift*.69-t*13;
+      if(i%2) stamp('debris',px,py,17+8*t,12+9*t);
+      else {
+        const w=9+9*t;
+        rect(px-w*.45,py-3,w*.90,5,'#55383a');
+        rect(px-w*.31,py-5,w*.70,4,'#826051');
+        rect(px-w*.18,py-6,w*.40,2,'#ac8166');
+      }
+    }
+    ctx.globalAlpha=fade;
+    motes(x,y-8,t,seed,'#efa36d',19,radius*.95);
   }
 
   function thunderbolt({x,y,seed},t) {
@@ -635,7 +656,8 @@ export function makeCombatEffects(ctx,motion) {
     framePhase=t;
     ctx.save();
     ctx.globalAlpha=1-t*.88;
-    if (kind==='WINDUP') {
+    if (kind==='BLAST') blast(fx,t,back);
+    else if (kind==='WINDUP') {
       if (back) windup(fx,t);
     } else if (kind==='SUMMON') deployHound(fx,t,back);
     else if ((kind==='SIGNATURE' || kind==='BOSS_SKILL') && skills[talent]) skill(fx,back,t);
@@ -643,7 +665,7 @@ export function makeCombatEffects(ctx,motion) {
       if (['SWING','ARROW','RUNE','DASH','KNOCKBACK'].includes(kind)) attack(fx,t);
       else if (kind==='LIGHTNING') thunderbolt(fx,t);
       else if (['BLOCK','HIT','CRIT','HEAL','FROST','SILENCE','FALL'].includes(kind)) contact(fx,t);
-      else if (['ARM','BLAST','SHIELD_BREAK','REVEAL','ROOT','PRAY','BARRIER','BUD_HIT','MISSILE','MISSILE_IMPACT'].includes(kind) ||
+      else if (['ARM','SHIELD_BREAK','REVEAL','ROOT','PRAY','BARRIER','BUD_HIT','MISSILE','MISSILE_IMPACT'].includes(kind) ||
         (kind==='BOSS_SKILL' && talent==='MISSILE_SALVO')) specialist(fx,t);
       else milestone(fx,t);
     }

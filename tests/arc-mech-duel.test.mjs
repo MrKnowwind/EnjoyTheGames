@@ -366,7 +366,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [39,13,5]) {
+  for(const seed of [45,39,13,5]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -436,6 +436,28 @@ test("magnetic rail fire warns on a fixed line and can pierce more than one enem
     }
   }
   assert.ok(pierced);
+});
+
+test("a fuse explosion pushes a surviving enemy away from the blast center", () => {
+  const duel=setup(1);
+  let pushed=false;
+  for(let round=1;round<=8&&!pushed;round++) {
+    duel.start(0,0);
+    for(let tick=0;tick<5100&&!pushed&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
+      let blast;
+      duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
+        if(talent!=="FUSE") return;
+        if(cue==="BLAST") blast={x,y,radius};
+        if(cue!=="KNOCKBACK"||!blast||(x===tx&&y===ty)) return;
+        const before=Math.hypot(x-blast.x,y-blast.y);
+        const after=Math.hypot(tx-blast.x,ty-blast.y);
+        assert.ok(before<=blast.radius && after>before);
+        pushed=true;
+      });
+    }
+    duel.advance();
+  }
+  assert.ok(pushed);
 });
 
 test("Matrix Bulwark charges by attacking and releases three successively larger waves", () => {

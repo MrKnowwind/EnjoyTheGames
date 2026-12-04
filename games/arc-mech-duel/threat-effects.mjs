@@ -4,9 +4,9 @@ const clamp=n=>Math.min(1,Math.max(0,n));
 const mix=(a,b,p)=>a+(b-a)*p;
 const ease=n=>1-(1-clamp(n))**3;
 const ground=y=>38+y*.73;
-const delayed=new Set(['ANCHOR','OVERLOAD','PYRE','BLOOD_MOON','QUAKE']);
+const delayed=new Set(['ANCHOR','OVERLOAD','BLOOD_MOON','QUAKE']);
 const directed=new Set(['SCAN','BULKHEAD','SHROUD','DAWN','MISSILE_SALVO','BULWARK']);
-const techniques=new Set(['MATRIX_WAVE','ORBITAL_BOMB','WILDFIRE','TITAN_COMBO','BLOOD_RAM','SOLAR_FIREBALL']);
+const techniques=new Set(['MATRIX_WAVE','ORBITAL_BOMB','TITAN_COMBO','BLOOD_RAM']);
 
 export function makeThreatEffects(ctx,reduced) {
   function path(points,fill,stroke,width=1,close=false) {
@@ -184,16 +184,6 @@ export function makeThreatEffects(ctx,reduced) {
     }
   }
 
-  function solarPillar(x,y,height,width,phase) {
-    const lean=Math.sin(phase*5)*width*.2;
-    path([[x-width,y],[x-width*.75,y-height*.55],[x+lean,y-height],[x+width*.72,y-height*.54],[x+width,y]],
-      '#71213ae0','#e96355',1.45,true);
-    path([[x-width*.59,y],[x-width*.30,y-height*.61],[x+lean,y-height*.89],[x+width*.35,y-height*.62],[x+width*.61,y]],
-      '#ff9b5ccd','#ffd77d',1.35,true);
-    path([[x-width*.20,y],[x+lean*.45,y-height*.68],[x+width*.20,y]],'#fff4b6',null,1,true);
-    line(x-width*.75,y-2,x+width*.75,y-2,'#fff4bb',1.7);
-  }
-
   function technique(fx,t,back) {
     const {kind,talent,x,y,toX,toY,radius,seed,value}=fx;
     const p=ease(t);
@@ -223,20 +213,6 @@ export function makeThreatEffects(ctx,reduced) {
           }
           scatter(x,y,9,24,t,'#afecff',seed);
         }
-      } else if (talent==='WILDFIRE') {
-        if (back) {
-          ring(x,y,radius*(.62+.38*p),radius*.60,'#e5766b',1.4);
-          return;
-        }
-        const rise=reduced()?1:ease(t/.24);
-        const height=(value===0?55:43)*rise*(1-.31*t);
-        solarPillar(x,y-1,height,value===0?9:7,t);
-        if (t<.72) {
-          const cap=y-height*.85;
-          ring(x,cap,6+p*4,4+p*2,'#ffb782',1.35);
-          gem(x,cap,2.2,'#fff1bc');
-        }
-        scatter(x,y-8,7,17,t,'#ffd98a',seed);
       }
       return;
     }
@@ -256,35 +232,7 @@ export function makeThreatEffects(ctx,reduced) {
         const v=clamp(p-i*.11),px=x+dx*v,py=y+dy*v;
         line(px-dx*.17,py-dy*.17-8-i,px,py-7-i,'#eb85a7',Math.max(1,2.2-.23*i));
       }
-    } else if (talent==='SOLAR_FIREBALL' && kind==='SIGNATURE') {
-      ring(x,y,radius*p,radius*.73*p,'#f8aa70',1.8);
-      gem(x,y-13,8*(1-t),'#ffd18b');
-      scatter(x,y-5,12,radius,t,'#ffe6ae',seed);
     }
-  }
-
-  function drawWildfire(zone,time) {
-    const fade=clamp(zone.life/.7)*clamp((zone.duration-zone.life+.16)/.40);
-    const clock=reduced()?0:time;
-    ctx.save();
-    ctx.globalAlpha=.78*fade;
-    const heat=ctx.createLinearGradient(0,44,0,156);
-    heat.addColorStop(0,'#6e2b4800');
-    heat.addColorStop(.32,'#9a39353d');
-    heat.addColorStop(1,'#cb562652');
-    ctx.fillStyle=heat; ctx.fillRect(0,44,320,112);
-    for(let row=0;row<4;row++) for(let col=0;col<11;col++) {
-      const seed=col*2.13+row*7.13;
-      const x=7+col*31+Math.sin(seed*3)*9, y=61+row*28+Math.cos(seed)*8;
-      const phase=.52+.48*Math.sin(seed+clock*3.9);
-      const height=(7+phase*12)*(1+row*.14), tip=x+Math.sin(seed+phase)*3;
-      path([[x-6,y],[x-5,y-4],[x-2,y-height*.63],[x-.5,y-height*.43],[tip,y-height],
-        [x+3.5,y-height*.56],[x+6,y-height*.68],[x+5,y-2],[x+2,y+1]],
-        '#e46a3dbb','#f39c61a8',.7,true);
-      path([[x-2,y],[x-1,y-4],[tip,y-height*.59],[x+2,y-3],[x+3,y]],'#ffc77bb3',null,1,true);
-      if(col%3===row%3) gem(x+3,y-height-2,1,'#ffd69e');
-    }
-    ctx.restore();
   }
 
   function boss(fx,t,back) {
@@ -308,13 +256,12 @@ export function makeThreatEffects(ctx,reduced) {
         for(const a of [p*2.4,p*2.4+PI]) ring(toX,toY,swirl,swirl*.73,'#f59abd',2.5,a,a+1.46);
         gem(toX,toY-12-7*p,7*(1-t),'#ffd2e9');
       } else {
-        const solar=talent==='PYRE';
         for(let i=-2;i<=2;i++) {
           const px=toX+i*radius*.32;
           const py=toY-4+Math.abs(i%2)*6;
-          const high=(solar?31:20)*(1-Math.abs(i)*.18)*Math.sin(PI*clamp(t*1.35));
+          const high=20*(1-Math.abs(i)*.18)*Math.sin(PI*clamp(t*1.35));
           path([[px-4,py],[px+2,py-high*.56],[px-3,py-high],[px+4,py-high*.43],[px+6,py]],
-            (solar?'#ffcc879e':'#82d9fd80'),solar?'#ffdc9e':'#b9edff',1,true);
+            '#82d9fd80','#b9edff',1,true);
         }
       }
       scatter(toX,toY,13,radius,t,tone,seed);
@@ -371,5 +318,5 @@ export function makeThreatEffects(ctx,reduced) {
     ctx.restore();
     return !isDirected;
   }
-  return {drawWarning,drawPerformance,drawWildfire};
+  return {drawWarning,drawPerformance};
 }

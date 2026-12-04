@@ -1,7 +1,8 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=fuse-draft';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=solar-fire';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=field-balance';
 import {makeWardEffects} from './ward-effects.mjs?v=rose-buds';
-import {makeThreatEffects} from './threat-effects.mjs?v=fuse-draft';
+import {makeThreatEffects} from './threat-effects.mjs?v=solar-fire';
+import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -101,6 +102,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   const visuals=makeCombatEffects(ctx,reducedMotion);
   const wards=makeWardEffects(ctx,()=>reducedMotion.matches);
   const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
+  const solar=makeSolarEffects(ctx,()=>reducedMotion.matches);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
@@ -141,9 +143,9 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       }
     }
     if (kind==='CAST') return;
-    if (!reducedMotion.matches && (kind==='CRIT'||kind==='REBIRTH'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
-      trauma=Math.max(trauma,kind==='CRIT'?.52:.88);
-      stop=kind==='CRIT'?.038:.06;
+    if (!reducedMotion.matches && (kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
+      trauma=Math.max(trauma,kind==='CRIT'?.52:kind==='BLAST'?.70:.88);
+      stop=kind==='CRIT'?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
     const prominent=special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
@@ -272,7 +274,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   }
 
   function paintEffect(fx,back) {
-    if (!threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
+    if (!solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
   }
 
   return {
@@ -328,8 +330,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         for (const zone of state.hazards) {
-          if(zone.talent==='SOLAR_WILDFIRE') threats.drawWildfire(zone,effectTime);
-          else visuals.drawZone(zone,effectTime);
+          if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
         }
         for (const [index,warning] of state.warnings.entries()) {
           const overlap=warning.shape==='CIRCLE'&&state.warnings.some((other,i)=>i<index&&other.shape==='CIRCLE'&&
