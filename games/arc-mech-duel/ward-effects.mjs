@@ -1,0 +1,256 @@
+const PI = Math.PI;
+const TAU = 2*PI;
+const clamp = value => Math.min(1,Math.max(0,value));
+const ice='#b8edff', cyan='#73e2ee', amber='#ffc579', gold='#ebbc75', cream='#fff1c9';
+
+export function makeWardEffects(ctx, reduced) {
+  function stroke(color,width=1) {
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.stroke();
+  }
+
+  function ellipse(x,y,rx,ry,color,width=1,start=0,end=TAU,tilt=0) {
+    ctx.beginPath();
+    ctx.ellipse(x,y,rx,ry,tilt,start,end);
+    stroke(color,width);
+  }
+
+  function polygon(points,fill,edge,width=1) {
+    ctx.beginPath();
+    for (const [i,[x,y]] of points.entries()) {
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (edge) stroke(edge,width);
+  }
+
+  function line(x,y,tx,ty,color,width=1) {
+    ctx.beginPath();
+    ctx.moveTo(x,y); ctx.lineTo(tx,ty);
+    stroke(color,width);
+  }
+
+  function diamond(x,y,w,h,color,edge) {
+    polygon([[x,y-h],[x+w,y],[x,y+h],[x-w,y]],color,edge);
+  }
+
+  function hex(x,y,r,ry=r*Math.sqrt(3)/2) {
+    return [[x-r,y],[x-r*.5,y-ry],[x+r*.5,y-ry],[x+r,y],[x+r*.5,y+ry],[x-r*.5,y+ry]];
+  }
+
+  function bands(x,y,rx,back,time,kind,color) {
+    const warm=kind==='salvo', rune=kind==='blessing'||kind==='dawn', rose=kind==='rose';
+    const tilt=rune?.13:rose?-.19:0;
+    const start=back?PI:0;
+    const ry=rx*.35;
+    const head=back?PI+.34:time%1*.54+.13;
+    ellipse(x,y,rx,ry,back?color+'91':color+'d0',warm?1.8:1.45,start+.08,start+PI-.08,tilt);
+    if (!back) {
+      ellipse(x,y+3,rx*.90,ry*.80,color+'82',1,.26,2.84,tilt);
+      if (rune||rose) {
+        for(let i=0;i<3;i++) {
+          const a=head+.46+i*.70;
+          const px=x+Math.cos(a)*rx;
+          const py=y+Math.sin(a)*ry+Math.cos(a)*rx*tilt;
+          diamond(px,py,rose?1.9:1.15,rose?2.7:2,rune?cream:'#ffb3d9');
+        }
+      } else {
+        for(const d of [-1,1]) {
+          const px=x+d*rx;
+          polygon([[px-d*4,y-3],[px+d*2,y-2],[px+d*3,y+1],[px-d*1,y+3],[px-d*4,y+1]],
+            warm?'#9d513e':'#17465c',color,.75);
+          line(px-d*2,y,px+d*1,y,color,1.2);
+        }
+        ellipse(x,y,rx,ry,warm?cream:'#dafcff',1.5,head,head+.43,tilt);
+      }
+    }
+  }
+
+  function grid(x,cy,rx,ry,back) {
+    const rim=hex(x,cy,rx,ry);
+    if (back) {
+      polygon(rim,'#235c751f','#3f94b168',1.35);
+      return;
+    }
+    polygon(rim,null,'#61cdeabe',1.45);
+    ctx.save();
+    ctx.clip();
+    const r=Math.max(4,rx*.27), half=r*.866;
+    for(let col=-2;col<=2;col++) for(let row=-2;row<=2;row++) {
+      const px=x+col*r*1.5;
+      const py=cy+(2*row+(col%2?1:0))*half;
+      const shine=col+row===-1;
+      polygon(hex(px,py,r,half),shine?'#9cf6ef1e':null,shine?'#92eafa85':'#6bc4d954',.7);
+    }
+    ctx.restore();
+    line(x-rx*.43,cy-ry,x-rx*.10,cy-ry,'#defdff',1.55);
+    line(x+rx*.23,cy+ry,x+rx*.46,cy+ry,'#defdffc9',1.15);
+  }
+
+  function roundWard(x,cy,rx,ry,back,crystal,time) {
+    const light=crystal?ice:'#dfb7fb';
+    if (back) {
+      const glass=ctx.createRadialGradient(x-rx*.26,cy-ry*.32,1,x,cy,rx*1.16);
+      glass.addColorStop(0,light+'05');
+      glass.addColorStop(.70,light+'19');
+      glass.addColorStop(1,light+'6e');
+      ctx.beginPath(); ctx.ellipse(x,cy,rx,ry,0,0,TAU);
+      ctx.fillStyle=glass; ctx.fill();
+    } else {
+      ellipse(x,cy,rx,ry,light+'ae',1.2,0,TAU);
+      ellipse(x,cy,rx*.85,ry*.85,'#fff3ffd5',1.35,3.50,4.46);
+      ellipse(x,cy,rx*.84,ry*.84,light+'a5',.8,.45,1.08);
+      if (crystal) for(const angle of [2.34,4.04,5.72]) {
+        const px=x+Math.cos(angle)*rx,py=cy+Math.sin(angle)*ry;
+        diamond(px,py,1.5,2.5,'#e8f8ff',light);
+        line(px-2.2,py,px+2.2,py,ice,.75);
+      } else {
+        const a=.36+time%1*.53;
+        diamond(x+Math.cos(a)*rx,cy+Math.sin(a)*ry,.8,1.7,'#f9deff');
+      }
+    }
+  }
+
+  function sanctuary(x,cy,rx,ry,back,time) {
+    const arch=[[x-rx,cy+ry*.58],[x-rx,cy-ry*.12],[x-rx*.68,cy-ry*.65],[x,cy-ry],
+      [x+rx*.68,cy-ry*.65],[x+rx,cy-ry*.12],[x+rx,cy+ry*.58],[x,cy+ry*.90]];
+    if (back) {
+      const glow=ctx.createLinearGradient(x,cy-ry,x,cy+ry);
+      glow.addColorStop(0,'#f4c9843f');
+      glow.addColorStop(.48,'#f4c9840f');
+      glow.addColorStop(1,'#e4a46b29');
+      polygon(arch,glow,'#c49b6688',1.1);
+    } else {
+      polygon(arch,null,'#f8cc8cab',1.32);
+      diamond(x,cy-ry,2.7,3.9,cream,gold);
+      for(const d of [-1,1]) {
+        const px=x+d*rx*.75;
+        const py=cy-ry*.35+(reduced()?0:Math.sin(time*3+d)*2);
+        line(px,py+ry*.56,px,py,'#f7cd73b2');
+        diamond(px,py,1.6,3.2,'#ffe5a0');
+      }
+      ellipse(x,cy+ry*.66,rx*.70,ry*.21,'#fff0c1a1',1.1,.34,2.80);
+    }
+  }
+
+  function drawShield(unit,x,y,top,width,size,back,time) {
+    const art=unit.shieldArt;
+    const p=1-unit.shieldDeploy;
+    const build=reduced()?1:.87+.13*(1-(1-p)**3);
+    const rx=Math.max(width*.49+2.2,size*.43)*build;
+    const ry=((y-top)*.49+size*.09)*build;
+    const cy=(top+y)*.5;
+    const phase=reduced()?0:time;
+    ctx.save();
+    ctx.globalAlpha=unit.hidden?.48:.89;
+    if (unit.barrier>0) {
+      if (art==='PRAYER') {
+        if (unit.selfPrayerWard) sanctuary(x,cy,rx,ry,back,phase);
+        else bands(x,cy+ry*.30,rx*1.07,back,phase,'blessing',gold);
+      } else if (unit.side===0) {
+        if (['BULWARK','BULKHEAD','QUAKE','RAGE'].includes(art)) grid(x,cy,rx*1.11,ry,back);
+        else bands(x,cy+ry*.16,rx*1.17,back,phase,'tech',cyan);
+      } else if (art==='ROSE_GUARD' || art==='DAWN' || art==='EXECUTE') {
+        const rose=art==='ROSE_GUARD';
+        bands(x,cy+ry*.18,rx*1.22,back,phase,rose?'rose':'dawn',rose?'#f39dc5':gold);
+      } else {
+        const crystal=art==='RIME_GUARD';
+        roundWard(x,cy,Math.max(rx,ry*.89),ry,back,crystal,phase);
+      }
+    }
+    if (unit.blockCharges>0) {
+      bands(x,cy,rx*1.10,back,phase,'salvo',amber);
+      if (!back) for(let i=0;i<unit.blockCharges;i++) {
+        const angle=(i-1)*.75+PI/2+(reduced()?0:Math.sin(phase*3)*.17);
+        ellipse(x,cy,rx*1.22,rx*.49,cream,1.75,angle-.23,angle+.23);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPrayer(x,y,remaining,time,overlap) {
+    const elapsed=4.8-remaining;
+    const opening=clamp(elapsed/.35);
+    const pulse=clamp((elapsed-.70+1)%1/.58);
+    const r=58*(.74+.26*opening), ry=r*.73;
+    ctx.save();
+    ctx.globalAlpha=Math.min(.89,.40+opening*.48)*clamp(remaining/.30)*(overlap?.42:1);
+    ctx.beginPath(); ctx.ellipse(x,y,r,ry,0,0,TAU);
+    ctx.fillStyle='#a05f3a18'; ctx.fill();
+    ellipse(x,y,r,ry,'#d79c697c',1.55);
+    ellipse(x,y,r-3,ry-2,'#f0c88985',.85);
+    const phase=reduced()?0:time*.14;
+    for(let i=0;i<12;i++) {
+      const a=phase+i*TAU/12;
+      const c=Math.cos(a), s=Math.sin(a);
+      const px=x+c*(r-3), py=y+s*(ry-2);
+      if (i%3===0) diamond(px,py,2.6,2.2,'#dcac70',cream);
+      else line(px,py,px-c*3,py-s*2.5,'#f4c689ae');
+    }
+    const inner=15+(reduced()?14:pulse*39);
+    ellipse(x,y,inner,inner*.73,'#ffd89a7a',1.1+(1-pulse)*.6);
+    const points=Array.from({length:8},(_,i)=>{
+      const a=i*PI/4-PI/2;
+      const r=i%2?5:16;
+      return [x+Math.cos(a)*r,y+Math.sin(a)*r*.72];
+    });
+    polygon(points,'#f7ba7748',gold,.95);
+    ctx.restore();
+  }
+
+  function drawBinding(x,y,size,remaining,back) {
+    const snap=reduced()?1:clamp((2.35-remaining)/.29);
+    const radius=(size*.29+6)*(1.34-.34*snap);
+    const ink='#ab73e0', glow='#e8b9ff';
+    ctx.save();
+    ctx.globalAlpha=clamp(remaining/.26);
+    if (back) {
+      ctx.beginPath(); ctx.ellipse(x,y,radius,radius*.37,0,0,TAU);
+      ctx.fillStyle='#3f245a94'; ctx.fill();
+      ellipse(x,y,radius,radius*.37,'#8652a8a1',1.35,PI,TAU);
+    } else {
+      ellipse(x,y,radius,radius*.37,ink,1.15,.12,3.02);
+      for(const side of [-1,1]) {
+        const peg=x+side*radius;
+        diamond(peg,y,2.35,2.6,'#673f8f',glow);
+        const top=y-size*.49;
+        const to=x-side*radius*.46;
+        line(peg,y,to,top,'#3c205e',2.2);
+        for(let i=1;i<=4;i++) {
+          const p=i*.20;
+          diamond(peg+(to-peg)*p,y+(top-y)*p,1.8,1.25,'#7851aa',glow);
+        }
+      }
+      diamond(x,y-1,2.8,3.8,'#684094',glow);
+    }
+    ctx.restore();
+  }
+
+  function drawBuds(unit,x,y,back) {
+    if (!unit.buds) return;
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,unit.bloom/.40);
+    for(const bud of unit.buds) {
+      const dx=bud.x-unit.x, dy=(bud.y-unit.y)*.73;
+      if ((dy<0)!==back) continue;
+      const px=x+dx, py=y+dy-8;
+      if (!reduced()) {
+        for(let i=1;i<=3;i++) {
+          const tx=px+dy*i*.14, ty=py-dx*i*.10;
+          diamond(tx,ty,1.4-i*.28,1.4-i*.24,'#f3a5cc7c');
+        }
+      }
+      polygon([[px-3,py-1],[px,py-2],[px+3,py-1],[px+1,py+3],[px-1,py+3]],'#92cf8b','#324c44',.75);
+      polygon([[px-3.7,py-1],[px-4.1,py-4],[px-2.3,py-4.6],[px,py-2],[px+1.5,py-4.5],
+        [px+3.8,py-5.2],[px+4.4,py-2],[px+2.1,py+.3],[px-1.5,py+.6]],'#d176ae','#512a52',.85);
+      line(px-2.9,py-3.4,px-.8,py-1.7,'#ffbadb',.95);
+      line(px+2.7,py-3.7,px+1.1,py-1.4,'#ffdee8',1.15);
+      diamond(px,py-1.8,.8,1.04,'#ffdf9e');
+    }
+    ctx.restore();
+  }
+
+  return {drawShield,drawPrayer,drawBinding,drawBuds};
+}

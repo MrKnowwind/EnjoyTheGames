@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=shield-salvo';
+import { loadSprites, makeArena } from './arena.mjs?v=ward-forms';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -9,10 +9,10 @@ const skills = {
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
   VOLLEY: ['轨道火力', '同时向附近敌人发射副弹，在主目标位置留下持续伤害区。'],
   ECLIPSE: ['月蚀印记', '降低目标伤害并沉默 2.55 秒，打断正在蓄力的技能。'],
-  ROSE_GUARD: ['花冠护佑', '优先治疗受伤的友军，并提供相当于目标最大生命 18% 的护盾。友军健康时也可预先施盾。'],
+  ROSE_GUARD: ['花冠护佑', '普攻向敌人发射法术。技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，持续 6.4 秒，触碰敌人时造成伤害。'],
   WILDFIRE: ['日蚀炎柱', '在目标脚下引发炎柱，并留下持续灼烧的火场。二阶段火场持续更久。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
-  MENDER: ['纳米修复', '治疗最多两名友军，清除主目标的减速与沉默。技力满后会等待修复目标。'],
+  MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时修复最多两名友军，清除主目标的减速和沉默。'],
   DUSK_SHOT: ['磁轨穿刺', '优先狙击射程内生命比例最低的敌方远程单位，造成额外伤害。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次。低血量时狂暴，阵亡后留下持续放电区。'],
@@ -24,7 +24,7 @@ const skills = {
   RAM: ['撞击', '击退主目标并波及周围敌人。'],
   PIERCE: ['弹射', '强化射击，并向主目标附近另一名敌人弹射。'],
   EMBER: ['灼痕', '在主目标脚下留下小范围持续伤害区。'],
-  AID: ['战地急救', '治疗受伤友军，清除其减速与沉默。'],
+  AID: ['战地急救', '普攻向敌人发射法术。技力满时治疗一名友军，清除其减速和沉默。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '伤害并长时间减速周围敌人。'],
   SCAN: ['目标标记', '优先标记并沉默脆弱的后排单位。'],
@@ -39,9 +39,9 @@ const skills = {
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
   CLOAK: ['幽频隐匿', '开场隐身 4.8 秒，开火时持续隐身。敌人无法主动选中它，范围攻击仍能造成伤害。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
-  BIND: ['锁足咒', '命中后禁锢目标 2.35 秒。目标仍可以攻击和施法。'],
+  BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。'],
-  METEOR: ['落星轰击', '远程攻击间隔较长。星弹落地会伤害目标附近的其他敌人。'],
+  METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
 };
 const backgrounds = [
@@ -447,7 +447,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=shield-salvo'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=ward-forms'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

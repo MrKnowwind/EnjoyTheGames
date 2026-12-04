@@ -54,7 +54,7 @@ export function effectDuration(kind,talent,life,value) {
   if (kind==='SIGNATURE' && (talent==='RAGE'||talent==='CHAIN')) return .48+value*.065;
   if (life) return life;
   if (kind==='SIGNATURE') return ['FROST','QUAKE','WILDFIRE','BLOODAXE','ASH_WHEEL','VOLLEY','RAM'].includes(talent)?1.05:.88;
-  return {DASH:.32,SWING:.24,CRIT:.53,HIT:.24,FALL:.64,HEAL:.63,FROST:.47,BLOCK:.38,FRENZY:1,RING:1.08}[kind] ?? .38;
+  return {DASH:.32,SWING:.24,CRIT:.53,HIT:.24,FALL:.64,HEAL:.63,FROST:.47,BLOCK:.38,FRENZY:1,RING:1.08,BUD_HIT:.38}[kind] ?? .38;
 }
 
 export function makeCombatEffects(ctx,motion) {
@@ -340,6 +340,19 @@ export function makeCombatEffects(ctx,motion) {
       if (dash && t<.61) burst(magic?'eclipse':'reticle',toX,toY-10,magic?28:22,color,angle);
       if (!dash) burst('debris',toX,toY-4,18+out(t)*9,color,0,dx<0);
       motes(toX,toY-5,t,seed,color,5,17);
+    } else if (talent==='CLOAK') {
+      const direction=Math.sign(dx)||1;
+      const mx=x+direction*15, my=y-20.5;
+      const px=mix(mx,toX,t), py=mix(my,toY-13,t);
+      const tail=Math.max(0,t-.58);
+      ctx.globalAlpha=.84;
+      line(mix(mx,toX,tail),mix(my,toY-13,tail),px,py,'#46ccd0',2);
+      line(mix(mx,toX,Math.max(0,t-.23)),mix(my,toY-13,Math.max(0,t-.23)),px,py,'#e6fff4',1.15);
+      if(t<.52) {
+        line(mx,my,mx+direction*8*(1-t),my-1,'#ffdb9f',1.5);
+        rect(mx-direction*7-direction*t*8,my-t*5,2,1,'#ffbd79');
+        if(!reduced()) rect(mx+direction*2, my-2-t*4,1+t*3,1,'#c0eddf9c');
+      }
     } else {
       const meteor=talent==='METEOR';
       const arc=meteor?29:kind==='RUNE'?9:0;
@@ -435,18 +448,26 @@ export function makeCombatEffects(ctx,motion) {
         line(x-13+rise*9,y-h,x+12-rise*7,y-h,'#8dcccd',1.35);
       }
     } else if(kind==='ROOT') {
-      for(const d of [-1,1]) {
-        line(x+d*13,y-2,x+d*(4+rise*2),y-14,'#c995d2',1.8);
-        diamond(x+d*(7+rise*2),y-9,3,'#e4bbdf',1.3);
-      }
+      if(t<.46) burst('eclipse',x,y-6,19+rise*7,violet);
+      motes(x,y-2,t,seed,'#d3a0ff',7,18,true);
     } else if(kind==='PRAY') {
-      ctx.globalAlpha*=.61;
-      oval(x,y,radius*(.51+.49*rise),radius*(.51+.49*rise)*.73,gold,1.5);
-      line(x,y-39+rise*12,x,y-10,peach,2);
+      const height=18+rise*18;
+      for(const d of [-1,1]) {
+        const px=x+d*(12+rise*3);
+        line(px,y-4,px,y-height,'#f5c888',1.25);
+        diamond(px,y-height,2.1,peach,1.1);
+      }
+      burst('holy',x,y-height,19+rise*8,gold);
     } else if(kind==='BARRIER') {
-      ctx.globalAlpha*=.69;
-      if(Math.hypot(x-toX,y-toY)>5) line(toX,toY-17,x,y-14,gold,1.1);
-      if(value>0) burst('holy',x,y-13,16,gold);
+      if(Math.hypot(x-toX,y-toY)>5) {
+        const p=out(t/.72);
+        const px=mix(toX,x,p), py=mix(toY-17,y-13,p)-Math.sin(p*Math.PI)*7;
+        diamond(px,py,1.7,peach,1.15);
+        if(t>.24) oval(x,y-9,7+rise*5,2.4+rise*2,gold,1);
+      } else if(value>0) burst('holy',x,y-18,20+rise*6,gold);
+    } else if(kind==='BUD_HIT') {
+      burst('petals',x,y-9,14+rise*9,'#ffb2d3');
+      motes(x,y-6,t,seed,'#ffabd1',5,13);
     } else if(kind==='MISSILE') {
       const path = p => [
         mix(x,toX,p)+Math.sin(Math.PI*p)*(value-1)*9,
@@ -564,7 +585,7 @@ export function makeCombatEffects(ctx,motion) {
     else if (!back) {
       if (['SWING','ARROW','RUNE','DASH','KNOCKBACK'].includes(kind)) attack(fx,t);
       else if (['BLOCK','HIT','CRIT','HEAL','FROST','SILENCE','FALL'].includes(kind)) contact(fx,t);
-      else if (['ARM','BLAST','REVEAL','ROOT','PRAY','BARRIER','MISSILE','MISSILE_IMPACT'].includes(kind) ||
+      else if (['ARM','BLAST','REVEAL','ROOT','PRAY','BARRIER','BUD_HIT','MISSILE','MISSILE_IMPACT'].includes(kind) ||
         (kind==='BOSS_SKILL' && talent==='MISSILE_SALVO')) specialist(fx,t);
       else milestone(fx,t);
     }
@@ -628,69 +649,6 @@ export function makeCombatEffects(ctx,motion) {
     ctx.restore();
   }
 
-  function drawShield(unit,x,y,top,width,size,back,time) {
-    const art=unit.shieldArt;
-    const holy=art==='DAWN'||art==='EXECUTE'||art==='PRAYER';
-    const tough=unit.role===0||unit.role===1;
-    const frost=art==='RIME_GUARD'||unit.side===1&&unit.art===10;
-    const tech=unit.side===0;
-    const tone=unit.blockCharges>0?'#ffd392':frost?'#c3e8ff':holy?'#f3cb89':tech?'#82dce9':'#dca4f4';
-    const rising=reduced()?1:.91+.09*out(1-unit.shieldDeploy);
-    const rx=(width*.54+(tough?.13:.10)*size)*rising;
-    const ry=((y-top)/2+size*.14)*rising;
-    const cy=(top+y)*.5-1;
-    const taper=tough?.08:tech?.17:.22;
-    const steps=tech?(tough?20:24):36;
-    const shellX = a => x+Math.cos(a)*rx*(1+taper*Math.sin(a));
-    const shellY = a => cy+Math.sin(a)*ry;
-    function segment(a,b,color,thickness=1) {
-      ctx.beginPath();
-      for(let i=0;i<=5;i++) {
-        const angle=mix(a,b,i/5);
-        const px=Math.round(shellX(angle)*2)/2, py=Math.round(shellY(angle)*2)/2;
-        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-      }
-      ctx.strokeStyle=color; ctx.lineWidth=thickness; ctx.stroke();
-    }
-    ctx.save();
-    ctx.beginPath();
-    for(let i=0;i<=steps;i++) {
-      const a=i*TAU/steps;
-      const px=Math.round(shellX(a)*2)/2, py=Math.round(shellY(a)*2)/2;
-      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-    }
-    ctx.closePath();
-    if(back) {
-      const shell=ctx.createRadialGradient(x-rx*.12,cy-ry*.12,1,x,cy,Math.max(rx,ry)*1.14);
-      shell.addColorStop(0,tone+'08');
-      shell.addColorStop(.60,tone+'18');
-      shell.addColorStop(1,tone+(unit.hidden?'35':'6a'));
-      ctx.fillStyle=shell; ctx.fill();
-      ctx.globalAlpha=unit.hidden?.19:.37;
-      ctx.strokeStyle=tech?'#153844':'#382741'; ctx.lineWidth=2.4; ctx.stroke();
-    } else {
-      ctx.globalAlpha=unit.hidden?.35:unit.blockCharges>0?.85:.63;
-      ctx.lineWidth=tough?1.35:1.05;
-      ctx.strokeStyle=tone; ctx.stroke();
-      ctx.globalAlpha=(unit.hidden?.25:.49)+.14*(reduced()?1:(1+Math.cos(time*3+x*.018))*.5);
-      segment(3.76,4.52,'#effbff',1.35);
-      if (unit.blockCharges>0) {
-        for(let i=0;i<unit.blockCharges;i++) segment(4.88+i*.29,5.04+i*.29,'#fff1bf',1.85);
-      } else if (tech) {
-        for(const a of tough?[.32,2.65,5.54]:[.56,2.43]) {
-          segment(a-.10,a+.10,'#d7f9ff',1.65);
-          segment(a+.15,a+.20,tone,1.05);
-        }
-      } else {
-        for(const a of frost?[.34,2.80,5.54]:holy?[.45,2.68,4.72]:[.60,2.55]) {
-          const px=shellX(a),py=shellY(a);
-          diamond(px,py,holy?2.1:1.55,frost?'#e6f8ff':holy?'#ffebc1':'#eed5ff',1);
-        }
-      }
-    }
-    ctx.restore();
-  }
-
   function drawGate(progress,outgoing) {
     const strength=out(progress/.20)*(1-out((progress-.54)/.46));
     const width=outgoing?32+42*out(progress):26+57*out(progress/.64);
@@ -716,16 +674,6 @@ export function makeCombatEffects(ctx,motion) {
       number(x,y-size-4,String(Math.ceil(unit.fuse)),'#ffe1a2',true);
       ctx.restore();
     }
-    if(unit.praying) {
-      ctx.save(); ctx.globalAlpha=.32;
-      oval(x,y,29,14,gold,1.15);
-      line(x,y-40,x,y-23,peach,1.25);
-      ctx.restore();
-    }
-    if(unit.rooted) {
-      line(x-11,y+1,x-4,y-5,'#caa0db',1.4);
-      line(x+11,y+1,x+4,y-5,'#caa0db',1.4);
-    }
     if (!unit.silenced && !unit.slowed && !unit.poisoned && !unit.enraged && !unit.overdrive) return;
     framePhase=.4;
     const icons=[];
@@ -739,5 +687,5 @@ export function makeCombatEffects(ctx,motion) {
       burst(art,px,py,11,tone);
     }
   }
-  return {drawEffect,drawZone,drawRing,drawShield,drawGate,drawStatus};
+  return {drawEffect,drawZone,drawRing,drawGate,drawStatus};
 }

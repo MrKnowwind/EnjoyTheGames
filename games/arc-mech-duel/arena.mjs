@@ -1,5 +1,6 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=shield-salvo';
-import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=shield-salvo';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=ward-forms';
+import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=ward-forms';
+import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -83,6 +84,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
+  const wards=makeWardEffects(ctx,()=>reducedMotion.matches);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
@@ -163,9 +165,11 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const walking=(march||unit.moving)&&!reduced;
     const pace=march?Math.abs(x-gate):unit.distanceWalked;
     const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
+    const sniper=unit.talent==='CLOAK';
     const attack=unit.recover>(unit.signature?.17:.10);
     const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
     const art=unit.salvoing?pose.charge : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+      : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
       : walking ? cycle
@@ -173,7 +177,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const facing=march?.out?(unit.side===0?-1:1):unit.facing;
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
-    const lunge=attack&&!reduced?(unit.role<2||unit.role===5?facing:-facing)*
+    const lunge=attack&&!reduced&&!sniper?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
     const fit=size/60;
@@ -182,8 +186,11 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const bounds=pose.bounds;
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
     const shieldTop=y-(ANCHOR_Y-bounds.top)*fit;
-    const shellWidth=(bounds.right-bounds.left)*fit;
-    if (shield) visuals.drawShield(unit,shieldX,y,shieldTop,shellWidth,size,true,effectTime);
+    const wardWidth=(bounds.right-bounds.left)*fit;
+    const bound=formation>.92 && unit.hp>0 && unit.rooted;
+    if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
+    if (shield) wards.drawShield(unit,shieldX,y,shieldTop,wardWidth,size,true,effectTime);
+    wards.drawBuds(unit,x,y,true);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
@@ -195,7 +202,9 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if (shield) visuals.drawShield(unit,shieldX,y,shieldTop,shellWidth,size,false,effectTime);
+    if (shield) wards.drawShield(unit,shieldX,y,shieldTop,wardWidth,size,false,effectTime);
+    if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
+    wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0) {
       const width=unit.tier===2?28:unit.tier===1?20:15;
       const origin=x-width/2;
@@ -275,6 +284,11 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         for (const zone of state.hazards) visuals.drawZone(zone,effectTime);
+        const channeling=state.units.filter(unit=>unit.praying&&unit.hp>0);
+        for (const [index,unit] of channeling.entries()) {
+          const overlap=channeling.some((other,i)=>i<index && Math.hypot(unit.x-other.x,unit.y-other.y)<35);
+          wards.drawPrayer(unit.x,floorY(unit.y),unit.prayerLeft,animationTime,overlap);
+        }
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
       for (const fx of effects) if (fx.prominent) visuals.drawEffect(fx,true);

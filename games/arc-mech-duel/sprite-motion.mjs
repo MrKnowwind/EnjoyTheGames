@@ -95,7 +95,7 @@ function walkPose(sprite,id,index) {
 const strikes = [
   {pivot:[52,47],edge:[[48,27],[88,27],[88,59],[53,59],[47,48]],travel:3,twist:4,body:1}, // blast port
   {pivot:[31,46],edge:[[7,47],[25,40],[39,41],[45,56],[41,71],[14,73],[6,62]],travel:10,twist:-34,body:4}, // saw arm
-  {pivot:[33,41],edge:[[30,33],[88,33],[88,44],[46,46],[28,46]],travel:-5,twist:-2,body:-1}, // rifle recoil
+  null, // sniper has a planted, two-handed firing pose
   {pivot:[53,45],edge:[[49,42],[71,38],[77,57],[64,66],[51,61]],travel:7,twist:-16,body:2}, // handler's tool
   {pivot:[49,46],edge:[[48,38],[49,10],[77,9],[81,45],[73,58],[59,66],[43,66],[47,56]],travel:3,twist:16,body:2}, // binding staff
   {pivot:[53,44],edge:[[54,34],[55,8],[83,8],[83,38],[65,68],[50,77],[45,66]],travel:2,twist:19,body:2}, // lightning staff
@@ -103,6 +103,16 @@ const strikes = [
   {pivot:[50,42],edge:[[45,32],[61,31],[67,58],[51,65],[46,53]],travel:5,twist:-23,body:2}, // blessing gesture
   {pivot:[48,58],edge:[[45,47],[81,47],[88,63],[70,68],[49,66]],travel:3,twist:9,body:2}, // hound jaw
 ];
+
+function sniperPose(sprite,index) {
+  const legs=[[0,47],[88,47],[88,88],[0,88]];
+  const torso=[[0,0],[88,0],[88,46],[48,50],[32,51],[0,50]];
+  const [x,y,angle]=[[1,2,0],[-4,1,-4],[-1,2,0],[0,1,0]][index];
+  return compose(ctx=>{
+    part(ctx,sprite,legs,42,49,0,0);
+    part(ctx,sprite,torso,31,47,x,y,angle);
+  });
+}
 
 function strikePose(sprite,id,power) {
   const {pivot:[x,y],edge,travel,twist,body}=strikes[id-28];
@@ -142,6 +152,6 @@ export function spriteMotion(sprite,id) {
     flying:hover.has(id),
     gait,
     walk:stride.map((_,i)=>walkPose(sprite,id,i)),
-    strikes:specialist?[-.34,.55,1,.38].map(power=>strikePose(sprite,id,power)):null,
+    strikes:specialist?[-.34,.55,1,.38].map((power,index)=>id===30?sniperPose(sprite,index):strikePose(sprite,id,power)):null,
   };
 }

@@ -64,6 +64,116 @@ test("each faction can draft four new specialist designs", () => {
   }
 });
 
+test("the binder starts with one cast and the meteor mage fires slower, heavier attacks", () => {
+  const observed = new Set();
+  for (let seed = 1; seed <= 100 && observed.size < 2; seed++) {
+    const duel = setup(seed);
+    const units = duel.state().units;
+    const binders = units.filter(unit => unit.talent === "BIND");
+    for (const binder of binders) assert.equal(binder.energy, 1);
+    if (units.some(unit => unit.talent === "METEOR")) {
+      const meteors = units.filter(unit => unit.talent === "METEOR");
+      assert.ok(meteors.every(unit => unit.attackInterval >= 3));
+      duel.start(0, 0);
+      for (let tick = 0; tick < 300 && !observed.has("meteor"); tick++) {
+        const { units:before } = duel.state();
+        const events=[];
+        duel.step(1/60, (...event) => events.push(event));
+        if (!events.some(([cue,,,,,,talent]) => cue==="SIGNATURE" && talent==="METEOR")) continue;
+        const losses=duel.state().units.map(unit => {
+          const prior=before.find(old => old.id===unit.id);
+          return prior ? Math.round((prior.hp-unit.hp)*unit.maxHp)+prior.barrier-unit.barrier : 0;
+        });
+        if (losses.some(loss => loss>=16)) observed.add("meteor");
+      }
+    }
+    if (!binders.length || duel.state().phase!=="SCOUT") continue;
+    duel.start(0,0);
+    let firstCast=false;
+    for (let tick=0;tick<300 && !firstCast;tick++) {
+      duel.step(1/60,(cue,x,y,tx,ty,life,talent,amount,side,art) => {
+        if (cue!=="RUNE" || side!==1 || art!==14) return;
+        assert.equal(talent,"BIND");
+        firstCast=true;
+      });
+    }
+    if (firstCast) observed.add("bind");
+  }
+  assert.deepEqual([...observed].sort(),["bind","meteor"]);
+});
+
+test("healers attack with basic casts, heal only on skills, and the Flower Cleric's two buds deal contact damage", () => {
+  const normal=new Set(), healed=new Set();
+  let budHit=false;
+  const supports=new Set(["MENDER","AID","ROSE_GUARD"]);
+  for (let seed=1;seed<=20 && !(normal.size===3 && healed.size===3 && budHit);seed++) {
+    const duel=setup(seed);
+    for(let round=0;round<10;round++) {
+      const healers=duel.state().units.filter(unit=>supports.has(unit.talent));
+      duel.start(0,0);
+      if (!healers.length) {
+        settle(duel);
+        duel.advance();
+        continue;
+      }
+      const casts=new Set();
+      let lastTime=-1;
+      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art)=>{
+        const healer=healers.find(unit=>unit.side===side && unit.art===art);
+        if (!healer) return;
+        if (cue==="RUNE") normal.add(healer.talent);
+        if (cue==="CAST" || cue==="HEAL") {
+          const {time}=duel.state();
+          if(time!==lastTime) {
+            casts.clear();
+            lastTime=time;
+          }
+          if(cue==="CAST") casts.add(talent);
+          if(cue==="HEAL" && supports.has(talent)) {
+            assert.ok(casts.has(talent), `${talent} healed without casting a skill`);
+            healed.add(talent);
+          }
+        }
+        if(cue==="BUD_HIT") {
+          const cleric=duel.state().units.find(unit=>unit.side===1 && unit.art===3 && unit.hp>0 && unit.buds?.length===2);
+          assert.ok(cleric && Math.hypot(tx-x,ty-y)<14);
+          assert.ok(cleric.buds.every(bud=>Math.abs(Math.hypot(bud.x-cleric.x,bud.y-cleric.y)-24)<.01));
+          budHit=true;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.equal(normal.size,3);
+  assert.equal(healed.size,3);
+  assert.ok(budHit);
+});
+
+test("ranged fighters circle in either direction while they already have an enemy in range", () => {
+  const directions=[new Set(),new Set()];
+  for(let seed=1;seed<=14 && directions.some(side=>side.size<2);seed++) {
+    const duel=setup(seed);
+    duel.start(0,0);
+    for(let tick=0;tick<330;tick++) {
+      const {units:before}=duel.state();
+      duel.step(1/60,()=>{});
+      for(const unit of duel.state().units) {
+        if (!unit.moving || unit.role<2 || unit.role>4) continue;
+        const old=before.find(fighter=>fighter.id===unit.id);
+        const enemies=before.filter(fighter=>fighter.side!==unit.side && fighter.hp>0 && !fighter.hidden);
+        const closest=enemies.sort((a,b)=>Math.hypot(old.x-a.x,old.y-a.y)-Math.hypot(old.x-b.x,old.y-b.y))[0];
+        if (!closest) continue;
+        const rx=closest.x-old.x, ry=closest.y-old.y, range=Math.hypot(rx,ry);
+        const dx=unit.x-old.x, dy=unit.y-old.y, step=Math.hypot(dx,dy);
+        if(range<73 || range>89 || step<.13) continue;
+        const tangent=(rx*dy-ry*dx)/(range*step);
+        if(Math.abs(tangent)>.90) directions[unit.side].add(Math.sign(tangent));
+      }
+    }
+  }
+  for(const side of directions) assert.deepEqual([...side].sort(),[-1,1]);
+});
+
 test("the sniper can fire while cloaked, takes splash damage and reveals on its timer", () => {
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
