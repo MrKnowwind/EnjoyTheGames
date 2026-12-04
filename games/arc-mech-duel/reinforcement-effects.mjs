@@ -15,7 +15,20 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**3;
 const scatter=(seed,i)=>Math.sin(seed*9.17+i*43.133)*.5+.5;
 
-export function makeReinforcementEffects(ctx,reduced) {
+export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
+  const mist=Object.assign(document.createElement('canvas'),{width:39,height:23});
+  const mistCtx=mist.getContext('2d');
+  const fog=mistCtx.createRadialGradient(19,10,2,19,10,19);
+  fog.addColorStop(0,'#b65ee5b0');
+  fog.addColorStop(.46,'#7d42b964');
+  fog.addColorStop(1,'#7135a200');
+  mistCtx.save();
+  mistCtx.translate(0,4);
+  mistCtx.scale(1,.62);
+  mistCtx.fillStyle=fog;
+  mistCtx.fillRect(0,0,39,30);
+  mistCtx.restore();
+
   function dot(x,y,size,color) {
     ctx.fillStyle=color;
     ctx.fillRect(Math.round(x),Math.round(y),size,size);
@@ -71,39 +84,123 @@ export function makeReinforcementEffects(ctx,reduced) {
     debris(x,y,r*1.1,t,colors,seed,reduced()?8:n,style==='land'?16:11);
   }
 
-  function fields(state,time) {
-    if(reduced()) time=0;
-    for(const marker of state.beacons??[]) {
-      const {x,radius,life}=marker;
-      const y=floorY(marker.y);
-      ctx.save();
-      ctx.globalAlpha=Math.min(1,life/.6);
-      ellipse(x,y,radius,.54,'#3276b71a',true);
-      ellipse(x,y,radius,.54,'#50bdff78',false);
-      edge(x,y,radius*.96,time,blue,44);
-      ellipse(x,y,6+((time*18)%16),.54,'#73d7f77a',false);
-      dot(x-5,y-1,10,blue[0]);
-      dot(x-3,y-7,6,blue[1]);
-      dot(x-1,y-10,3,blue[3]);
-      line(x,y-11,x,y-22,blue[2]);
-      ctx.restore();
+  const box=(x,y,w,h,color)=>{
+    ctx.fillStyle=color;
+    ctx.fillRect(Math.round(x),Math.round(y),w,h);
+  };
+  function arc(x,y,r,flat,from,to,color,width=1) {
+    ctx.beginPath();
+    ctx.ellipse(x,y,r,r*flat,0,from,to);
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.stroke();
+  }
+
+  function beaconField(marker,time) {
+    const {x,radius,life}=marker;
+    const y=floorY(marker.y);
+    const online=ease((6-life)/.36);
+    const quiet=reduced();
+    const ping=quiet?0:marker.pulse??0;
+    const scan=quiet?0:time*1.9+x*.04;
+    const r=Math.max(1,radius*online);
+    ctx.save();
+    ctx.globalAlpha=clamp(life/.40)*online;
+    ellipse(x,y,r,.73,'#1e6aa710',true);
+    ellipse(x,y,r,.73,'#5dbcf86b',false);
+    for(let i=0;i<12;i++) {
+      const a=i*Math.PI/6;
+      const c=Math.cos(a),s=Math.sin(a)*.73;
+      line(x+c*(r-3),y+s*(r-3),x+c*r,y+s*r,i%3===0?'#ade9ffe0':'#58b3f490');
     }
-    for(const unit of state.units) {
-      if(unit.hp>0&&unit.vine) drawVineTrail(unit.vine,time);
-      if(unit.hp<=0||!(unit.voidAura>0)) continue;
-      const x=unit.x,y=floorY(unit.y),radius=71;
-      ctx.save();
-      ctx.globalAlpha=Math.min(1,unit.voidAura/.7);
-      ellipse(x,y,radius,.54,'#a55fd524',true);
-      ellipse(x,y,radius,.54,'#b983e579',false);
-      for(let arm=0;arm<3;arm++) {
-        for(let q=.15;q<1;q+=.085) {
-          const a=arm*2.094+q*2.65-time*.90;
-          dot(x+Math.cos(a)*q*radius,y+Math.sin(a)*q*radius*.54,q>.7?2:1,violet[q>.75?2:1]);
-        }
+    if(!quiet) {
+      arc(x,y,r,.73,scan-.48,scan+.04,'#96edffad',1.3);
+      if(ping>0) {
+        const signal=Math.max(2,r*(1-ping)**.63);
+        arc(x,y,signal,.73,0,Math.PI*2,`rgba(126,230,255,${ping*.66})`);
       }
-      edge(x,y,radius*.91,time,violet,36);
-      ctx.restore();
+    }
+    ellipse(x,y+1,13,.32,'#181928a8',true);
+    const height=25*(.77+online*.23);
+    const cap=y-height*.895;
+    if(beaconSprite) ctx.drawImage(beaconSprite,Math.round((x-12.5)*2)/2,
+      Math.round((y-height)*2)/2,25,height);
+    if(ping>0&&!quiet) {
+      ctx.globalAlpha*=ping;
+      box(x-2,cap-.5,4,1.5,blue[3]);
+      for(const direction of [-1,1]) arc(x,cap-1,5+(1-ping)*8,.72,
+        direction>0?-.53:Math.PI-.53,direction>0?.51:Math.PI+.51,blue[2]);
+    }
+    ctx.restore();
+  }
+
+  function voidField(unit,time,overlap) {
+    const x=unit.x,y=floorY(unit.y),radius=71;
+    const elapsed=5.4-unit.voidAura;
+    const quiet=reduced();
+    const opening=ease(elapsed/.42);
+    const phase=quiet?.26:((elapsed-.30)% .65 + .65)% .65/.65;
+    const fade=clamp(unit.voidAura/.58)*opening*(overlap?.55:1);
+    const r=Math.max(1,radius*(.58+opening*.42));
+    ctx.save();
+    ctx.globalAlpha=fade;
+    // Flatten the spill to the same projection as its combat radius.
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1,.73);
+    const spill=ctx.createRadialGradient(0,0,0,0,0,r);
+    spill.addColorStop(0,'#2f184f8e');
+    spill.addColorStop(.42,'#51267562');
+    spill.addColorStop(.80,'#713ca641');
+    spill.addColorStop(1,'#b660d917');
+    ctx.fillStyle=spill;
+    ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    for(let i=0;i<(quiet?5:11);i++) {
+      const a=i*2.39996+unit.id*.52+(quiet?0:time*(i%2?-.13:.11));
+      const distance=r*(.22+.69*scatter(unit.id,i+31));
+      const width=24+scatter(unit.id,i+7)*17;
+      const lift=quiet?0:Math.sin(time*1.6+i)*2.6;
+      ctx.globalAlpha=fade*(.20+.25*scatter(unit.id,i+70));
+      ctx.drawImage(mist,Math.round(x+Math.cos(a)*distance-width*.5),
+        Math.round(y+Math.sin(a)*distance*.73-8-lift),Math.round(width),16);
+    }
+    ctx.globalAlpha=fade;
+    ellipse(x,y,r,.73,'#c895ef70',false);
+    for(let i=0;i<4;i++) {
+      const a=(quiet?0:time*.44)+i*Math.PI/2+unit.id*.53;
+      arc(x,y,r*.98,.73,a,a+.56,'#dcb3ffbd',1.3);
+      arc(x,y,r*.88,.73,a+.29,a+.51,'#a264d4a4');
+    }
+    for(let i=0;i<3;i++) {
+      const a=(quiet?0:-time*.58)+i*2.094;
+      const wave=r*(.21+.79*phase);
+      arc(x,y,wave,.73,a,a+1.18,`rgba(206,148,255,${(1-phase)*.48})`,1.15);
+      arc(x,y,wave*.91,.73,a+.28,a+1.02,'#9e66cf70');
+    }
+    for(let i=0;i<(quiet?7:19);i++) {
+      const drift=quiet?.54:(time*(.21+scatter(unit.id,i)*.14)+scatter(unit.id+15,i))%1;
+      const a=i*2.39996+unit.id*.51+drift*.8;
+      const distance=r*(.27+.69*scatter(unit.id,i+24));
+      const px=x+Math.cos(a)*distance,py=y+Math.sin(a)*distance*.73;
+      ctx.globalAlpha=fade*Math.sin(drift*Math.PI)*.43;
+      dot(px,py-4*drift,i%5===0?3:2,i%4===0?'#e4a5f3':'#ab65d7');
+      if(i%3===0) dot(px+1,py-3-4*drift,1,'#edc4ff');
+    }
+    ctx.restore();
+  }
+
+  function fields(state,time) {
+    for(const marker of state.beacons??[]) beaconField(marker,time);
+    const drawnAuras=[];
+    for(const unit of state.units) {
+      if(unit.hp<=0) continue;
+      if(unit.vine) drawVineTrail(unit.vine,time);
+      if(unit.voidAura>0) {
+        const overlap=drawnAuras.some(prior=>Math.hypot(unit.x-prior.x,unit.y-prior.y)<50);
+        voidField(unit,time,overlap);
+        drawnAuras.push(unit);
+      }
     }
   }
 

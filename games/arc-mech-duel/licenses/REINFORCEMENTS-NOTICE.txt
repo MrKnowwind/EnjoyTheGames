@@ -9,3 +9,6 @@ Reinforcement-motion.webp contains twelve original ImageGen key poses
 for the magic glove, wind griffin and carnivorous plant, registered to
 their existing Arc Mech Duel sprites. Other combat poses and effects
 are composed at runtime.
+
+Fire-control-beacon.webp is an original ImageGen equipment sprite based on
+Arc Mech Duel's existing industrial faction art.

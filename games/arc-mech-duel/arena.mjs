@@ -1,9 +1,9 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=solar-fire';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=rose-buds';
-import {makeThreatEffects} from './threat-effects.mjs?v=solar-fire';
+import {makeThreatEffects} from './threat-effects.mjs?v=field-effects';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=vine-dive';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=field-effects';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -62,7 +62,7 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon) {
   const fighters = Array.from({length:reinforcements?50:37},(_,i) => {
     const source=i<28?atlas:i<37?specialists:reinforcements;
     const columns=i<28?8:i<37?3:5;
@@ -105,7 +105,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas) {
     ctx.drawImage(lookup(side,art).ready,0,0);
     return icon;
   };
-  return {lookup, portrait};
+  return {lookup, portrait, beacon};
 }
 function actionFrame(unit,pose,stage,time,reduced) {
   const frames=pose.actionFrames;
@@ -146,7 +146,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   const wards=makeWardEffects(ctx,()=>reducedMotion.matches);
   const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
   const solar=makeSolarEffects(ctx,()=>reducedMotion.matches);
-  const reinforcements=makeReinforcementEffects(ctx,()=>reducedMotion.matches);
+  const reinforcements=makeReinforcementEffects(ctx,()=>reducedMotion.matches,sprites.beacon);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;

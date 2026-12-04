@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=vine-dive';
+import { loadSprites, makeArena } from './arena.mjs?v=field-effects';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -489,13 +489,13 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas] = await Promise.all([
-    import('./engine.mjs?v=vine-dive'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon] = await Promise.all([
+    import('./engine.mjs?v=field-effects'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp'),
-    decode('./assets/logo-pixel.webp'),
+    decode('./assets/fire-control-beacon.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon);
   arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));

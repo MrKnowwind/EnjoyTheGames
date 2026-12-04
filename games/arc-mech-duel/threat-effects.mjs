@@ -5,7 +5,7 @@ const mix=(a,b,p)=>a+(b-a)*p;
 const ease=n=>1-(1-clamp(n))**3;
 const ground=y=>38+y*.73;
 const delayed=new Set(['ANCHOR','OVERLOAD','BLOOD_MOON','QUAKE']);
-const directed=new Set(['SCAN','BULKHEAD','SHROUD','DAWN','MISSILE_SALVO','BULWARK']);
+const directed=new Set(['SCAN','BULKHEAD','SHROUD','MISSILE_SALVO','BULWARK']);
 const techniques=new Set(['MATRIX_WAVE','ORBITAL_BOMB','TITAN_COMBO','BLOOD_RAM']);
 
 export function makeThreatEffects(ctx,reduced) {
@@ -107,6 +107,67 @@ export function makeThreatEffects(ctx,reduced) {
     }
   }
 
+  function dawnLight(x,y,r,t,seed,back,impact) {
+    const quiet=reduced();
+    const spread=ease(t/(impact?.67:.84));
+    const rx=r*(.22+.78*spread);
+    const warm=impact?'#ffdca4':'#ffe6b0';
+    const rim='#e1b1ff';
+    if(back) {
+      const gleam=ctx.createRadialGradient(0,0,0,0,0,rx);
+      gleam.addColorStop(0,impact?'#ffe6ac79':'#ffe1a760');
+      gleam.addColorStop(.52,'#ceb1f531');
+      gleam.addColorStop(1,'#ceabf100');
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(1,.73);
+      ctx.fillStyle=gleam;
+      ctx.beginPath(); ctx.arc(0,0,rx,0,TAU); ctx.fill();
+      ctx.restore();
+      ring(x,y,rx,rx*.73,rim+'92',impact?1.4:1);
+      for(let i=0;i<4;i++) {
+        const a=seed*.1+i*PI/2+spread*.26;
+        ring(x,y,rx*.79,rx*.58,warm,impact?1.6:1.1,a,a+.71);
+      }
+      if(t>.14&&t<.83) {
+        const after=r*(.17+.83*ease((t-.14)/.69));
+        ring(x,y,after,after*.73,'#f3dbffc4',.75);
+      }
+      return;
+    }
+    const duration=impact?.40:.67;
+    if(t<duration) {
+      const crown=(impact?67:35)*(1-t/duration)**.77;
+      const light=ctx.createLinearGradient(0,y-crown,0,y+1);
+      light.addColorStop(0,'#ffeec000');
+      light.addColorStop(.37,'#e3c4ff42');
+      light.addColorStop(.88,'#ffebbcbb');
+      light.addColorStop(1,'#fff5d8d0');
+      ctx.save();
+      ctx.globalAlpha*=quiet?.55:1-t/duration*.48;
+      const columns=impact?9:5;
+      for(let i=0;i<columns;i++) {
+        const offset=i-(columns-1)/2;
+        const h=crown*(.59+.41*(1-Math.abs(offset)/Math.ceil(columns/2)));
+        const width=Math.abs(offset)<1?3:1.5;
+        ctx.fillStyle=light;
+        ctx.fillRect(Math.round(x+offset*(impact?3.7:2.5)),Math.round(y-h),width,h);
+      }
+      ring(x,y,5+11*spread,2+4*spread,'#fff2cada',1.15);
+      ctx.restore();
+    }
+    if(quiet) return;
+    for(let i=0;i<(impact?24:13);i++) {
+      const a=i*2.39996+seed*.31;
+      const varied=(.29+.69*Math.abs(Math.sin(i*1.72+seed)))*r;
+      const distance=varied*spread;
+      const px=x+Math.cos(a)*distance;
+      const py=y+Math.sin(a)*distance*.73-(impact?19:13)*Math.sin(t*PI)*(i%4+1)/4;
+      const length=(1-t)*(2+i%4);
+      line(px,py,px+Math.cos(a)*length,py+Math.sin(a)*length*.73,i%3===0?rim:warm,i%5===0?1.4:.8);
+    }
+  }
+
   function decisive(fx,t,back) {
     const {kind,talent,x,y,toX,toY,radius,side,seed}=fx;
     const color=colors[side]||colors[0];
@@ -121,19 +182,7 @@ export function makeThreatEffects(ctx,reduced) {
         }
         return;
       }
-      if(back) {
-        const extent=radius*(.32+.68*p);
-        ring(toX,toY,extent,extent*.73,'#fed8a3',2.4);
-        ring(toX,toY,extent*.77,extent*.57,color,1.25);
-      } else {
-        if(t<.37) {
-          const h=77*(1-t/.37)**2;
-          path([[toX-4,toY-h],[toX+4,toY-h-14],[toX+6,toY-6],[toX,toY+3],[toX-5,toY-5]],
-            '#ffde9eaa','#fff3c8',1,true);
-        }
-        scatter(toX,toY,19,radius,t,color,seed);
-        scatter(toX,toY-2,11,radius*.71,t,'#ffe1a4',seed+1);
-      }
+      dawnLight(toX,toY,radius,t,seed,back,true);
       return;
     }
     if(talent==='DUSK_SHOT') {
@@ -287,11 +336,6 @@ export function makeThreatEffects(ctx,reduced) {
         path([[px-d*4,py-5],[px+d*2,py-4],[px+d*4,py],[px+d*2,py+4],[px-d*4,py+5]],
           '#266180', '#b9f2ff',1.1,true);
       }
-    } else if(talent==='DAWN') {
-      for(const d of [-1,1]) {
-        path([[x+d*13*p,y-4],[x+d*8,y-18],[x+d*14,y-32+10*p]],null,'#ffe6a7',1.75);
-      }
-      gem(x,y-37+15*p,3.8,'#fff0c6');
     } else if(talent==='MISSILE_SALVO') {
       for(const d of [-1,1]) {
         const px=x+d*(15+p*5);
@@ -303,16 +347,18 @@ export function makeThreatEffects(ctx,reduced) {
 
   function drawPerformance(fx,back) {
     const {kind,talent,age,duration}=fx;
+    const isOath=kind==='BOSS_SKILL'&&talent==='DAWN';
     const isDecisive=(kind==='SIGNATURE'&&['DUSK_SHOT','EXECUTE','DAWN_LEAP','GALE'].includes(talent)) ||
       kind==='EVADE' || (kind==='BOSS_SKILL'&&talent==='DAWN_LEAP');
     const isDelayed=delayed.has(talent)&&(kind==='SIGNATURE'||kind==='BOSS_SKILL');
     const isDirected=directed.has(talent)&&kind==='BOSS_SKILL';
     const isTechnique=techniques.has(talent)&&['GROUND_IMPACT','COMBO','CHARGE_HIT','SIGNATURE','BOSS_SKILL'].includes(kind);
-    if (!isDecisive&&!isDelayed&&!isDirected&&!isTechnique) return false;
+    if (!isDecisive&&!isDelayed&&!isDirected&&!isTechnique&&!isOath) return false;
     const t=clamp(age/duration);
     ctx.save();
     ctx.globalAlpha=1-t*.91;
-    if(isTechnique) technique(fx,t,back);
+    if(isOath) dawnLight(fx.x,fx.y,24,t,fx.seed,back,false);
+    else if(isTechnique) technique(fx,t,back);
     else if(isDecisive) decisive(fx,t,back);
     else boss(fx,t,back);
     ctx.restore();
