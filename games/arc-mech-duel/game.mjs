@@ -490,7 +490,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon] = await Promise.all([
-    import('./engine.mjs?v=field-effects'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=weighted-draft'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/logo-pixel.webp'),
   ]);
