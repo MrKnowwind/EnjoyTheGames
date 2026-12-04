@@ -15,6 +15,80 @@ function settle(duel, observe = () => {}) {
   return duel.state();
 }
 
+test("a rooted plant keeps striking at its vine tip and relocates the tip after enemies leave", () => {
+  let repeated = false;
+  let advanced = false;
+  let rerouted = false;
+  for (let seed = 1; seed <= 120 && !(repeated && advanced && rerouted); seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "DEVOUR")) continue;
+    const swings = new Map();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 1440 && !(repeated && advanced && rerouted); tick++) {
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (cue !== "REINFORCEMENT" || talent !== "VINE") return;
+        const { time, units } = duel.state();
+        const plant = units.find(unit => unit.id === id);
+        if (!plant?.vine) return;
+        assert.equal(plant.vine.phase, "STRIKE");
+        assert.deepEqual([tx, ty, radius], [plant.vine.x, plant.vine.y, plant.vine.radius]);
+        assert.ok(units.some(unit => unit.side !== side && Math.hypot(unit.x - tx, unit.y - ty) <= radius));
+        const previous = swings.get(id);
+        if (previous && previous.x === tx && previous.y === ty && time - previous.time < 1.1) repeated = true;
+        swings.set(id, { x: tx, y: ty, time });
+      });
+      const { phase, units } = duel.state();
+      if (phase !== "FIGHT") break;
+      for (const unit of units.filter(unit => unit.identity === "DEVOUR" && unit.vine)) {
+        const { phase, points } = unit.vine;
+        if (unit.digesting > 0) assert.fail("a digesting plant must have no active vine");
+        advanced ||= phase === "EXTEND" && points.length > 2;
+        rerouted ||= phase === "RETRACT";
+      }
+    }
+  }
+  assert.ok(repeated, "the vine should hit again without retracting");
+  assert.ok(advanced, "the vine should be able to extend past its first tip");
+  assert.ok(rerouted, "the vine should withdraw when it needs a new direction");
+});
+
+test("the griffin rises vertically before following a descending line to the damage zone", () => {
+  const duel = setup(19);
+  const opening = duel.state().units.find(unit => unit.identity === "GRIFFIN");
+  assert.ok(opening);
+  let highest = 0;
+  let target;
+  let landed = false;
+  let lastHeight = 1;
+  let traveled = false;
+  duel.start(0, 0);
+  for (let tick = 0; tick < 100 && !landed; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+      if (cue !== "REINFORCEMENT" || talent !== "GRIFFIN" || id !== opening.id) return;
+      assert.ok(target);
+      assert.deepEqual([tx, ty], target);
+      landed = true;
+    });
+    const state = duel.state();
+    const unit = state.units.find(unit => unit.id === opening.id);
+    if (unit.flightStage === "RISE") {
+      highest = Math.max(highest, unit.flightHeight);
+      assert.deepEqual([unit.x, unit.y], [opening.x, opening.y]);
+      assert.equal(unit.flightToX, null);
+    }
+    if (unit.flightStage === "DIVE") {
+      target ??= [unit.flightToX, unit.flightToY];
+      assert.deepEqual([unit.flightToX, unit.flightToY], target);
+      assert.ok(unit.flightHeight <= lastHeight);
+      lastHeight = unit.flightHeight;
+      const progress = 1 - unit.flightHeight;
+      assert.ok(Math.abs(unit.x - (opening.x + (target[0] - opening.x) * progress)) < .01);
+      traveled ||= Math.abs(unit.x - opening.x) > 10;
+    }
+  }
+  assert.ok(highest > .85 && traveled && landed);
+});
+
 test("both rosters draft all six reinforcements, with double-sized rabbit groups", () => {
   const seen = [new Set(), new Set()];
   let rabbitSwarm = false;
@@ -465,7 +539,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [49]) {
+  for(const seed of [54,49]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -909,13 +983,22 @@ test("Orbital Command holds position, absorbs individual hits and launches a nin
       for (let tick = 0; tick < 3160 && duel.state().phase === "FIGHT"; tick++) {
         const before = duel.state();
         const prior = boss(before);
+        let lastImpact = prior;
         duel.step(1/40, (cue, x, y, toX, toY, duration, talent, value) => {
-          if (talent !== "MISSILE_SALVO") return;
+          if (talent !== "MISSILE_SALVO") {
+            // Several attacks can resolve at the same coordinates in one simulation step.
+            if (["HIT","CRIT","BLOCK","HEAL","BARRIER","SHIELD_BREAK"].includes(cue)) {
+              const now = boss(duel.state());
+              if (now.x === x && now.y === y) lastImpact = now;
+            }
+            return;
+          }
           if (cue === "BOSS_SKILL") {
             const time = duel.state().time;
             assert.ok(time >= 8.5 - 1e-7 && time - started >= 13 - 1e-7);
             repeats ||= Number.isFinite(started);
-            assert.equal(boss(duel.state()).blockCharges, 3);
+            lastImpact = boss(duel.state());
+            assert.equal(lastImpact.blockCharges, 3);
             started = time;
             missiles = 0;
           }
@@ -925,8 +1008,10 @@ test("Orbital Command holds position, absorbs individual hits and launches a nin
           }
           if (cue === "BLOCK") {
             const now = boss(duel.state());
-            assert.ok(value > 0 && now.blockCharges < prior.blockCharges && now.hp === prior.hp);
-            assert.equal(now.barrier, prior.barrier);
+            assert.ok(value > 0 && now.blockCharges === lastImpact.blockCharges - 1);
+            assert.equal(now.hp, lastImpact.hp);
+            assert.equal(now.barrier, lastImpact.barrier);
+            lastImpact = now;
             blocked = true;
           }
         });
@@ -941,7 +1026,7 @@ test("Orbital Command holds position, absorbs individual hits and launches a nin
 
 test("specialists obey countdowns, targeting, summons and channel limits in combat", () => {
   const observed = new Set();
-  for (const seed of [1, 2, 6]) {
+  for (const seed of [1, 2, 6, 27]) {
     const duel = setup(seed);
     for (let round = 1; round <= 10; round++) {
       const opening = duel.state();

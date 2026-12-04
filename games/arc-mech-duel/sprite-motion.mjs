@@ -92,48 +92,6 @@ function walkPose(sprite,id,index) {
   });
 }
 
-// Weapon-facing masks, grip pivots and follow-through for the nine specialist sprites.
-const strikes = [
-  {pivot:[52,47],edge:[[48,27],[88,27],[88,59],[53,59],[47,48]],travel:3,twist:4,body:1}, // blast port
-  {pivot:[31,46],edge:[[7,47],[25,40],[39,41],[45,56],[41,71],[14,73],[6,62]],travel:10,twist:-34,body:4}, // saw arm
-  null, // sniper has a planted, two-handed firing pose
-  {pivot:[53,45],edge:[[49,42],[71,38],[77,57],[64,66],[51,61]],travel:7,twist:-16,body:2}, // handler's tool
-  {pivot:[49,46],edge:[[48,38],[49,10],[77,9],[81,45],[73,58],[59,66],[43,66],[47,56]],travel:3,twist:16,body:2}, // binding staff
-  {pivot:[53,44],edge:[[54,34],[55,8],[83,8],[83,38],[65,68],[50,77],[45,66]],travel:2,twist:19,body:2}, // lightning staff
-  {pivot:[42,43],edge:[[43,32],[58,28],[72,35],[74,52],[60,59],[37,53]],travel:4,twist:-13,body:2}, // held star
-  {pivot:[50,42],edge:[[45,32],[61,31],[67,58],[51,65],[46,53]],travel:5,twist:-23,body:2}, // blessing gesture
-  {pivot:[48,58],edge:[[45,47],[81,47],[88,63],[70,68],[49,66]],travel:3,twist:9,body:2}, // hound jaw
-];
-
-function sniperPose(sprite,index) {
-  const legs=[[0,47],[88,47],[88,88],[0,88]];
-  const torso=[[0,0],[88,0],[88,46],[48,50],[32,51],[0,50]];
-  const [x,y,angle]=[[1,2,0],[-4,1,-4],[-1,2,0],[0,1,0]][index];
-  return compose(ctx=>{
-    part(ctx,sprite,legs,42,49,0,0);
-    part(ctx,sprite,torso,31,47,x,y,angle);
-  });
-}
-
-function strikePose(sprite,id,power) {
-  const {pivot:[x,y],edge,travel,twist,body}=strikes[id-28];
-  const advance=Math.round(body*power);
-  return compose(ctx => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,CELL,CELL);
-    for (const [i,[px,py]] of edge.entries()) {
-      if(i===0) ctx.moveTo(px+advance,py);
-      else ctx.lineTo(px+advance,py);
-    }
-    ctx.closePath();
-    ctx.clip('evenodd');
-    ctx.drawImage(sprite,advance,0);
-    ctx.restore();
-    part(ctx,sprite,edge,x,y,advance+Math.round(travel*power),-Math.round(Math.abs(power)),twist*power);
-  });
-}
-
 export function measureSprite(sprite) {
   const pixels=sprite.getContext('2d').getImageData(0,0,CELL,CELL).data;
   const box={left:CELL,right:0,top:CELL,bottom:0};
@@ -147,19 +105,37 @@ export function measureSprite(sprite) {
   return box;
 }
 
+// Shoulder line, planted waist, horizontal recoil and vertical compression.
+const attacks = new Map([
+  [28,[38,69,-4,.025]], [29,[43,72,9,.04]], [30,[39,62,-5,.015]],
+  [31,[39,66,-4,.025]], [32,[44,70,6,.04]], [33,[38,70,7,.035]],
+  [34,[39,71,6,.035]], [35,[41,71,7,.035]], [36,[57,75,6,.04]],
+  [37,[40,67,-5,.023]], [38,[37,69,-7,.039]], [39,[40,68,4,.028]],
+  [40,[43,67,-4,.026]], [41,[41,70,9,.05]], [42,[38,71,-6,.035]],
+  [43,[43,74,3,.10]], [46,[48,73,8,.075]], [48,[37,68,6,.064]],
+  [49,[48,72,-5,.02]],
+]);
+const phases=[-.56,.78,1.1,.28];
+
+function connectedStrike(sprite,id,power) {
+  const [shoulder,waist,kick,compression]=attacks.get(id);
+  return compose(ctx=>{
+    // Sample every row through one continuous bend. No transparent waist or arm seam can open.
+    for(let y=0;y<CELL;y++) {
+      const weight=Math.max(0,Math.min(1,(waist-y)/(waist-shoulder)));
+      const offset=Math.round(power*kick*weight*weight*(3-2*weight));
+      const sourceY=Math.max(0,Math.min(CELL-1,Math.round(y+(y-waist)*power*compression*weight)));
+      ctx.drawImage(sprite,0,sourceY,CELL,1,offset,y,CELL,1);
+    }
+  });
+}
+
 export function spriteMotion(sprite,id) {
-  const specialist=id>=28 && id<37;
-  const replacement=id>=37 && id<=48;
   const gait=id===30?13:id===36?12:hover.has(id)?23:wheels.has(id)?19:16;
   return {
     flying:hover.has(id),
     gait,
     walk:stride.map((_,i)=>walkPose(sprite,id,i)),
-    strikes:specialist?[-.34,.55,1,.38].map((power,index)=>id===30?sniperPose(sprite,index):strikePose(sprite,id,power))
-      :replacement?[-.45,.85,1,.3].map(power=>compose(ctx=>{
-        const ranged=id<=40||id===42;
-        part(ctx,sprite,full,41,73,Math.round(power*(ranged?-3:5)),
-          Math.round(power*(id===44?-3:1)),power*(ranged?-4:id===41?17:9));
-      })):null,
+    strikes:attacks.has(id)?phases.map(power=>connectedStrike(sprite,id,power)):null,
   };
 }

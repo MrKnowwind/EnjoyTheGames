@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=reinforcements';
+import { loadSprites, makeArena } from './arena.mjs?v=vine-dive';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -58,9 +58,9 @@ const skills = {
   EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
   GARGOYLE: ['石化坠击', '悬浮时地面近战打不到它。飞到近处后短暂石化，随后下砸，并留在石座上 1.6 秒。此时可被近战攻击。'],
   MAGIC_GLOVE: ['捏握把戏', '普攻拍击，技力满后抓住附近一名敌人并持续造成伤害。首领被抓住的时间更短。'],
-  GRIFFIN: ['掠阵俯冲', '开局飞向远程敌人最密集的区域并俯冲。落地后用爪击牵制敌人。'],
+  GRIFFIN: ['掠阵俯冲', '开局垂直升空，在最高点锁定远程敌人最密集的区域，再斜向俯冲。落地后用爪击牵制敌人。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
-  DEVOUR: ['吞食与消化', '扎根原地，让藤蔓从地下延伸并穿刺落点。技力满时秒杀身边一个非首领，或重创首领。随后消化 15 秒，期间停止攻击和回技力，缓慢回血。'],
+  DEVOUR: ['吞食与消化', '扎根原地，藤蔓会反复刺击尖端附近的敌人。清空后继续向前追击，或缩回根部换方向。技力满时秒杀身边一个非首领，或重创首领。随后消化 15 秒，期间停止攻击和回技力，缓慢回血。'],
   VOID_JELLY: ['虚空潮汐', '触须能伸到普通近战够不到的位置，受击目标会短暂随机移动。施放后随身携带大范围伤害光环，持续 5.4 秒。'],
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
@@ -489,12 +489,13 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements] = await Promise.all([
-    import('./engine.mjs?v=reinforcements'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
-    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/logo-pixel.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas] = await Promise.all([
+    import('./engine.mjs?v=vine-dive'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp'),
+    decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
-  sprites=loadSprites(atlas,specialists,reinforcements);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas);
   arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
