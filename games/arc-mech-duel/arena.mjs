@@ -1,6 +1,6 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=fuse-draft';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=field-balance';
-import {makeWardEffects} from './ward-effects.mjs?v=ward-forms';
+import {makeWardEffects} from './ward-effects.mjs?v=rose-buds';
 import {makeThreatEffects} from './threat-effects.mjs?v=fuse-draft';
 
 const palette = [

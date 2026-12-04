@@ -220,11 +220,11 @@ test("the cold moon damages groups and storm chains deal a separate delayed ligh
   assert.ok(group&&lightning);
 });
 
-test("healers attack with basic casts, heal only on skills, and the Flower Cleric's two buds deal contact damage", () => {
+test("healers attack between skills and the Flower Cleric closes in and shares damaging buds", () => {
   const normal=new Set(), healed=new Set();
-  let budHit=false;
+  let budHit=false, giftedHit=false, advancedWithBuds=false;
   const supports=new Set(["MENDER","AID","ROSE_GUARD"]);
-  for (let seed=1;seed<=20 && !(normal.size===3 && healed.size===3 && budHit);seed++) {
+  for (let seed=1;seed<=20 && !(normal.size===3 && healed.size===3 && budHit && giftedHit && advancedWithBuds);seed++) {
     const duel=setup(seed);
     for(let round=0;round<10;round++) {
       const healers=duel.state().units.filter(unit=>supports.has(unit.talent));
@@ -236,7 +236,7 @@ test("healers attack with basic casts, heal only on skills, and the Flower Cleri
       }
       const casts=new Set();
       let lastTime=-1;
-      settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art)=>{
+      const observe=(cue,x,y,tx,ty,life,talent,value,side,art,radius,actorId)=>{
         const healer=healers.find(unit=>unit.side===side && unit.art===art);
         if (!healer) return;
         if (cue==="RUNE") normal.add(healer.talent);
@@ -252,19 +252,39 @@ test("healers attack with basic casts, heal only on skills, and the Flower Cleri
             healed.add(talent);
           }
         }
-        if(cue==="BUD_HIT") {
-          const cleric=duel.state().units.find(unit=>unit.side===1 && unit.art===3 && unit.hp>0 && unit.buds?.length===2);
-          assert.ok(cleric && Math.hypot(tx-x,ty-y)<14);
-          assert.ok(cleric.buds.every(bud=>Math.abs(Math.hypot(bud.x-cleric.x,bud.y-cleric.y)-24)<.01));
-          budHit=true;
+        if(cue==="SIGNATURE" && talent==="ROSE_GUARD" && Math.hypot(x-tx,y-ty)>0.1) {
+          const ally=duel.state().units.find(unit=>unit.side===side && unit.x===x && unit.y===y);
+          assert.ok(ally?.buds?.length>=1);
         }
-      });
+        if(cue==="BUD_HIT") {
+          const carrier=duel.state().units.find(unit=>unit.id===actorId);
+          assert.ok(carrier?.buds?.some(bud=>Math.hypot(bud.x-tx,bud.y-ty)<.01));
+          assert.ok(Math.hypot(tx-x,ty-y)<14);
+          budHit ||= carrier.talent==="ROSE_GUARD" && carrier.buds.length>=2;
+          giftedHit ||= carrier.buds.length===1;
+        }
+      };
+      for(let tick=0;tick<2800;tick++) {
+        const before=duel.state();
+        if(before.phase!=="FIGHT") break;
+        duel.step(1/30,observe);
+        if(advancedWithBuds || !before.units.some(u=>u.talent==="ROSE_GUARD"&&u.buds?.length>=2)) continue;
+        for(const unit of duel.state().units.filter(u=>u.talent==="ROSE_GUARD" && u.moving && u.buds?.length>=2)) {
+          const old=before.units.find(u=>u.id===unit.id);
+          const enemies=before.units.filter(u=>u.side!==unit.side&&u.hp>0&&!u.hidden&&!u.airborne);
+          const distance=(x,y)=>Math.min(...enemies.map(u=>Math.hypot(u.x-x,u.y-y)));
+          const prior=distance(old.x,old.y);
+          if(prior>32&&prior<43&&distance(unit.x,unit.y)<prior-.12) advancedWithBuds=true;
+        }
+      }
       duel.advance();
     }
   }
   assert.equal(normal.size,3);
   assert.equal(healed.size,3);
   assert.ok(budHit);
+  assert.ok(giftedHit);
+  assert.ok(advancedWithBuds);
 });
 
 test("ranged fighters circle in either direction while they already have an enemy in range", () => {
@@ -346,7 +366,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [13,5,21]) {
+  for(const seed of [39,13,5]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -620,6 +640,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
     const duel=setup(seed);
     for(let round=0;round<10&&!(leapt&&fanned);round++) {
       const judge=duel.state().units.find(u=>u.name==="破晓审判官");
+      if (judge) assert.equal(judge.barrier,Math.round(judge.maxHp*.10));
       duel.start(0,0);
       let landing,fan;
       settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius)=>{
@@ -656,6 +677,27 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
     }
   }
   assert.ok(leapt && fanned);
+});
+
+test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
+  const duel=setup(6);
+  let verified=false;
+  for(let round=1;round<=6;round++) {
+    duel.start(0,0);
+    for(let tick=0;tick<5100&&duel.state().phase==="FIGHT";tick++) {
+      let fell=false;
+      duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+        if(round!==6) return;
+        if(cue==="FALL") fell=true;
+        if(fell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0) {
+          assert.equal(duel.state().units.find(u=>u.id===id).barrier,0);
+          verified=true;
+        }
+      });
+    }
+    duel.advance();
+  }
+  assert.ok(verified);
 });
 
 test("Orbital Command holds position, absorbs individual hits and launches a nine-missile salvo on its own cooldown", () => {

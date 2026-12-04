@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=fuse-draft';
+import { loadSprites, makeArena } from './arena.mjs?v=rose-buds';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -9,7 +9,7 @@ const skills = {
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
   ECLIPSE: ['月蚀印记', '伤害并削弱命中点附近的敌人。主目标沉默 2.55 秒，周围敌人沉默 1.6 秒。'],
-  ROSE_GUARD: ['花冠护佑', '普攻向敌人发射法术。技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，持续 6.4 秒，触碰敌人时造成伤害。'],
+  ROSE_GUARD: ['花冠护佑', '技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，受治疗的另一名友军获得一枚。花苞持续 6.4 秒，触碰敌人时造成伤害。'],
   WILDFIRE: ['日蚀炎柱', '锁定前方十字区域。从中心起，火柱依次沿四个方向升起。一次施法最多伤害同一敌人一次。'],
   SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
@@ -24,7 +24,7 @@ const skills = {
   VENOM: ['蛇毒刻印', '给目标施加两跳毒伤。阵亡后留下短时毒雾。'],
   BLOODAXE: ['血月突袭', '向敌人突进并横扫，伤害主目标周围的敌人并击退主目标。'],
   BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
-  EXECUTE: ['晨辉裁决', '普攻积攒技力。蓄力后横扫前方紫色扇形，重创低于 40% 生命的敌人。击倒敌人时为自己补充护盾。'],
+  EXECUTE: ['晨辉裁决', '普攻积攒技力。蓄力后横扫前方紫色扇形，对低于 40% 生命的敌人造成额外伤害。'],
   DAWN_LEAP: ['破晓天坠', '锁定能覆盖最多敌人的区域，跃起 1.36 秒。空中无法被选中。紫色落点随蓄力移动并填满，落地重击圈内敌人。'],
   WARD: ['护卫姿态', '为自己和附近一名友军补充护盾。'],
   RAM: ['撞击', '击退主目标并波及周围敌人。'],
@@ -40,7 +40,7 @@ const skills = {
   PYRE: ['日冕封印', '点燃敌人脚下的大范围场地，二阶段持续更久。'],
   SHROUD: ['影缚印记', '优先锁定后排，造成伤害并沉默 2.8 秒。可移动时闪到目标身旁，毒圈接近闭合时留在原位。'],
   BLOOD_MOON: ['血月引力', '把附近敌人拉向自己并造成伤害。'],
-  DAWN: ['破晓誓言', '治疗并保护附近一名友军，清除其减速和沉默。'],
+  DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆。先击碎范围内敌人的数值护盾和全部挡伤层，再造成伤害。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
   CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力随时间回复，充满后受击会随机闪到至少 44 距离外，并再次隐身 2 秒。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
@@ -59,7 +59,7 @@ const bossTraits={
   WILDFIRE:skills.SOLAR_WILDFIRE,
   NIGHTFALL:['影袭步法','开战时可主动绕到敌人身后两次，进入第二阶段后刷新次数。影界穿行的技力随时间回复。'],
   BLOODAXE:['血月狂暴','生命降到 45% 时狂暴，攻击加快、伤害提高并补充技力。狂暴后的攻击会回复生命。'],
-  EXECUTE:['审判护甲','开场获得相当于最大生命 16% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
+  EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const backgrounds = [
   {
@@ -477,7 +477,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists] = await Promise.all([
-    import('./engine.mjs?v=fuse-draft'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=rose-buds'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();

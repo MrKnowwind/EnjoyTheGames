@@ -231,8 +231,8 @@ export function makeWardEffects(ctx, reduced) {
   function drawBuds(unit,x,y,back) {
     if (!unit.buds) return;
     ctx.save();
-    ctx.globalAlpha=Math.min(1,unit.bloom/.40);
     for(const bud of unit.buds) {
+      ctx.globalAlpha=Math.min(1,bud.life/.40);
       const dx=bud.x-unit.x, dy=(bud.y-unit.y)*.73;
       if ((dy<0)!==back) continue;
       const px=x+dx, py=y+dy-8;
