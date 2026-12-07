@@ -139,7 +139,7 @@ test("the gargoyle reaches an enemy overhead before locking a vertical drop", ()
   const opening = duel.state().units.filter(unit => unit.identity === "GARGOYLE");
   const locked = new Map();
   let landed = false;
-  assert.ok(opening.every(unit => unit.moveSpeed >= 120));
+  assert.ok(opening.length > 0 && opening.every(unit => unit.moveSpeed >= 120 && unit.moveSpeed <= 128));
   duel.start(0, 0);
   for (let tick = 0; tick < 360 && !landed; tick++) {
     duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
@@ -167,6 +167,33 @@ test("the gargoyle reaches an enemy overhead before locking a vertical drop", ()
     }
   }
   assert.ok(landed);
+});
+
+test("a gargoyle moves away from enemies while recharging between drops", () => {
+  let circled = false;
+  for (let seed = 1; seed <= 70 && !circled; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "GARGOYLE")) continue;
+    duel.start(0, 0);
+    const landed = new Set();
+    for (let tick = 0; tick < 480 && !circled; tick++) {
+      const before = duel.state();
+      if (before.phase !== "FIGHT") break;
+      let displacement = false;
+      duel.step(1 / 30, cue => { displacement ||= cue === "KNOCKBACK"; });
+      if (displacement || before.hazards.length || before.warnings.some(warning => warning.talent === "ORBITAL_BOMB")) continue;
+      for (const unit of duel.state().units.filter(unit => unit.identity === "GARGOYLE" && unit.hp > 0)) {
+        if (unit.perched) landed.add(unit.id);
+        if (!landed.has(unit.id) || !unit.hovering || unit.chargePose || !unit.moving || unit.scrambled) continue;
+        const last = before.units.find(old => old.id === unit.id);
+        const enemies = before.units.filter(enemy => enemy.side !== unit.side && enemy.hp > 0 && !enemy.hidden && !enemy.airborne);
+        if (!enemies.some(enemy => Math.hypot(last.x - enemy.x, last.y - enemy.y) < 20)) continue;
+        circled ||= enemies.every(enemy =>
+          Math.hypot(unit.x - enemy.x, unit.y - enemy.y) > Math.hypot(last.x - enemy.x, last.y - enemy.y) + .1);
+      }
+    }
+  }
+  assert.ok(circled);
 });
 
 test("the engineer aims a new emplacement toward enemies approaching from another lane", () => {
@@ -647,7 +674,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 10], [11, 9]]) {
+  for (const [seed, round] of [[1, 10], [5, 3]]) {
     const duel = setup(seed);
     for (let previous = 1; previous < round; previous++) {
       duel.start(0, 0);
@@ -702,7 +729,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [43]) {
+  for(const seed of [81]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -964,6 +991,54 @@ test("the stealth sniper banks passive charge until struck, then blinks and recl
     }
   }
   assert.ok(blinked && revealed);
+});
+
+test("blinking resets the stealth sniper's attack and empowers precisely its next shot", () => {
+  let countered = false;
+  let returnedToNormal = false;
+  let landed = false;
+  for (let seed = 1; seed <= 12 && !(returnedToNormal && landed); seed++) {
+    const duel = setup(seed);
+    for (let round = 0; round < 10 && !(returnedToNormal && landed); round++) {
+      const opening = duel.state().units.filter(unit => unit.identity === "CLOAK");
+      const ready = new Map();
+      const spent = new Set();
+      const inFlight = new Map();
+      for (const unit of opening) assert.ok(unit.attackInterval >= 2);
+      duel.start(0, 0);
+      settle(duel, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "CLOAK") return;
+        if (cue === "EVADE") {
+          const state = duel.state();
+          assert.ok(state.units.find(unit => unit.id === id)?.sniperFollowup);
+          ready.set(id, state.time);
+          spent.delete(id);
+        }
+        if (cue === "REINFORCEMENT") {
+          const flight = inFlight.get(id);
+          const { time } = duel.state();
+          assert.ok(flight && time >= flight.launch + flight.life - .001);
+          landed = true;
+          inFlight.delete(id);
+        }
+        if (cue !== "ARROW") return;
+        if (ready.has(id)) {
+          assert.equal(value, 1);
+          const state = duel.state();
+          assert.equal(state.units.find(unit => unit.id === id).sniperFollowup, false);
+          countered ||= state.time - ready.get(id) < .45;
+          ready.delete(id);
+          spent.add(id);
+          inFlight.set(id, { launch: state.time, life });
+        } else {
+          assert.equal(value, 0);
+          returnedToNormal ||= spent.has(id) && countered;
+        }
+      });
+      duel.advance();
+    }
+  }
+  assert.ok(countered && landed && returnedToNormal);
 });
 
 test("wind swordsmen pursue ranged enemies and close a short gap during their basic attack", () => {

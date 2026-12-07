@@ -301,6 +301,15 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
 
   function unitStatus(unit,x,floor,body,height,time) {
     const beat=reduced()?0:time;
+    if (unit.sniperFollowup) {
+      const muzzle=x+unit.facing*12.5;
+      const y=body-17;
+      const pulse=.5+.5*Math.sin(beat*24);
+      dot(muzzle,y,2,blue[3]);
+      line(muzzle-3,y,muzzle-2,y,blue[2]);
+      line(muzzle+2,y,muzzle+3,y,blue[2]);
+      if (!reduced() && pulse>.48) dot(muzzle,y-3,1,blue[2]);
+    }
     if(unit.identity==='GARGOYLE'&&unit.hovering&&!unit.chargePose) {
       const eye=x+unit.facing*5;
       dot(eye-1,body-height*.68,3,violet[1]);
@@ -428,6 +437,39 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     }
   }
 
+  function counterTracer(fx,t) {
+    const facing=Math.sign(fx.toX-fx.x)||1;
+    const x=fx.x+facing*12.5, y=fx.y-17;
+    const targetY=fx.toY-13;
+    const px=mix(x,fx.toX,t), py=mix(y,targetY,t);
+    const tail=clamp(t-.40);
+    const tx=mix(x,fx.toX,tail), ty=mix(y,targetY,tail);
+    line(tx,ty,px,py,blue[1]+'be',3);
+    line(mix(tx,px,.28),mix(ty,py,.28),px,py,blue[2],2);
+    line(mix(tx,px,.65),mix(ty,py,.65),px,py,blue[3]);
+    dot(px,py,2,'#f1fffc');
+    if (t<.55) {
+      const flash=1-t/.55;
+      line(x,y,x+facing*(3+11*flash),y,blue[3],2);
+      for (const d of [-1,1]) line(x,y,x+facing*5*flash,y+d*7*flash,blue[2]);
+      dot(x-facing*3,y+3-t*8,1,'#ffe1a6');
+    }
+  }
+
+  function counterImpact(fx,t) {
+    const {x,y,toX,toY,seed}=fx;
+    const direction=Math.atan2(toY-y,toX-x);
+    const py=toY-13;
+    if (t<.48) {
+      const length=1+11*ease(t*2.8);
+      for (const angle of [direction-.58,direction,direction+.76,direction+2.4]) {
+        line(toX,py,toX+Math.cos(angle)*length,py+Math.sin(angle)*length,blue[2]);
+      }
+      dot(toX-1,py-1,3,blue[3]);
+    }
+    debris(toX,py,14,t,blue,seed,reduced()?3:10,6);
+  }
+
   function drawEffect(fx,back) {
     const {kind,x,y,toX,toY,radius,value,side,actor,seed}=fx;
     let {talent}=fx;
@@ -440,12 +482,15 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     const specialSwing=kind==='SWING'&&['LASER_BLADE','MAGIC_GLOVE','GRIFFIN','HORN_RABBIT'].includes(talent);
     const impact=kind==='MISSILE_IMPACT'&&['GRAPPLE','EXOSUIT'].includes(talent);
     const cast=kind==='CAST'&&castEffects.has(talent);
-    if(kind!=='REINFORCEMENT'&&!impact&&!cast&&talent!=='PISTOL'&&talent!=='HIVE_PULSE'&&!specialSwing) return false;
+    const counter=kind==='ARROW'&&talent==='CLOAK'&&value===1;
+    if(kind!=='REINFORCEMENT'&&!impact&&!cast&&!counter&&talent!=='PISTOL'&&talent!=='HIVE_PULSE'&&!specialSwing) return false;
     const t=clamp(fx.age/fx.duration);
     if(back) return true;
     ctx.save();
     ctx.globalAlpha=Math.min(1,(1-t)*(cast?1.85:2.65));
-    if(gunfire.has(talent)) firearm(fx,t,talent);
+    if(counter) counterTracer(fx,t);
+    else if(talent==='CLOAK') counterImpact(fx,t);
+    else if(gunfire.has(talent)) firearm(fx,t,talent);
     else if(talent==='HIVE_PULSE') {
       const start=x+(toX>=x?8:-8),height=y-13;
       const endX=mix(start,toX,t),endY=mix(height,toY-8,t);

@@ -223,12 +223,18 @@ export function makeThreatEffects(ctx,reduced) {
       return;
     }
     if (kind==='EVADE' && !back) {
-      for(const [px,py,d] of [[x,y,-1],[toX,toY,1]]) {
-        for(let i=0;i<4;i++) {
-          const w=(11+i*3)*(1-t*.68);
-          line(px-d*w,py-i*4-4,px+d*w*.55,py-i*4-4,i%2?'#7bcee1':'#c0f1f0',1.3);
+      const travel=Math.sign(toX-x)||1;
+      for(const [px,py,d] of [[x,y,travel],[toX,toY,-travel]]) {
+        ctx.globalAlpha=1-t;
+        for(let i=0;i<5;i++) {
+          const shift=(i*7%13)-6;
+          const dx=px+d*(shift+(5+i)*t);
+          const dy=py-20+i*3;
+          const w=(4+i*1.6)*(1-t*.72);
+          line(dx,dy,dx+d*w,dy-.7,i%2?'#5e9eba':'#a5f8f7',i%2?1:1.4);
         }
-        scatter(px,py-8,6,23,t,'#81d7e0',seed+d);
+        if (t<.43) ring(px,py-2,3+14*t,1.3+4*t,'#77d6edb5',.95,.25,Math.PI-.22);
+        if(!reduced()) scatter(px,py-10,7,18,t,'#82d9ec',seed+d);
       }
     }
   }

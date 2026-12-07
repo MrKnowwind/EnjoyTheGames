@@ -1,9 +1,9 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=solar-fire';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=vertical-strikes';
-import {makeThreatEffects} from './threat-effects.mjs?v=field-effects';
+import {makeThreatEffects} from './threat-effects.mjs?v=countershot';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=engineer-service';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=countershot';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -31,7 +31,7 @@ const characterHeights=[
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
-const animationRows=new Map([[44,0],[45,1],[47,2],[39,3]]);
+const animationCells=new Map([[44,[0,0,4]],[45,[1,0,4]],[47,[2,0,4]],[39,[3,0,2]],[40,[3,2,1]]]);
 const heavyReinforcementHits=new Set(['GRIFFIN','GARGOYLE','DEVOUR','BUCKSHOT']);
 const reinforcementCasts=new Set(['ENGINEER','LASER_BLADE','EXOSUIT','VOID_JELLY']);
 const eventAttackPose=(side,art)=>art>=19||side===0&&art===17;
@@ -84,9 +84,9 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
       return frame;
     };
     const motion=spriteMotion(ready,i);
-    const row=animationRows.get(i);
-    const actionFrames=motionAtlas&&row!==undefined&&motionAtlas.height>=(row+1)*CELL?
-      Array.from({length:i===39?2:4},(_,frame)=>spriteCell(motionAtlas,frame,row)):null;
+    const [row,column,count]=animationCells.get(i)??[];
+    const actionFrames=motionAtlas&&count&&motionAtlas.height>=(row+1)*CELL?
+      Array.from({length:count},(_,frame)=>spriteCell(motionAtlas,column+frame,row)):null;
     const impact=keys[1]??motion.strikes?.[2]??ready;
     const registration=motion.flying||motion.strikes?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
     return {ready,impact,registration,actionFrames,sword:swordFrames.get(i),idle:compose(0,-1,0),...motion,bounds:measureSprite(ready),
@@ -131,6 +131,10 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   const frames=pose.actionFrames;
   if (frames && unit.identity==='ENGINEER' && !unit.moving) {
     return unit.chargePose==='ENGINEER' || stage?.talent==='ENGINEER'?frames[1]:frames[0];
+  }
+  if (frames && unit.rolling) {
+    const progress=unit.rollProgress;
+    return progress<.16?pose.charge:progress>.86?pose.recover:frames[0];
   }
   if (frames && unit.identity==='MAGIC_GLOVE') {
     if (unit.grip) {
@@ -213,14 +217,15 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
     if (kind==='CAST'&&!castFx) return;
-    const heavy=kind==='REINFORCEMENT'&&heavyReinforcementHits.has(talent);
+    const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
     if (!reducedMotion.matches && (heavy||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
       trauma=Math.max(trauma,heavy?.36:kind==='CRIT'?.52:kind==='BLAST'?.70:.88);
       stop=heavy?.018:kind==='CRIT'?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
-    const prominent=heavy||repair||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
+    const prominent=heavy||countershot||repair||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -289,7 +294,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
     const choreography=chosen?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=chosen??(drop?pose.ready : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const art=chosen??(drop?(walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -343,9 +348,13 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
     if(unit.rolling&&!reduced) {
-      ctx.translate(0,-size*.29);
-      ctx.rotate((unit.rollProgress??0)*Math.PI*2);
-      ctx.translate(0,size*.29);
+      const progress=clamp01((unit.rollProgress-.16)/.70);
+      const turn=progress*progress*(3-2*progress);
+      const angle=turn*Math.PI*2;
+      const pivot=size*.35;
+      ctx.translate(0,-pivot-Math.abs(Math.sin(angle))*2.3);
+      ctx.rotate(angle*facing*(unit.rollDirection??facing));
+      ctx.translate(0,pivot);
     }
     if(power) {
       ctx.rotate(choreography[2]*power);

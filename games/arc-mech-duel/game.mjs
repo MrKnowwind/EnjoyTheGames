@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=engineer-service';
+import { loadSprites, makeArena } from './arena.mjs?v=countershot';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -43,7 +43,7 @@ const skills = {
   DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆。先击碎范围内敌人的数值护盾和全部挡伤层，再造成伤害并击退。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
-  CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力随时间回复，充满后受击会随机闪到至少 44 距离外，并再次隐身 2 秒。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
+  CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
   GALE: ['疾风圆斩', '优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。普攻积攒技力，蓄满后旋斩周围的敌人。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
@@ -56,7 +56,7 @@ const skills = {
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以较长的近战距离斩击。技力充满后为自己提供 27% 最大生命护盾，并在 4.5 秒内缩短攻击间隔。'],
   EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
-  GARGOYLE: ['石化坠击', '高速飞到敌人正上方，短暂石化后垂直坠击。悬浮时地面近战打不到它，落地后有 1.6 秒可以被近战攻击。'],
+  GARGOYLE: ['石化坠击', '在敌人附近盘旋，攻击时飞到目标正上方，短暂石化后垂直落下。悬浮时地面近战打不到它，落地后有 1.6 秒可以被近战攻击。'],
   MAGIC_GLOVE: ['捏握把戏', '普攻拍击，技力满后抓住附近一名敌人并持续造成伤害。首领被抓住的时间更短。'],
   GRIFFIN: ['掠阵俯冲', '开局垂直升空，在最高点锁定远程敌人最密集的区域，再斜向俯冲。落地后用爪击牵制敌人。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
@@ -490,8 +490,8 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=engineer-service'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
-    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=engineer-service'),
+    import('./engine.mjs?v=countershot'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),
   ]);
