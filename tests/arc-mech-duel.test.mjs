@@ -74,6 +74,27 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   assert.ok(rerouted, "the vine should withdraw when it needs a new direction");
 });
 
+test("a rooted plant can hit a distant enemy beyond its former vine range", () => {
+  let hit = false;
+  for (let seed = 1; seed <= 120 && !hit; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "DEVOUR")) continue;
+    duel.start(0, 0);
+    let impacts = 0;
+    for (let tick = 0; tick < 600 && !hit; tick++) {
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value) => {
+        if (cue === "REINFORCEMENT" && talent === "VINE" && Math.hypot(tx - x, ty - y) > 181) {
+          assert.ok(value > 0);
+          impacts++;
+        }
+      });
+      hit = impacts > 0;
+      if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
+    }
+  }
+  assert.ok(hit);
+});
+
 test("the griffin rises vertically before following a descending line to the damage zone", () => {
   const duel = setup(3);
   const opening = duel.state().units.find(unit => unit.identity === "GRIFFIN");
@@ -109,6 +130,62 @@ test("the griffin rises vertically before following a descending line to the dam
     }
   }
   assert.ok(highest > .85 && traveled && landed);
+});
+
+test("the gargoyle reaches an enemy overhead before locking a vertical drop", () => {
+  const seed = Array.from({ length: 120 }, (_, index) => index + 1).find(index =>
+    setup(index).state().units.some(unit => unit.identity === "GARGOYLE"));
+  const duel = setup(seed);
+  const opening = duel.state().units.filter(unit => unit.identity === "GARGOYLE");
+  const locked = new Map();
+  let landed = false;
+  assert.ok(opening.every(unit => unit.moveSpeed >= 120));
+  duel.start(0, 0);
+  for (let tick = 0; tick < 360 && !landed; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+      if (talent !== "GARGOYLE") return;
+      if (cue === "WINDUP") {
+        assert.deepEqual([x, y], [tx, ty]);
+        assert.ok(duel.state().units.some(unit => unit.side !== side && unit.hp > 0 &&
+          Math.hypot(unit.x - tx, unit.y - ty) <= 1));
+        locked.set(id, { x, y, height: 1, held: false });
+      } else if (cue === "REINFORCEMENT") {
+        const lock = locked.get(id);
+        assert.ok(lock?.held && lock.height < .2);
+        assert.deepEqual([tx, ty], [lock.x, lock.y]);
+        assert.ok(duel.state().units.find(unit => unit.id === id).perched);
+        landed = true;
+      }
+    });
+    for (const unit of duel.state().units) {
+      const lock = locked.get(unit.id);
+      if (!lock || unit.flightStage !== "DROP") continue;
+      assert.deepEqual([unit.x, unit.y], [lock.x, lock.y]);
+      assert.ok(unit.flightHeight <= lock.height);
+      lock.held ||= tick > 0 && unit.flightProgress > .20 && unit.flightHeight === 1;
+      lock.height = unit.flightHeight;
+    }
+  }
+  assert.ok(landed);
+});
+
+test("the engineer aims a new emplacement toward enemies approaching from another lane", () => {
+  let sighted = false;
+  for (let seed = 1; seed <= 150 && !sighted; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "ENGINEER")) continue;
+    duel.start(0, 0);
+    for (let tick = 0; tick < 360 && !sighted; tick++) {
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side) => {
+        if (cue !== "CAST" || talent !== "ENGINEER") return;
+        const nearest = duel.state().units.filter(unit => unit.side !== side && unit.hp > 0 && !unit.hidden && !unit.airborne)
+          .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+        if (!nearest || Math.abs(nearest.y - y) < 24 || Math.hypot(nearest.x - x, nearest.y - y) < 40) return;
+        sighted ||= Math.sign(ty - y) === Math.sign(nearest.y - y) && Math.abs(ty - y) >= 2;
+      });
+    }
+  }
+  assert.ok(sighted);
 });
 
 test("both rosters draft all six reinforcements, with double-sized rabbit groups", () => {
@@ -191,7 +268,7 @@ test("reinforcements use their distinct attacks, deployables, and combat states"
         if (tick % 12) continue;
         const { units } = duel.state();
         if (units.some(unit => unit.talent === "LASER_BLADE" && unit.laserBoost &&
-          unit.attackInterval < 1 && unit.barrier > 0)) observed.add("laser overdrive");
+          unit.attackInterval < 1 && unit.barrier > 0 && unit.shieldArt === "LASER_BLADE")) observed.add("laser overdrive");
         if (units.some(unit => unit.rabbitMarks > 1)) observed.add("rabbit marks");
         if (units.some(unit => unit.voidAura > 0) && units.some(unit => unit.scrambled)) observed.add("jelly scramble and aura");
         for (const unit of units.filter(unit => unit.talent === "GARGOYLE" && unit.hp > 0)) {
@@ -512,8 +589,13 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const seed of [109]) {
+  for (const [seed, round] of [[2, 2], [17, 9]]) {
     const duel = setup(seed);
+    for (let previous = 1; previous < round; previous++) {
+      duel.start(0, 0);
+      settle(duel);
+      duel.advance();
+    }
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
     duel.start(0, 0);
@@ -562,7 +644,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [3]) {
+  for(const seed of [9]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -967,16 +1049,16 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(3);
+  const duel=setup(2);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      let fell=false;
+      let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==9) return;
-        if(cue==="FALL") fell=true;
-        if(fell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0) {
+        if(round!==10) return;
+        if(cue==="FALL" && side===0) enemyFell=true;
+        if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0) {
           assert.equal(duel.state().units.find(u=>u.id===id).barrier,0);
           verified=true;
         }

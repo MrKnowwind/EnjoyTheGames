@@ -307,6 +307,13 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       dot(eye,body-height*.68,1,violet[3]);
       if(!reduced()) edge(x,floor,7+beat%1*3,beat,violet,15);
     }
+    if (!reduced() && unit.flightStage==='DROP' && unit.flightHeight<.98) {
+      const speed=1-unit.flightHeight;
+      for (const offset of [-7,-3,5]) {
+        const tail=body-height*.50;
+        line(x+offset,tail-5-speed*12,x+offset,tail,violet[offset===-3?2:1]+'bb');
+      }
+    }
     if(unit.flightStage==='RISE'&&unit.flightHeight>.10&&!reduced()) {
       const phase=unit.flightHeight;
       ctx.save();
@@ -338,11 +345,10 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
         dot(x+Math.cos(angle)*6,body-height-2+Math.sin(angle)*2,2,violet[i+1]);
       }
     }
-    if(unit.laserBoost) {
-      for(let i=0;i<4;i++) {
-        const phase=(beat*2+i*.27)%1;
-        dot(x+Math.sin(i+beat*12)*7,floor-3-phase*height,phase>.62?1:2,blue[i%3+1]);
-      }
+    if(unit.laserBoost && !unit.windup && unit.recover<=.12) {
+      const phase=(beat*2)%1;
+      const spark=x+unit.facing*(-1+phase*13);
+      dot(spark,body-height*.83-phase*5,1,blue[3]);
     }
     if(unit.digesting>0) {
       ctx.fillStyle=green[0];
@@ -374,8 +380,8 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
   function sweep(fx,t,colors,talent) {
     const {x,y,toX,toY,seed}=fx;
     const a=Math.atan2(toY-y,toX-x);
-    const reach=talent==='LASER_BLADE'?23:talent==='MAGIC_GLOVE'?16:13;
-    const span=talent==='LASER_BLADE'?1.26:.95;
+    const reach=talent==='MAGIC_GLOVE'?16:13;
+    const span=.95;
     const swing=ease(t)*span;
     for(let i=0;i<11;i++) {
       const ang=a-span+swing+i*.13;
@@ -383,6 +389,43 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
         x+Math.cos(ang)*reach,y-8+Math.sin(ang)*reach*.68,colors[i%4===2?3:2],i%3===0?2:1);
     }
     debris(toX,toY-7,reach*.63,t,colors,seed,5,5);
+  }
+
+  function laserSlash(fx,t) {
+    const forward=Math.sign(fx.toX-fx.x)||(fx.side===0?1:-1);
+    const sweep=ease(t*2.4);
+    const pivot=fx.x+forward*7;
+    const shoulder=fx.y-17;
+    for (let i=0;i<15;i++) {
+      const tail=i/14;
+      const progress=clamp(sweep-tail*.68);
+      if (!progress && i>1) continue;
+      const angle=-1.02+progress*1.90;
+      const reach=18+Math.sin(progress*Math.PI)*5;
+      const x=pivot+Math.cos(angle)*reach*forward;
+      const y=shoulder+Math.sin(angle)*reach;
+      const inner=reach-2-Math.sin(tail*Math.PI)*3.5;
+      line(pivot+Math.cos(angle)*inner*forward,shoulder+Math.sin(angle)*inner,
+        x,y,tail>.65?blue[1]:blue[2],tail<.34?2:1);
+      if (tail<.54) dot(x,y,1,blue[3]);
+    }
+    debris(fx.toX,fx.toY-8,12,t,blue,fx.seed,reduced()?3:7,7);
+  }
+
+  function chargeBlade(fx,t) {
+    const forward=Math.sign(fx.toX-fx.x)||1;
+    const x=fx.x-forward*3;
+    const y=fx.y-23;
+    const reach=ease(t*3);
+    const tip=x+forward*13*reach;
+    line(x,y,tip,y-13*reach,blue[1],3);
+    line(x,y,tip,y-13*reach,blue[3]);
+    dot(tip-1,y-13*reach-1,2,blue[3]);
+    for (let i=0;i<6;i++) {
+      const rank=i/5;
+      const flight=ease(t)*(.4+scatter(fx.seed,i)*.6);
+      dot(x+forward*(rank*13+flight*(rank-.5)*13),y-rank*13-flight*6,1,blue[i%2+1]);
+    }
   }
 
   function drawEffect(fx,back) {
@@ -411,6 +454,7 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       dot(endX,endY,2,blue[3]);
       if(t<.3) ellipse(start,height,2+t*6,.8,blue[2],false);
     }
+    else if(specialSwing && talent==='LASER_BLADE') laserSlash(fx,t);
     else if(specialSwing) sweep(fx,t,side===0?blue:violet,talent);
     else if(talent==='BUCKSHOT') {
       const a=Math.atan2(toY-y,toX-x);
@@ -482,6 +526,8 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
         py=yy;
       }
       debris(toX,toY-8,11,t,violet,seed,7,7);
+    } else if(cast && talent==='LASER_BLADE') {
+      chargeBlade(fx,t);
     } else if(cast) {
       const colors=side===0?blue:violet;
       bloom(x,y,talent==='VOID_JELLY'?30:17,t,colors,seed,'burst');

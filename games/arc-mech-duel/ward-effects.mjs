@@ -135,6 +135,39 @@ export function makeWardEffects(ctx, reduced) {
     }
   }
 
+  function bladeWard(x,cy,rx,ry,back,time,deploy) {
+    const tilt=.32;
+    const middle=cy+ry*.12;
+    const orbit=ry*.37;
+    if (back) {
+      const haze=ctx.createRadialGradient(x,cy,1,x,cy,rx*1.14);
+      haze.addColorStop(0,'#56c7ff07');
+      haze.addColorStop(.77,'#52e6fb19');
+      haze.addColorStop(1,'#5ae1ff00');
+      ctx.beginPath();
+      ctx.ellipse(x,cy,rx*1.1,ry,0,0,TAU);
+      ctx.fillStyle=haze;
+      ctx.fill();
+      ellipse(x,middle,rx,orbit,'#2673c6a6',1.15,PI+.15,TAU-.15,tilt);
+      return;
+    }
+    const highlight=.26+(.5+.5*Math.sin(time*6))*.48;
+    for (const side of [-1,1]) {
+      const edge=x+side*(rx-1);
+      const y=cy+side*ry*.24;
+      polygon([[edge-side*3,y-ry*.48],[edge+side*2,y-ry*.27],[edge+side*2,y+ry*.29],
+        [edge-side*2,y+ry*.46],[edge-side*4,y+ry*.21]],'#278ed74d','#72dafaac',.78);
+      line(edge+side*2,y-ry*.22,edge+side*2,y+ry*.12,'#ddffffc7',1.3);
+    }
+    ellipse(x,middle,rx,orbit,'#60d9f8b9',1.20,.13,PI-.13,tilt);
+    ellipse(x,middle,rx,orbit,'#e4ffff',1.25,highlight,highlight+.43,tilt);
+    ellipse(x,middle+3,rx*.87,orbit*.67,'#2d89cfa4',.80,.65,2.50,tilt);
+    if (deploy>.08 && !reduced()) {
+      ctx.globalAlpha*=deploy*.68;
+      ellipse(x,middle,rx*(1+.23*(1-deploy)),orbit+2,'#b9f7ff',.85,.18,PI-.18,tilt);
+    }
+  }
+
   function drawShield(unit,x,y,top,width,size,back,time) {
     const art=unit.shieldArt;
     const p=1-unit.shieldDeploy;
@@ -146,7 +179,9 @@ export function makeWardEffects(ctx, reduced) {
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
     if (unit.barrier>0) {
-      if (art==='PRAYER') {
+      if (art==='LASER_BLADE') {
+        bladeWard(x,cy,rx,ry,back,phase,unit.shieldDeploy);
+      } else if (art==='PRAYER') {
         if (unit.selfPrayerWard) sanctuary(x,cy,rx,ry,back,phase);
         else bands(x,cy+ry*.30,rx*1.07,back,phase,'blessing',gold);
       } else if (unit.side===0) {

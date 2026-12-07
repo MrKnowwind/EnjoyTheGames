@@ -10,5 +10,8 @@ for the magic glove, wind griffin and carnivorous plant, registered to
 their existing Arc Mech Duel sprites. Other combat poses and effects
 are composed at runtime.
 
+Sword-motion.webp contains ten original ImageGen key poses for the laser
+swordsman and Dawn Judge, based on the existing Arc Mech Duel character art.
+
 Fire-control-beacon.webp is an original ImageGen equipment sprite based on
 Arc Mech Duel's existing industrial faction art.
