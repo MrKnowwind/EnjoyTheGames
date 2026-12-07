@@ -3,7 +3,7 @@ import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=vertical-strikes';
 import {makeThreatEffects} from './threat-effects.mjs?v=field-effects';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=vertical-strikes';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=engineer-service';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -31,7 +31,7 @@ const characterHeights=[
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
-const animationRows=new Map([[44,0],[45,1],[47,2]]);
+const animationRows=new Map([[44,0],[45,1],[47,2],[39,3]]);
 const heavyReinforcementHits=new Set(['GRIFFIN','GARGOYLE','DEVOUR','BUCKSHOT']);
 const reinforcementCasts=new Set(['ENGINEER','LASER_BLADE','EXOSUIT','VOID_JELLY']);
 const eventAttackPose=(side,art)=>art>=19||side===0&&art===17;
@@ -85,7 +85,8 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     };
     const motion=spriteMotion(ready,i);
     const row=animationRows.get(i);
-    const actionFrames=motionAtlas&&row!==undefined?Array.from({length:4},(_,frame)=>spriteCell(motionAtlas,frame,row)):null;
+    const actionFrames=motionAtlas&&row!==undefined&&motionAtlas.height>=(row+1)*CELL?
+      Array.from({length:i===39?2:4},(_,frame)=>spriteCell(motionAtlas,frame,row)):null;
     const impact=keys[1]??motion.strikes?.[2]??ready;
     const registration=motion.flying||motion.strikes?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
     return {ready,impact,registration,actionFrames,sword:swordFrames.get(i),idle:compose(0,-1,0),...motion,bounds:measureSprite(ready),
@@ -128,6 +129,9 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
     if (bossStage?.talent==='DAWN') return oath;
   }
   const frames=pose.actionFrames;
+  if (frames && unit.identity==='ENGINEER' && !unit.moving) {
+    return unit.chargePose==='ENGINEER' || stage?.talent==='ENGINEER'?frames[1]:frames[0];
+  }
   if (frames && unit.identity==='MAGIC_GLOVE') {
     if (unit.grip) {
       const phase=unit.grip.progress;
@@ -215,7 +219,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       stop=heavy?.018:kind==='CRIT'?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
-    const prominent=heavy||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
+    const prominent=heavy||repair||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -229,7 +234,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
     effects.push(fx);
     if (actorId>=0&&eventAttackPose(side,actor)&&['REINFORCEMENT','SWING','ARROW'].includes(kind)) {
-      if (!(talent==='EXOSUIT'||talent==='ENGINEER'&&value===1)) actionStages.set(actorId,fx);
+      if (talent!=='EXOSUIT') actionStages.set(actorId,fx);
       if (talent==='DEVOUR'&&value>=0) swallowed.set(value,fx);
     }
     if (actorId>=0 && castFx && talent==='LASER_BLADE') actionStages.set(actorId,fx);
@@ -249,7 +254,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       if (fx.age>=fx.duration) effects.splice(i,1);
     }
     for (const [id,fx] of actionStages) {
-      const window=fx.kind==='SWING'?.22:.26;
+      const window=fx.kind==='SWING'?.22:fx.talent==='ENGINEER'&&fx.value===1?fx.duration:.26;
       if (fx.age>=Math.min(fx.duration,window) || !effects.includes(fx)) actionStages.delete(id);
     }
     for (const [id,fx] of swallowed) {
@@ -275,7 +280,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const pace=march?Math.abs(x-gate):unit.distanceWalked;
     const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
     const sniper=unit.talent==='CLOAK';
-    const attack=unit.recover>(unit.signature?.17:.10);
+    const attack=unit.identity!=='ENGINEER'&&unit.recover>(unit.signature?.17:.10);
     const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
     const stage=stages.get(unit.id);
     const action=actionStages.get(unit.id);

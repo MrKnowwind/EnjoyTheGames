@@ -5,9 +5,10 @@ packed for this game. The science-fiction designs use the existing Arc Mech
 Duel roster as an art reference. The gargoyle uses an original stone statue
 and pedestal sprite shared by its flying and grounded states.
 
-Reinforcement-motion.webp contains twelve original ImageGen key poses
+Reinforcement-motion.webp contains fourteen original ImageGen key poses
 for the magic glove, wind griffin and carnivorous plant, registered to
-their existing Arc Mech Duel sprites. Other combat poses and effects
+their existing Arc Mech Duel sprites, plus standing and repair poses for
+the field engineer. Other combat poses and effects
 are composed at runtime.
 
 Sword-motion.webp contains ten original ImageGen key poses for the laser

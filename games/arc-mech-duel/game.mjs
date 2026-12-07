@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=sword-frames';
+import { loadSprites, makeArena } from './arena.mjs?v=engineer-service';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -52,7 +52,7 @@ const skills = {
   PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
   BUCKSHOT: ['近距霰弹', '向前方扇形喷射霰弹。敌人离枪口越近，承受的伤害越高。'],
-  ENGINEER: ['架设连射炮塔', '没有普攻。面向来敌架设一座持续 10 秒的连射炮塔。优先避开贴身敌人，并在安全时维修自己的炮塔。'],
+  ENGINEER: ['架设连射炮塔', '开场自带 50 技力，首座炮塔需要 100，之后每座需要 140。炮塔持续 10 秒。工程师没有普攻，在敌人未贴身时会优先维修自己的炮塔。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以较长的近战距离斩击。技力充满后为自己提供 27% 最大生命护盾，并在 4.5 秒内缩短攻击间隔。'],
   EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
@@ -490,8 +490,8 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=vertical-strikes'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
-    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp'),
+    import('./engine.mjs?v=engineer-service'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=engineer-service'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),
   ]);

@@ -490,9 +490,14 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       }
     } else if(talent==='ENGINEER') {
       if(value) {
-        line(x,y-12,toX,toY-7,blue[1]);
-        line(x,y-13,mix(x,toX,ease(t)),mix(y-13,toY-8,ease(t)),blue[3]);
-        debris(toX,toY-8,8,t,blue,seed,6,6);
+        const toolX=x+Math.sign(toX-x)*Math.min(12,Math.abs(toX-x)*.78);
+        const toolY=y-9, contactY=toY-10;
+        const pulse=ease(t*2);
+        line(toolX,toolY,toX,contactY,blue[1]+'a8');
+        const headX=mix(toolX,toX,pulse),headY=mix(toolY,contactY,pulse);
+        line(mix(toolX,headX,.66),mix(toolY,headY,.66),headX,headY,blue[2]);
+        dot(toolX,toolY,2,blue[3]);
+        debris(toX,contactY,8,t,blue,seed,6,6);
       } else {
         ellipse(toX,toY,11+ease(t)*4,.54,blue[2],false);
         for(const dx of [-7,0,7]) line(toX+dx,toY,toX+dx,toY-14*Math.sin(Math.PI*t),blue[2]);

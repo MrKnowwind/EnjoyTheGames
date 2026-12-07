@@ -188,6 +188,64 @@ test("the engineer aims a new emplacement toward enemies approaching from anothe
   assert.ok(sighted);
 });
 
+test("engineers can build early and subsequent turrets need a longer recharge", () => {
+  let earlyCast = false;
+  let rebuilt = false;
+  for (let seed = 1; seed <= 150 && !(earlyCast && rebuilt); seed++) {
+    const duel = setup(seed);
+    const engineers = duel.state().units.filter(unit => unit.identity === "ENGINEER");
+    if (!engineers.length) continue;
+    assert.ok(engineers.every(unit => unit.energy >= .45 && unit.energy <= .55));
+    const deployments = new Map();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 1200 && !(earlyCast && rebuilt); tick++) {
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "ENGINEER") return;
+        if (cue === "REINFORCEMENT" && value === 0) deployments.set(id, duel.state().time);
+        if (cue !== "CAST") return;
+        const time = duel.state().time;
+        if (!deployments.has(id)) {
+          earlyCast ||= time < 6;
+        } else {
+          assert.ok(time - deployments.get(id) >= 10.7);
+          rebuilt = true;
+        }
+      });
+      if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
+    }
+  }
+  assert.ok(earlyCast && rebuilt);
+});
+
+test("engineers heal their own turrets from cover", () => {
+  let repairedFromCover = false;
+  for (let seed = 1; seed <= 150 && !repairedFromCover; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "ENGINEER")) continue;
+    const emplacements = new Map();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 990 && !repairedFromCover; tick++) {
+      let heal;
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "ENGINEER") return;
+        if (cue === "HEAL") heal = { x, y, value };
+        if (cue !== "REINFORCEMENT") return;
+        if (value === 0) emplacements.set(id, [tx, ty]);
+        if (value !== 1) return;
+        assert.deepEqual(emplacements.get(id), [tx, ty]);
+        assert.ok(heal?.x === tx && heal?.y === ty && heal.value > 0);
+        const gun = duel.state().units.find(unit => unit.identity === "FIELD_TURRET" && unit.x === tx && unit.y === ty);
+        assert.ok(gun && gun.hp > 0);
+        const distance = Math.hypot(tx - x, ty - y);
+        assert.ok(distance <= 38.01);
+        repairedFromCover ||= distance > 29.1;
+      });
+      if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
+    }
+  }
+  assert.ok(repairedFromCover);
+});
+
 test("both rosters draft all six reinforcements, with double-sized rabbit groups", () => {
   const seen = [new Set(), new Set()];
   let rabbitSwarm = false;
@@ -589,7 +647,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[2, 2], [17, 9]]) {
+  for (const [seed, round] of [[1, 10], [11, 9]]) {
     const duel = setup(seed);
     for (let previous = 1; previous < round; previous++) {
       duel.start(0, 0);
@@ -644,7 +702,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [9]) {
+  for(const seed of [43]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -699,7 +757,7 @@ test("magnetic rail fire warns on a fixed line and can pierce more than one enem
         if(talent!=="DUSK_SHOT") return;
         if(cue==="CAST") {
           const warning=duel.state().warnings.find(area=>area.talent===talent && area.x===x && area.y===y);
-          assert.equal(warning.shape,"LINE");
+          assert.equal(warning?.shape,"LINE");
           assert.ok(warning.radius>=8 && Math.hypot(warning.toX-warning.x,warning.toY-warning.y)>=135);
           warnings.set(`${x},${y}`,warning);
         }
