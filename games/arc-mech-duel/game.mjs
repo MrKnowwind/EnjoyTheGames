@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=prayer-burst';
+import { loadSprites, makeArena } from './arena.mjs?v=prayer-pulse';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -49,7 +49,7 @@ const skills = {
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。每名被击中的敌人随后各承受一次落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
-  PRAYER: ['持灯祈祷', '优先靠近队友集中的位置，开始时获得最大生命 54% 的护盾。附近有队友时，原地祈祷 4.8 秒，每秒为周围友军补充相当于圣徒最大生命 11% 的护盾。祈祷护盾破碎时会伤害持有者周围的敌人。独自存活时，获得护盾后立刻恢复行动。'],
+  PRAYER: ['持灯祈祷', '开始时获得相当于自身最大生命 54% 的护盾。附近有队友时，原地祈祷 4.8 秒，每 0.5 秒为周围友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。祈祷护盾破碎时伤害持有者周围的敌人，每个持有者每 2 秒最多触发一次。独自存活时，获得护盾后立刻恢复行动。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
   BUCKSHOT: ['近距霰弹', '向前方扇形喷射霰弹。敌人离枪口越近，承受的伤害越高。'],
   ENGINEER: ['架设连射炮塔', '开场自带 50 技力，首座炮塔需要 100，之后每座需要 182。炮塔持续 10 秒，在场时也会积攒技力。工程师没有普攻，在敌人未贴身时会优先维修自己的炮塔。'],
@@ -491,7 +491,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=prayer-ward-scale'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=prayer-pulse'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),

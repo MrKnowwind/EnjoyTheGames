@@ -1,6 +1,6 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=prayer-burst';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
-import {makeWardEffects} from './ward-effects.mjs?v=phase-ward';
+import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=countershot';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=countershot';

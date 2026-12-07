@@ -334,11 +334,13 @@ test("a lone prayer keeper gains a stronger ward and resumes fighting immediatel
 
 test("the prayer keeper's shields scale with the caster's health and burst around their holders", () => {
   const verified = new Set();
-  for (let seed = 1; seed <= 160 && verified.size < 2; seed++) {
+  let sawCap = false;
+  let sawOpeningPulse = false;
+  for (let seed = 1; seed <= 160 && (verified.size < 2 || !sawCap || !sawOpeningPulse); seed++) {
     const duel = setup(seed);
     if (!duel.state().units.some(unit => unit.identity === "PRAYER")) continue;
     duel.start(0, 0);
-    for (let tick = 0; tick < 1200 && verified.size < 2; tick++) {
+    for (let tick = 0; tick < 1200 && (verified.size < 2 || !sawCap || !sawOpeningPulse); tick++) {
       const bursts = [];
       duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
         if (talent !== "PRAYER" || (cue !== "BARRIER" && cue !== "SHIELD_BREAK")) return;
@@ -348,7 +350,17 @@ test("the prayer keeper's shields scale with the caster's health and burst aroun
           const bearer = units.find(unit => unit.x === x && unit.y === y && unit.side === side &&
             unit.shieldArt === talent && unit.barrier === value);
           assert.ok(caster && bearer);
-          assert.equal(value, Math.round(caster.maxHp * (id === bearer.id ? .54 : .11)));
+          if (id === bearer.id) {
+            assert.equal(value, Math.round(caster.maxHp * .54));
+          } else {
+            const cap = Math.round(caster.maxHp * .11);
+            assert.ok(value > 0 && value <= cap && caster.praying);
+            const elapsed = 4.8 - caster.prayerLeft;
+            const pulse = Math.round(elapsed / .5);
+            assert.ok(pulse >= 1 && Math.abs(elapsed - pulse * .5) <= 1 / 30 + .001);
+            if (!sawCap && value === cap) sawCap = true;
+            if (pulse === 1 && value === Math.round(caster.maxHp * .03)) sawOpeningPulse = true;
+          }
           return;
         }
         const bearer = units.find(unit => unit.id === id);
@@ -372,6 +384,33 @@ test("the prayer keeper's shields scale with the caster's health and burst aroun
     }
   }
   assert.deepEqual([...verified].sort(), ["ally", "keeper"]);
+  assert.ok(sawOpeningPulse && sawCap);
+});
+
+test("a prayer ward can break again during its holder's burst cooldown", () => {
+  let suppressed = false;
+  for (let seed = 1; seed <= 140 && !suppressed; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "PRAYER")) continue;
+    duel.start(0, 0);
+    const lastBurst = new Map();
+    for (let tick = 0; tick < 1000 && !suppressed; tick++) {
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "PRAYER") return;
+        const { time, units } = duel.state();
+        const last = lastBurst.get(id);
+        if (cue === "SHIELD_BREAK") {
+          assert.ok(last === undefined || time - last >= 2 - .0001);
+          lastBurst.set(id, time);
+        } else if (cue === "BLOCK" && last !== undefined && time - last < 2 &&
+          units.find(unit => unit.id === id)?.barrier === 0) {
+          suppressed = true;
+        }
+      });
+      if (duel.state().phase !== "FIGHT") break;
+    }
+  }
+  assert.ok(suppressed);
 });
 
 test("a charged prayer keeper closes on the allied group before channeling", () => {

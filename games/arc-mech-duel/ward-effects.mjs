@@ -223,7 +223,7 @@ export function makeWardEffects(ctx, reduced) {
   function drawPrayer(x,y,remaining,time,overlap) {
     const elapsed=4.8-remaining;
     const opening=clamp(elapsed/.35);
-    const pulse=clamp((elapsed-.70+1)%1/.58);
+    const pulse=clamp(elapsed%.5/.34);
     const r=58*(.74+.26*opening), ry=r*.73;
     ctx.save();
     ctx.globalAlpha=Math.min(.89,.40+opening*.48)*clamp(remaining/.30)*(overlap?.42:1);
