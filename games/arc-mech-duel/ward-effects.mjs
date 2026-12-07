@@ -195,7 +195,22 @@ export function makeWardEffects(ctx, reduced) {
         roundWard(x,cy,Math.max(rx,ry*.89),ry,back,crystal,phase);
       }
     }
-    if (unit.blockCharges>0) {
+    if (unit.blockCharges>0 && unit.identity==='PHASE_GUARD') {
+      const left=x-rx-1, right=x+rx+1;
+      if (back) {
+        polygon([[left,cy-ry*.5],[x,cy-ry*.90],[right,cy-ry*.5],[right,cy+ry*.62],
+          [x,cy+ry*.91],[left,cy+ry*.62]],'#46c6ee16',null);
+        ellipse(x,cy+ry*.41,rx,ry*.24,'#5ebbd68a',.75,PI,TAU,-.16);
+      } else {
+        for (const d of [-1,1]) {
+          const px=x+d*rx;
+          polygon([[px-d*5,cy-ry*.73],[px,cy-ry*.54],[px+d*1,cy+ry*.45],[px-d*3,cy+ry*.63]],
+            '#69dff122',d===1?'#9beefdca':'#6bcae7ab',.8);
+        }
+        ellipse(x,cy+ry*.41,rx,ry*.24,'#91ebffb9',1.1,.18,PI-.18,-.16);
+        diamond(x+(reduced()?0:Math.sin(phase*4)*rx*.63),cy+ry*.7,1.35,1.65,'#dcfdff');
+      }
+    } else if (unit.blockCharges>0) {
       bands(x,cy,rx*1.10,back,phase,'salvo',amber);
       if (!back) for(let i=0;i<unit.blockCharges;i++) {
         const angle=(i-1)*.75+PI/2+(reduced()?0:Math.sin(phase*3)*.17);

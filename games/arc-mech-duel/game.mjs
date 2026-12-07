@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=countershot';
+import { loadSprites, makeArena } from './arena.mjs?v=prayer-burst';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -45,14 +45,14 @@ const skills = {
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
   CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
   GALE: ['疾风圆斩', '优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。普攻积攒技力，蓄满后旋斩周围的敌人。'],
-  DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。每名机师同时维持一台。'],
+  DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。首次部署需要 100 技力，之后每次需要 156。小械在场时也会积攒技力。'],
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。每名被击中的敌人随后各承受一次落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
-  PRAYER: ['持灯祈祷', '原地祈祷 4.8 秒，其间无法移动或攻击。开始时为自己施加大量护盾，随后每秒补充附近友军的小护盾。'],
+  PRAYER: ['持灯祈祷', '优先靠近队友集中的位置，开始时获得最大生命 54% 的护盾。附近有队友时，原地祈祷 4.8 秒，每秒为周围友军补充相当于圣徒最大生命 11% 的护盾。祈祷护盾破碎时会伤害持有者周围的敌人。独自存活时，获得护盾后立刻恢复行动。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
   BUCKSHOT: ['近距霰弹', '向前方扇形喷射霰弹。敌人离枪口越近，承受的伤害越高。'],
-  ENGINEER: ['架设连射炮塔', '开场自带 50 技力，首座炮塔需要 100，之后每座需要 140。炮塔持续 10 秒。工程师没有普攻，在敌人未贴身时会优先维修自己的炮塔。'],
+  ENGINEER: ['架设连射炮塔', '开场自带 50 技力，首座炮塔需要 100，之后每座需要 182。炮塔持续 10 秒，在场时也会积攒技力。工程师没有普攻，在敌人未贴身时会优先维修自己的炮塔。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以较长的近战距离斩击。技力充满后为自己提供 27% 最大生命护盾，并在 4.5 秒内缩短攻击间隔。'],
   EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
@@ -64,7 +64,8 @@ const skills = {
   VOID_JELLY: ['虚空潮汐', '触须能伸到普通近战够不到的位置，受击目标会短暂随机移动。施放后随身携带大范围伤害光环，持续 5.4 秒。'],
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
-const bossTraits={
+const traits={
+  PHASE_GUARD:['折跃护幕','首次折跃时获得一层护幕，可抵挡下一次战斗伤害。'],
   QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
   VOLLEY:['协同火力','普攻可向另一名敌人发射一枚副弹。'],
   BULWARK:['矩阵装甲','开场获得相当于最大生命 16% 的护盾，战斗伤害减轻 18%。'],
@@ -237,8 +238,8 @@ function showUnit(unit, side) {
     addEntry(name+(core?' · 核心技能':' · 独立冷却'),
       '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,core);
   }
-  if (bossTraits[unit.identity] && unit.tier===2) {
-    const [heading,detail]=bossTraits[unit.identity];
+  if (traits[unit.identity]) {
+    const [heading,detail]=traits[unit.identity];
     addEntry(heading+' · 被动',detail);
   }
 }
@@ -490,7 +491,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=countershot'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=prayer-ward-scale'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),

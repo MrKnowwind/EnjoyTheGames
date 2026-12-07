@@ -340,6 +340,15 @@ export function makeCombatEffects(ctx,motion) {
       const face=dx<0;
       ctx.globalAlpha=.86*(1-t)**.7;
       burst(tech?'muzzle':'sweep',x+Math.sign(dx||1)*(11+out(t)*5),y-12,20+out(t)*11,tone,tech?angle:0,face);
+    } else if (kind==='DASH' && talent==='PHASE_GUARD') {
+      for (const [px,py,side] of [[x,y,-1],[toX,toY,1]]) {
+        const reach=4+out(t)*11;
+        const center=py-11;
+        line(px-side*reach,center-6,px+side*reach,center-6,'#85edff',1.1);
+        line(px+side*3,center+2,px+side*reach*.87,center+2,'#378ec2',1.4);
+        oval(px,py-3,reach,reach*.30,'#65dbf3c8',.85);
+        if (!reduced()) motes(px,center,t,seed+side,'#81e5ff',6,18);
+      }
     } else if (kind==='DASH' || kind==='KNOCKBACK') {
       const dash=kind==='DASH', magic=dash&&!tech;
       const color=magic?violet:dash?tone:gold;
@@ -393,6 +402,15 @@ export function makeCombatEffects(ctx,motion) {
         break;
       }
       case 'BLOCK': {
+        if (talent==='PHASE_GUARD') {
+          const px=x+direction*7, py=y-13;
+          const shard=2+rise*10;
+          line(px-3,py-9-rise*3,px+direction*5,py-3,'#dcfbff',1.35);
+          line(px+direction*5,py-3,px+direction*shard,py+4+rise*4,'#66d7fb',1.5);
+          line(px-direction*4,py+8,px+direction*2,py+3,'#92e8ff',1);
+          if (!reduced()) motes(px,py,t,seed,'#8ae7ff',9,19);
+          break;
+        }
         if (talent==='MISSILE_SALVO') {
           const px=x+direction*11;
           oval(px,y-16,6+rise*7,10+rise*5,'#ffe1a2',1.5);
@@ -445,7 +463,19 @@ export function makeCombatEffects(ctx,motion) {
     const {kind,x,y,radius,value,seed,toX,toY,talent,side}=fx;
     const rise=out(t);
     if(kind==='ARM') return;
-    if(kind==='SHIELD_BREAK') {
+    if(kind==='SHIELD_BREAK' && talent==='PRAYER') {
+      const extent=radius*(.38+.62*out(t));
+      oval(x,y,extent,extent*.73,'#ffc888',1.25);
+      if (t<.70) oval(x,y,extent*.84,extent*.61,'#fff1be',.9);
+      for (let i=0;i<(reduced()?4:9);i++) {
+        const angle=seed+(i*TAU/9);
+        const distance=extent*(.65+(i%3)*.13);
+        const px=x+Math.cos(angle)*distance;
+        const py=y+Math.sin(angle)*distance*.73-(4+i%3*2)*Math.sin(t*Math.PI);
+        diamond(px,py,i%3===0?2.1:1.2,i%2?gold:peach,.8);
+      }
+      if (t<.27) burst('holy',x,y-10,15+rise*5,gold);
+    } else if(kind==='SHIELD_BREAK') {
       const spread=6+rise*13;
       for(let i=0;i<7;i++) {
         const a=i*TAU/7+seed;

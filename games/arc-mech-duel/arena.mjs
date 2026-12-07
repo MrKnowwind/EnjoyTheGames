@@ -1,6 +1,6 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=solar-fire';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=prayer-burst';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
-import {makeWardEffects} from './ward-effects.mjs?v=vertical-strikes';
+import {makeWardEffects} from './ward-effects.mjs?v=phase-ward';
 import {makeThreatEffects} from './threat-effects.mjs?v=countershot';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=countershot';
@@ -225,7 +225,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=heavy||countershot||repair||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -383,7 +383,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
           fill(origin,y+4,shieldWidth,1.25,'#ffffffa6');
         }
         for (let charge=0;charge<unit.blockCharges;charge++) {
-          fill(x-5+charge*4,y+8,2,2,'#ffd398');
+          const scout=unit.identity==='PHASE_GUARD';
+          fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
         }
       }
       if (hasEnergy && !unit.hidden) {

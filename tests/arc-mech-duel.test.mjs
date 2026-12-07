@@ -273,6 +273,169 @@ test("engineers heal their own turrets from cover", () => {
   assert.ok(repairedFromCover);
 });
 
+test("turret and hound owners keep charging while their summons are active without reaching full energy", () => {
+  const replaced = new Set();
+  for (let seed = 1; seed <= 150 && replaced.size < 2; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => ["ENGINEER", "DRONE"].includes(unit.talent))) continue;
+    const summons = new Map();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 1500 && replaced.size < 2; tick++) {
+      duel.step(1 / 30, () => {});
+      const { phase, time, units } = duel.state();
+      for (const entry of summons.values()) {
+        if (entry.gone === undefined && !units.some(unit => unit.id === entry.id && unit.hp > 0)) entry.gone = time;
+      }
+      for (const [ownerId, entry] of summons) {
+        const owner = units.find(unit => unit.id === ownerId);
+        if (entry.gone !== undefined && owner.hp > 0 && owner.energy > .1 && owner.energy < .9) entry.recharging = true;
+      }
+      for (const unit of units.filter(unit => unit.summoned && unit.hp > 0)) {
+        const owner = units.find(candidate => candidate.id === unit.summonerId);
+        assert.ok(owner, "each active summon identifies its owner");
+        assert.ok(owner.energy <= .74, "the next summon still needs energy when the current one expires");
+        const last = summons.get(owner.id);
+        if (last?.id === unit.id) {
+          last.chargedWhileActive ||= owner.energy > .15;
+          continue;
+        }
+        if (last) {
+          assert.ok(time - last.gone >= (owner.talent === "ENGINEER" ? 4 : 3.5) - 1 / 30);
+          assert.ok(last.chargedWhileActive);
+          assert.ok(last.recharging, "the gap must be visible as a filling energy bar");
+          replaced.add(owner.talent);
+        }
+        summons.set(owner.id, { id: unit.id });
+      }
+      if (phase !== "FIGHT") break;
+    }
+  }
+  assert.deepEqual([...replaced].sort(), ["DRONE", "ENGINEER"]);
+});
+
+test("a lone prayer keeper gains a stronger ward and resumes fighting immediately", () => {
+  let solo = false;
+  for (let seed = 1; seed <= 120 && !solo; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "PRAYER")) continue;
+    duel.start(0, 0);
+    settle(duel, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+      if (cue !== "PRAY" || talent !== "PRAYER") return;
+      const units = duel.state().units;
+      if (units.some(unit => unit.id !== id && unit.side === side && unit.hp > 0)) return;
+      const keeper = units.find(unit => unit.id === id);
+      assert.equal(keeper.praying, false);
+      assert.equal(keeper.barrier, Math.round(keeper.maxHp * .54));
+      solo = true;
+    });
+  }
+  assert.ok(solo);
+});
+
+test("the prayer keeper's shields scale with the caster's health and burst around their holders", () => {
+  const verified = new Set();
+  for (let seed = 1; seed <= 160 && verified.size < 2; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "PRAYER")) continue;
+    duel.start(0, 0);
+    for (let tick = 0; tick < 1200 && verified.size < 2; tick++) {
+      const bursts = [];
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "PRAYER" || (cue !== "BARRIER" && cue !== "SHIELD_BREAK")) return;
+        const { units } = duel.state();
+        if (cue === "BARRIER") {
+          const caster = units.find(unit => unit.id === id);
+          const bearer = units.find(unit => unit.x === x && unit.y === y && unit.side === side &&
+            unit.shieldArt === talent && unit.barrier === value);
+          assert.ok(caster && bearer);
+          assert.equal(value, Math.round(caster.maxHp * (id === bearer.id ? .54 : .11)));
+          return;
+        }
+        const bearer = units.find(unit => unit.id === id);
+        assert.ok(bearer);
+        assert.equal(bearer.barrier, 0);
+        assert.equal(radius, 26);
+        const enemies = units.filter(unit => unit.side !== side && unit.hp > 0 && !unit.airborne &&
+          Math.hypot(unit.x - x, unit.y - y) <= radius);
+        assert.equal(value, enemies.length);
+        if (enemies.length) bursts.push({ kind: bearer.identity === "PRAYER" ? "keeper" : "ally", enemies });
+      });
+      const { phase, units } = duel.state();
+      for (const { kind, enemies } of bursts) {
+        assert.ok(enemies.some(before => {
+          const now = units.find(unit => unit.id === before.id);
+          return !now || now.hp < before.hp || now.barrier < before.barrier || now.blockCharges < before.blockCharges;
+        }));
+        verified.add(kind);
+      }
+      if (phase !== "FIGHT") break;
+    }
+  }
+  assert.deepEqual([...verified].sort(), ["ally", "keeper"]);
+});
+
+test("a charged prayer keeper closes on the allied group before channeling", () => {
+  let regrouped = false;
+  for (let seed = 1; seed <= 100 && !regrouped; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.identity === "PRAYER")) continue;
+    const regrouping = new Map();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 720 && !regrouped; tick++) {
+      const before = duel.state();
+      if (before.phase !== "FIGHT") break;
+      for (const keeper of before.units.filter(unit => unit.identity === "PRAYER" && unit.energy > .99 && unit.hp > 0 && unit.moving)) {
+        if (regrouping.has(keeper.id)) continue;
+        const allies = before.units.filter(unit => unit.id !== keeper.id && unit.side === keeper.side && unit.hp > 0);
+        const inRange = allies.filter(unit => Math.hypot(unit.x - keeper.x, unit.y - keeper.y) < 58).length;
+        if (inRange > 0 && allies.some(anchor =>
+          allies.filter(unit => Math.hypot(unit.x - anchor.x, unit.y - anchor.y) < 50).length > inRange)) {
+          regrouping.set(keeper.id, inRange);
+        }
+      }
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (cue !== "PRAY" || radius !== 58 || !regrouping.has(id)) return;
+        const covered = duel.state().units.filter(unit =>
+          unit.id !== id && unit.side === side && unit.hp > 0 && Math.hypot(unit.x - x, unit.y - y) < radius).length;
+        regrouped ||= covered > regrouping.get(id);
+        regrouping.delete(id);
+      });
+    }
+  }
+  assert.ok(regrouped);
+});
+
+test("the scout's first phase jump grants exactly one hit block", () => {
+  let blocked = false;
+  for (let seed = 1; seed <= 150 && !blocked; seed++) {
+    const duel = setup(seed);
+    if (!duel.state().units.some(unit => unit.name === "潜跃斥候")) continue;
+    const warded = new Set();
+    duel.start(0, 0);
+    for (let tick = 0; tick < 600 && !blocked; tick++) {
+      const before = duel.state();
+      if (before.phase !== "FIGHT") break;
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+        if (talent !== "PHASE_GUARD") return;
+        const scout = duel.state().units.find(unit => unit.id === id);
+        if (cue === "DASH") {
+          assert.equal(scout.name, "潜跃斥候");
+          assert.equal(scout.blockCharges, 1);
+          assert.equal(before.units.find(unit => unit.id === id).blockCharges, 0);
+          assert.ok(!warded.has(id));
+          warded.add(id);
+        } else if (cue === "BLOCK") {
+          assert.ok(warded.has(id) && value > 0);
+          assert.equal(scout.blockCharges, 0);
+          assert.equal(scout.hp, before.units.find(unit => unit.id === id).hp);
+          blocked = true;
+        }
+      });
+    }
+  }
+  assert.ok(blocked);
+});
+
 test("both rosters draft all six reinforcements, with double-sized rabbit groups", () => {
   const seen = [new Set(), new Set()];
   let rabbitSwarm = false;
@@ -456,7 +619,7 @@ test("a fixed ground warning needs only its destination to follow a unit across 
 test("teams without bosses field a troop-heavy formation against two bosses", () => {
   const swarms=new Set();
   let largeRegularDraft=false;
-  for(let seed=1;seed<=36;seed++) {
+  for(const seed of [...Array.from({length:36},(_,i)=>i+1),40]) {
     const duel=setup(seed);
     for(let round=0;round<10;round++) {
       const formations=duel.state().teams.map(({roster,budget,cost})=>{
@@ -674,7 +837,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 10], [5, 3]]) {
+  for (const [seed, round] of [[1, 2], [11, 3]]) {
     const duel = setup(seed);
     for (let previous = 1; previous < round; previous++) {
       duel.start(0, 0);
@@ -729,7 +892,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [81]) {
+  for(const seed of [29]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -1182,14 +1345,14 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(2);
+  const duel=setup(4);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==10) return;
+        if(round!==8) return;
         if(cue==="FALL" && side===0) enemyFell=true;
         if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0) {
           assert.equal(duel.state().units.find(u=>u.id===id).barrier,0);
