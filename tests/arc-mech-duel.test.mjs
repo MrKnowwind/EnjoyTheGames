@@ -39,19 +39,23 @@ test("a challenge keeps its battlefield between rounds and rotates it on restart
   }
 });
 
-test("the minefield covers both flanks and the middle without mining either starting formation", () => {
-  for (let seed = 1; seed <= 24; seed++) {
+test("the minefield scatters three to nine mines without mining either starting formation", () => {
+  const counts = new Set();
+  const distribution = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
     const duel = setup(seed);
     duel.reset();
     const { mines, units } = duel.state();
-    assert.equal(mines.length, 7);
-    assert.equal(mines.filter(mine => mine.x < 128).length, 2);
-    assert.equal(mines.filter(mine => mine.x > 192).length, 2);
+    counts.add(mines.length);
+    distribution.add(mines.filter(mine => mine.x < 128).length);
+    assert.ok(mines.length >= 3 && mines.length <= 9);
     for (const [i, mine] of mines.entries()) {
       assert.ok(units.every(unit => Math.hypot(unit.x - mine.x, unit.y - mine.y) >= 13));
       assert.ok(mines.slice(i + 1).every(other => Math.hypot(other.x - mine.x, other.y - mine.y) >= 30));
     }
   }
+  assert.deepEqual([...counts].sort(), [3, 4, 5, 6, 7, 8, 9]);
+  assert.ok(distribution.size > 2);
 });
 
 test("the first grounded unit to step on a mine starts a neutral 0.7 second warning", () => {
@@ -83,7 +87,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("ruins intercept a straight shot at the edge of cover", () => {
-  const duel = setup(5);
+  const duel = setup(2);
   duel.reset();
   duel.reset();
   assert.ok(new Set(duel.state().cover.map(rock => rock.shape)).size > 1);
@@ -119,23 +123,50 @@ test("fog hides distant enemies until scouting and briefly reveals units struck 
   assert.ok(marked);
 });
 
-test("in fog a ranged unit can see an unmarked target inside the expanded sight radius", () => {
+test("ranged units start firing in fog after spotting an enemy inside the sight circle", () => {
+  let fired = false;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const duel = setup(seed);
+    for (let i = 0; i < 3; i++) duel.reset();
+    assert.equal(duel.state().fogSight, 32);
+    duel.start(0, 0);
+    for (let tick = 0; tick < 180; tick++) {
+      duel.step(1 / 60, (cue, x, y, tx, ty) => {
+        if (cue !== "RUNE") return;
+        const target = duel.state().units.find(unit => unit.x === tx && unit.y === ty && unit.hp > 0);
+        if (target && !target.fogMarked) {
+          assert.ok(Math.hypot(tx - x, ty - y) <= 32);
+          fired = true;
+        }
+      });
+    }
+  }
+  assert.ok(fired);
+});
+
+test("a unit searching unattended in fog leaves the opposing approach and patrols back across the arena", () => {
   const duel = setup(2);
   for (let i = 0; i < 3; i++) duel.reset();
   duel.start(0, 0);
-  let fired = false;
-  for (let tick = 0; tick < 180 && !fired; tick++) {
-    duel.step(1 / 60, (cue, x, y, tx, ty) => {
-      if (cue !== "RUNE") return;
-      const target = duel.state().units.find(unit => unit.x === tx && unit.y === ty && unit.hp > 0);
-      const range = Math.hypot(tx - x, ty - y);
-      if (target && !target.fogMarked) {
-        assert.ok(range <= 50);
-        fired ||= range > 42;
+  const patrolling = new Set();
+  let crossed = false;
+  for (let tick = 0; tick < 950 && !crossed; tick++) {
+    duel.step(1 / 30, () => {});
+    const { units, time, fogSight } = duel.state();
+    if (time < 6) continue;
+    for (const unit of units.filter(u => u.hp > 0 && u.moving && !u.scrambled && !u.rolling && !u.flightStage && !u.rushing && !u.knockedUp)) {
+      const enemies = units.filter(other => other.side !== unit.side && other.hp > 0);
+      if (enemies.some(other => other.fogMarked || Math.hypot(unit.x - other.x, unit.y - other.y) <= fogSight + 5)) {
+        patrolling.delete(unit.id);
+        continue;
       }
-    });
+      const across = unit.side === 0 ? unit.x > 260 : unit.x < 60;
+      if (across) patrolling.add(unit.id);
+      const returned = unit.side === 0 ? unit.x < 155 : unit.x > 165;
+      crossed ||= patrolling.has(unit.id) && returned;
+    }
   }
-  assert.ok(fired);
+  assert.ok(crossed);
 });
 
 test("a time-regenerating unit gains five charge per second without attacking", () => {
@@ -176,7 +207,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let rerouted = false;
   let struckDuringRetreat = false;
   {
-    const duel = openingAt(3, 2);
+    const duel = openingAt(2, 7);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     const swings = new Map();
     const retreating = new Set();
@@ -219,7 +250,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[1,9,false],[1,10,true]]) {
+  for (const [seed,round,boss] of [[2,10,false],[2,7,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -265,7 +296,7 @@ test("a rooted plant can hit a distant enemy beyond its former vine range", () =
 });
 
 test("the griffin rises vertically before following a descending line to the damage zone", () => {
-  const duel = setup(3);
+  const duel = setup(11);
   const opening = duel.state().units.find(unit => unit.identity === "GRIFFIN");
   assert.ok(opening);
   let highest = 0;
@@ -299,6 +330,52 @@ test("the griffin rises vertically before following a descending line to the dam
     }
   }
   assert.ok(highest > .85 && traveled && landed);
+});
+
+test("griffins choose separate visible enemies for their opening dives", () => {
+  const duel = setup(30);
+  const griffins = duel.state().units.filter(unit => unit.identity === "GRIFFIN");
+  assert.equal(griffins.length, 2);
+  duel.start(0, 0);
+  const targets = new Map();
+  for (let tick = 0; tick < 60; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
+      if (cue !== "WINDUP" || talent !== "GRIFFIN") return;
+      const target = duel.state().units.find(unit => unit.side !== side && unit.hp > 0 && unit.x === tx && unit.y === ty);
+      assert.ok(target);
+      targets.set(id, target.id);
+    });
+  }
+  assert.equal(targets.size, griffins.length);
+  assert.equal(new Set(targets.values()).size, griffins.length);
+});
+
+test("griffins search on the ground in fog and only begin the dive with a visible enemy", () => {
+  const duel = setup(13);
+  for (let i = 0; i < 3; i++) duel.reset();
+  const griffins = duel.state().units.filter(unit => unit.identity === "GRIFFIN");
+  assert.ok(griffins.length);
+  duel.start(0, 0);
+  let walked = false;
+  for (let tick = 0; tick < 24; tick++) {
+    duel.step(1 / 30, () => {});
+    for (const unit of duel.state().units.filter(unit => unit.identity === "GRIFFIN")) {
+      assert.ok(!unit.flightStage && !unit.hovering);
+      walked ||= unit.moving;
+    }
+  }
+  assert.ok(walked);
+  let aimed = false;
+  for (let tick = 0; tick < 240 && !aimed; tick++) {
+    duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side) => {
+      if (cue !== "WINDUP" || talent !== "GRIFFIN") return;
+      const { units, fogSight } = duel.state();
+      const target = units.find(unit => unit.side !== side && unit.hp > 0 && unit.x === tx && unit.y === ty);
+      assert.ok(target && (target.fogMarked || Math.hypot(target.x - x, target.y - y) <= fogSight));
+      aimed = true;
+    });
+  }
+  assert.ok(aimed);
 });
 
 test("the gargoyle reaches an enemy overhead before locking a vertical drop", () => {
@@ -643,7 +720,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(7,5);
+  const duel=openingAt(8,7);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -1124,7 +1201,7 @@ test("a ranged engineer runs past its pursuer and returns to open floor when cor
 });
 
 test("fighters can keep walking outward through the closing poison and still take damage there", () => {
-  const duel = openingAt(3, 6);
+  const duel = setup(57);
   const exposure = ({ x, y }) => Math.max(Math.abs(x - 160) / 160, Math.abs(y - 82) / 65);
   let walkedIntoPoison = false;
   let poisonDamagedFighter = false;
@@ -1153,7 +1230,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [4, 8]]) {
+  for (const [seed, round] of [[1, 2], [8, 5]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -1203,7 +1280,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [6]) {
+  for(const seed of [13]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {

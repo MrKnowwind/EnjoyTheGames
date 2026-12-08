@@ -4,7 +4,7 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {paintBattlefieldGround, paintCover} from './battlefield.mjs?v=arena-art';
+import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=fog-lantern';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -176,6 +176,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
   const solar=makeSolarEffects(ctx,()=>reducedMotion.matches);
   const reinforcements=makeReinforcementEffects(ctx,()=>reducedMotion.matches,sprites.beacon);
+  const paintFogSight=makeFogSight(ctx);
   const terrain = document.createElement('canvas');
   terrain.width = canvas.width;
   terrain.height = canvas.height;
@@ -287,10 +288,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     const bounds=pose.bounds;
     const fit=characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
     const size=fit*60;
-    const travel=march?clamp01((march.elapsed-(march.out?0:unit.y*.0006))/(march.duration-(march.out?0:unit.y*.0006))):1;
-    const formation=march?.out?1-travel**1.55:easeOut(travel);
+    const formation=formationAt(unit);
     const gate=unit.side===0?-16:336;
-    const x=gate+(unit.x-gate)*formation;
+    const x=formationX(unit,formation);
     const walking=(march||unit.moving)&&!reduced;
     const pace=march?Math.abs(x-gate):unit.distanceWalked;
     const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
@@ -422,6 +422,18 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     if (!reinforcements.drawEffect(fx,back) && !solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
   }
 
+  function formationAt(unit) {
+    if (!march) return 1;
+    const delay=march.out?0:unit.y*.0006;
+    const travel=clamp01((march.elapsed-delay)/(march.duration-delay));
+    return march.out?1-travel**1.55:easeOut(travel);
+  }
+
+  function formationX(unit,formation=formationAt(unit)) {
+    const gate=unit.side===0?-16:336;
+    return gate+(unit.x-gate)*formation;
+  }
+
   return {
     emit,
     get casts() { return castQueues.flatMap(queue=>queue.visible); },
@@ -477,6 +489,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       ctx.save();
       ctx.translate(dx/2,dy/2);
       paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
+      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);

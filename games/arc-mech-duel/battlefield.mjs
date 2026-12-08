@@ -133,6 +133,40 @@ export function paintCover(ctx,{x,y,radius,shape}) {
   ctx.drawImage(canvas,Math.round(x)-anchorX,Math.round(floorY(y))-anchorY);
 }
 
+export function makeFogSight(ctx) {
+  const mask=Object.assign(document.createElement('canvas'),{width:640,height:312});
+  const shade=mask.getContext('2d');
+  shade.scale(2,2);
+  const light=Object.assign(document.createElement('canvas'),{width:96,height:96});
+  const lamp=light.getContext('2d');
+  const falloff=lamp.createRadialGradient(48,48,0,48,48,48);
+  falloff.addColorStop(0,'#fff');
+  falloff.addColorStop(.2,'#fffffffa');
+  falloff.addColorStop(.4,'#ffffffcc');
+  falloff.addColorStop(.6,'#ffffff80');
+  falloff.addColorStop(.8,'#ffffff30');
+  falloff.addColorStop(.95,'#ffffff06');
+  falloff.addColorStop(1,'#ffffff00');
+  lamp.fillStyle=falloff;
+  lamp.fillRect(0,0,96,96);
+
+  return function paintSight(radius, units, positionX) {
+    const height=radius*.73;
+    shade.clearRect(0,0,320,156);
+    shade.fillStyle='#0b13245c';
+    shade.fillRect(0,0,320,156);
+    shade.save();
+    shade.globalCompositeOperation='destination-out';
+    for(const unit of units) {
+      if(unit.hp<=0) continue;
+      const x=positionX(unit), y=floorY(unit.y);
+      shade.drawImage(light,x-radius,y-height,radius*2,height*2);
+    }
+    shade.restore();
+    ctx.drawImage(mask,0,0,320,156);
+  };
+}
+
 export function paintBattlefieldGround(ctx,state,time,reduced) {
   for (const {x,y,radius,progress} of state.mines??[]) {
     const py=floorY(y);

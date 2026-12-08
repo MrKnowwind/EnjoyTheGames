@@ -1,14 +1,14 @@
-import { loadSprites, makeArena } from './arena.mjs?v=arena-art';
-import { paintShutter } from './battlefield.mjs?v=arena-art';
+import { loadSprites, makeArena } from './arena.mjs?v=fog-lantern';
+import { paintShutter } from './battlefield.mjs?v=fog-lantern';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const fields = {
   COURTYARD:['裂隙竞技场',''],
-  MINES:['熔渣雷区','场中央及两翼随机布下 7 枚地雷。地面单位踩中后，0.7 秒后炸伤红圈内双方单位。'],
+  MINES:['熔渣雷区','每场随机布下 3–9 枚地雷。地面单位踩中后，0.7 秒后炸伤红圈内双方单位。'],
   RUINS:['断柱遗迹','障碍物遮挡远程视线和直射弹道。迫击、手雷等抛射攻击可以越过障碍。'],
-  FOG:['潮雾渡口','单位在雾中搜寻敌人。被对手击中的单位会在全场暴露 1.5 秒。'],
+  FOG:['潮雾渡口','单位周围的光晕表示视野。被对手击中的单位会在全场暴露 1.5 秒。'],
 };
 const skills = {
   FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
@@ -65,7 +65,7 @@ const skills = {
   EXOSUIT: ['协同火力信标', '普攻随机选用机炮单发或五连发机枪。信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
   GARGOYLE: ['石化坠击', '盘旋接近目标，从正上方石化落下。滞空时地面近战无法攻击它，所受远程伤害降低 28%。落地后有至少 1.6 秒可被近战攻击，然后用 0.58 秒垂直升空。'],
   MAGIC_GLOVE: ['捏握把戏', '抓住附近敌人，使其暂时无法行动并持续受伤。士兵和精英被抓住 1.58 秒，首领被抓住 0.76 秒。'],
-  GRIFFIN: ['掠阵俯冲', '开局用 0.48 秒垂直升空，在最高点锁定远程敌人最密集的区域，再斜向俯冲 0.57 秒，伤害落点半径 29 场地单位内的敌人。落地后用爪击牵制敌人。'],
+  GRIFFIN: ['掠阵俯冲', '首次发现敌人时，随机选一名可见敌人，与同伴错开目标。垂直升空 0.48 秒，再斜向俯冲 0.57 秒，伤害落点半径 29 内的敌人。落地后改用爪击。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
   DEVOUR: ['吞食与消化', '扎根原地，藤蔓能延伸到全场并反复刺击尖端附近的敌人。回撤途中遇到敌人时，停在当前位置继续刺击。技力满时吞掉身边的非首领，或对首领造成约 6.5 倍自身攻击力加其 7% 最大生命的伤害。消化从 5 秒起，按实际扣除的生命和护盾延长，最多 18 秒。消化期间缓慢回血，暂停攻击和回技力。'],
   VOID_JELLY: ['虚空潮汐', '触须可攻击 73 场地单位内的目标，使士兵和精英随机移动 1.04 秒，首领为 0.52 秒。伤害光环持续 5.4 秒，每隔 0.65 秒对半径 71 内的敌人造成 34% 攻击力伤害。'],
@@ -137,7 +137,7 @@ const summaries = {
   EXOSUIT: '用机炮或机枪攻击。信标内的队友开火时，以{impact|导弹协同}。',
   GARGOYLE: '盘旋后从敌人正上方落下。滞空时有{ward|远程减伤}，地面近战打不到它，落地后才会暴露。',
   MAGIC_GLOVE: '用厚实的手掌迎战，技力满时{control|抓住}敌人并持续造成伤害。',
-  GRIFFIN: '开场升空，朝远程敌人最密集的位置{mobility|俯冲}，落地后缠住敌人。',
+  GRIFFIN: '发现敌人后随机选取一名目标{mobility|俯冲}，落地后用爪击追打。',
   HORN_RABBIT: '成群出战。攻击叠加{impact|角痕}，所有独角兔对被标记的目标伤害提高。',
   DEVOUR: '伸出藤蔓持续刺击，{mobility|回撤遇敌时就地再打}。可{impact|吞掉非首领或重创首领}，伤害越高，消化越久。',
   VOID_JELLY: '用长触须{control|扰乱敌人走位}，并展开随身的伤害光环。',
@@ -722,7 +722,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=arena-art'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=fog-lantern'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
