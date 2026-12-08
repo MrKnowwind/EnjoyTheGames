@@ -284,20 +284,26 @@ test("the engineer aims a new emplacement toward enemies approaching from anothe
   assert.ok(sighted);
 });
 
-test("engineers can build early and subsequent turrets need a longer recharge", () => {
+test("engineers build early from stored energy and spend the same amount on every turret", () => {
   let earlyCast = false;
   let rebuilt = false;
   for (let seed = 1; seed <= 150 && !(earlyCast && rebuilt); seed++) {
     const duel = setup(seed);
     const engineers = duel.state().units.filter(unit => unit.identity === "ENGINEER");
     if (!engineers.length) continue;
-    assert.ok(engineers.every(unit => unit.energy >= .45 && unit.energy <= .55));
+    assert.ok(engineers.every(unit => unit.skillCost === 182 && unit.openingEnergy === 132));
     const deployments = new Map();
     duel.start(0, 0);
     for (let tick = 0; tick < 1200 && !(earlyCast && rebuilt); tick++) {
       duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
         if (talent !== "ENGINEER") return;
-        if (cue === "REINFORCEMENT" && value === 0) deployments.set(id, duel.state().time);
+        if (cue === "REINFORCEMENT" && value === 0) {
+          const { time, units } = duel.state();
+          const owner = units.find(unit => unit.id === id);
+          assert.equal(owner.skillCost, 182);
+          assert.equal(owner.energy, 0);
+          deployments.set(id, time);
+        }
         if (cue !== "CAST") return;
         const time = duel.state().time;
         if (!deployments.has(id)) {

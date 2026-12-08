@@ -28,7 +28,7 @@ const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 // Visible height above the feet for each coat. The two arrays follow the faction rosters.
 const characterHeights=[
-  [25,18,24,25,42,39,24,21.5,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17],
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
