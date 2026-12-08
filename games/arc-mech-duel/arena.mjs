@@ -383,7 +383,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0 && !takeoff) {
-      if (unit.fogMarked) {
+      if (unit.fogRevealedTo?.length) {
         const markY=drawY-size-3;
         fill(x-2,markY,4,1,'#ffb3a4');
         fill(x-1,markY+1,2,1,'#ffb3a4');

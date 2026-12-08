@@ -120,24 +120,38 @@ test("ruins intercept a straight shot at the edge of cover", () => {
   assert.ok(intercepted);
 });
 
-test("fog hides distant enemies until scouting and briefly reveals units struck by the other side", () => {
-  const duel = setup(1);
+test("fog briefly reveals a successful attacker only to its victim", () => {
+  const duel = setup(3);
   goToFog(duel);
   duel.start(0, 0);
   const opening = duel.state().units;
-  const revealed = new Set();
   for (let tick = 0; tick < 36; tick++) duel.step(1 / 60, cue => assert.notEqual(cue, "FOG_MARK"));
   assert.ok(duel.state().units.some(unit => unit.moving && opening[unit.id].x !== unit.x));
-  let marked = false;
-  for (let tick = 0; tick < 720 && !marked; tick++) {
-    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, actor) => {
-      if (cue !== "FOG_MARK") return;
+  let exposed;
+  for (let tick = 0; tick < 720 && !exposed; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, victimId, side, art, radius, actor) => {
+      if (cue !== "FOG_MARK" || exposed) return;
       assert.equal(life, 1.5);
-      revealed.add(actor);
+      const { units, time } = duel.state();
+      const attacker = units.find(unit => unit.id === actor);
+      const victim = units.find(unit => unit.id === victimId);
+      assert.ok(attacker && victim && attacker.side !== victim.side);
+      assert.deepEqual(attacker.fogRevealedTo, [victim.id]);
+      assert.deepEqual(victim.fogRevealedTo, []);
+      assert.ok(units.some(unit => unit.side === victim.side && unit.id !== victim.id && unit.hp > 0));
+      exposed = { actor, victimId, time };
     });
-    marked = duel.state().units.some(unit => revealed.has(unit.id) && unit.fogMarked);
   }
-  assert.ok(marked);
+  assert.ok(exposed);
+  let duration;
+  for (let tick = 0; tick < 120; tick++) {
+    duel.step(1 / 60, () => {});
+    const { units, time } = duel.state();
+    if (units.find(unit => unit.id === exposed.actor).fogRevealedTo.includes(exposed.victimId)) continue;
+    duration = time - exposed.time;
+    break;
+  }
+  assert.ok(Math.abs(duration - 1.5) < .02);
 });
 
 test("ranged units start firing in fog after spotting an enemy inside the sight circle", () => {
@@ -148,10 +162,10 @@ test("ranged units start firing in fog after spotting an enemy inside the sight 
     assert.equal(duel.state().fogSight, 32);
     duel.start(0, 0);
     for (let tick = 0; tick < 180; tick++) {
-      duel.step(1 / 60, (cue, x, y, tx, ty) => {
+      duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
         if (cue !== "RUNE") return;
         const target = duel.state().units.find(unit => unit.x === tx && unit.y === ty && unit.hp > 0);
-        if (target && !target.fogMarked) {
+        if (target && !target.fogRevealedTo.includes(id)) {
           assert.ok(Math.hypot(tx - x, ty - y) <= 32);
           fired = true;
         }
@@ -162,7 +176,7 @@ test("ranged units start firing in fog after spotting an enemy inside the sight 
 });
 
 test("a unit searching unattended in fog leaves the opposing approach and patrols back across the arena", () => {
-  const duel = setup(2);
+  const duel = setup(9);
   goToFog(duel);
   duel.start(0, 0);
   const patrolling = new Set();
@@ -173,7 +187,8 @@ test("a unit searching unattended in fog leaves the opposing approach and patrol
     if (time < 6) continue;
     for (const unit of units.filter(u => u.hp > 0 && u.moving && !u.scrambled && !u.rolling && !u.flightStage && !u.rushing && !u.knockedUp)) {
       const enemies = units.filter(other => other.side !== unit.side && other.hp > 0);
-      if (enemies.some(other => other.fogMarked || Math.hypot(unit.x - other.x, unit.y - other.y) <= fogSight + 5)) {
+      if (enemies.some(other => other.fogRevealedTo.includes(unit.id) ||
+        Math.hypot(unit.x - other.x, unit.y - other.y) <= fogSight + 5)) {
         patrolling.delete(unit.id);
         continue;
       }
@@ -384,11 +399,11 @@ test("griffins search on the ground in fog and only begin the dive with a visibl
   assert.ok(walked);
   let aimed = false;
   for (let tick = 0; tick < 240 && !aimed; tick++) {
-    duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side) => {
+    duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
       if (cue !== "WINDUP" || talent !== "GRIFFIN") return;
       const { units, fogSight } = duel.state();
       const target = units.find(unit => unit.side !== side && unit.hp > 0 && unit.x === tx && unit.y === ty);
-      assert.ok(target && (target.fogMarked || Math.hypot(target.x - x, target.y - y) <= fogSight));
+      assert.ok(target && (target.fogRevealedTo.includes(id) || Math.hypot(target.x - x, target.y - y) <= fogSight));
       aimed = true;
     });
   }

@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=harbor-night';
+import { loadSprites, makeArena } from './arena.mjs?v=fog-retaliation';
 import { paintShutter } from './battlefield.mjs?v=harbor-night';
 
 const byId = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const fields = {
   COURTYARD:['裂隙竞技场',''],
   MINES:['熔渣雷区','每场随机布下 3–9 枚地雷。地面单位踩中后，0.7 秒后炸伤红圈内双方单位。'],
   RUINS:['断柱遗迹','障碍物遮挡远程视线和直射弹道。迫击、手雷等抛射攻击可以越过障碍。'],
-  FOG:['潮雾渡口','单位周围的光晕表示视野。被对手击中的单位会在全场暴露 1.5 秒。'],
+  FOG:['潮雾渡口','单位周围的光晕表示视野。攻击者命中后，仅向受击者暴露 1.5 秒。'],
 };
 const skills = {
   FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
@@ -726,7 +726,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=random-battlefields'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=fog-retaliation'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
