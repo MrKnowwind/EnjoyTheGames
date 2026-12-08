@@ -1946,7 +1946,27 @@ test("winning doubles the stake, losing forfeits it and a draw returns it", () =
   assert.ok(outcomes.has("win") && outcomes.has("loss"));
 });
 
-test("all-in locks every chip, returns zero on a loss, and ends just that challenge", () => {
+test("ALL IN unlocks in round three after two opening wins and stays available after use", () => {
+  const seed = 1;
+  const probe = setup(seed);
+  const duel = setup(seed);
+  for (let round = 1; round <= 3; round++) {
+    assert.ok(probe.start(0, 0));
+    const { winner } = settle(probe);
+    assert.ok(winner >= 0);
+    probe.advance();
+    assert.equal(duel.state().allIn, round === 3);
+    if (round < 3) assert.equal(duel.start(winner, 3), false);
+    assert.equal(duel.start(winner, round === 3 ? 3 : 0), true);
+    assert.equal(settle(duel).winner, winner);
+    duel.advance();
+  }
+  assert.equal(duel.state().round, 4);
+  assert.equal(duel.state().allIn, true);
+  assert.equal(duel.start(0, 3), true);
+});
+
+test("ALL IN opens by round four without wins and ends the challenge on a loss", () => {
   const seed = 1;
   const probe = setup(seed);
   const winners = Array.from({ length: 4 }, () => {
@@ -1958,7 +1978,8 @@ test("all-in locks every chip, returns zero on a loss, and ends just that challe
   const duel = setup(seed);
   for (const winner of winners.slice(0, 3)) {
     assert.ok(winner >= 0);
-    assert.equal(duel.start(winner, 0), true);
+    assert.equal(duel.state().allIn, false);
+    assert.equal(duel.start(1 - winner, 0), true);
     assert.equal(settle(duel).winner, winner);
     duel.advance();
   }

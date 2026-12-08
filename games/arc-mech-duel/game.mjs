@@ -1,5 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=fog-retaliation';
 import { paintShutter } from './battlefield.mjs?v=harbor-night';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=gold-payout';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -239,6 +240,8 @@ let gate=null;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const coinFeedback = makeCoinFeedback(byId('coin-effects'),byId('wallet'),byId('coins'),
+  byId('coin-delta'),verdict,motion,value=>number.format(value));
 
 function popup(title, body, view='') {
   dialog.dataset.view = view;
@@ -248,9 +251,9 @@ function popup(title, body, view='') {
 
 function showConsent() {
   popup('开始前请确认',
-    '<p>本游戏使用虚拟筹码，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
+    '<p>本游戏使用虚拟金币，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
     '<label><input id="age" type="checkbox">我已达到居住地的法定博彩年龄。</label>'+
-    '<label><input id="terms" type="checkbox">我同意仅使用游戏内虚拟筹码参与模拟竞猜。</label>'+
+    '<label><input id="terms" type="checkbox">我同意仅使用游戏内虚拟金币参与模拟竞猜。</label>'+
     '<div><button data-close>返回</button><button id="accept" class="primary" disabled>进入竞技场</button></div>');
   content.onchange = () => { byId('accept').disabled = !byId('age').checked || !byId('terms').checked; };
   byId('accept').onclick = () => {
@@ -272,18 +275,18 @@ function enter() {
 function showHelp() {
   popup('如何观战',
     '<ol><li>观察双方随机抽出的阵容，点按兵种查看详情。有主动技能的单位，生命条下方会显示技力条。</li>'+
-    '<li>分配虚拟筹码后观战。单位自动行动，点按暂停键旁的倍率可切换观战速度。</li>'+
+    '<li>分配虚拟金币后观战。单位自动行动，点按暂停键旁的倍率可切换观战速度。</li>'+
     '<li>技力会通过普攻或随时间积攒。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
     '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
-    '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。连中三次解锁一次全押。</li>'+
-    '<li>一轮挑战有十场比赛，最后以剩余筹码计分。</li></ol>'+
+    '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。第 4 场起可用 ALL IN，前两场都猜中则第 3 场可用。</li>'+
+    '<li>每局最多十场，最后以剩余金币计分。</li></ol>'+
     '<div><button class="primary" data-close>了解了</button></div>');
 }
 
 function showPause() {
   if (!state) return;
   popup('观战暂停',
-    '<div class="pause-stats"><span>回合 <b>'+state.round+' / 10</b></span><span>筹码 <b>'+number.format(state.chips)+'</b></span></div>'+
+    '<div class="pause-stats"><span>回合 <b>'+state.round+' / 10</b></span><span>金币 <b>'+number.format(state.chips)+'</b></span></div>'+
     '<div class="pause-actions">'+
       '<button data-close class="primary" autofocus><span class="pixel-icon icon-resume" aria-hidden="true"></span>继续</button>'+
       '<button id="restart"><span class="pixel-icon icon-restart" aria-hidden="true"></span>重新开局</button>'+
@@ -299,7 +302,7 @@ function showPause() {
 
 function showRestart() {
   popup('重新开始挑战？',
-    '<p>本局回合记录将清空，从第 1 场和 500 筹码重新开始。</p>'+
+    '<p>本局回合记录将清空，从第 1 场和 500 金币重新开始。</p>'+
     '<div class="restart-actions"><button id="cancel-restart">返回暂停</button><button id="confirm-restart" class="primary">确认重开</button></div>',
     'restart');
   byId('cancel-restart').focus();
@@ -413,17 +416,15 @@ function update() {
   fieldBrief.lastElementChild.textContent=fieldRule;
   fieldBrief.lastElementChild.hidden=!fieldRule;
   byId('round').textContent = state.round+' / 10';
-  byId('chips').textContent = number.format(state.chips);
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
   const complete = state.phase==='FINAL' || state.phase==='SETTLED' && state.round===10;
   document.querySelector('.choice').hidden = !scouting || !state.chips;
   syncFight();
-  fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无筹码 · 仅观战';
+  fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无金币 · 仅观战';
   const locked = byId('locked-stake');
-  locked.hidden = scouting || !state.stake;
-  if (!locked.hidden) locked.textContent = '本场'+(state.stakeAll?'全押':'投入')+' '+number.format(state.stake)+' 筹码'+
-    (watching?' · 已锁定':' · 返还 '+number.format(state.returned));
+  locked.hidden = !watching || !state.stake;
+  if (!locked.hidden) locked.textContent = (state.stakeAll?'ALL IN':'本场投入')+' '+number.format(state.stake)+' 金币 · 已锁定';
   teams.replaceChildren(...state.teams.map((team,side) => {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
@@ -467,12 +468,12 @@ function update() {
     };
     return card;
   }));
-  stakes.replaceChildren(...['10%','25%','50%','全押'].map((label,index)=>{
+  stakes.replaceChildren(...['10%','25%','50%','ALL IN'].map((label,index)=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=label;
     button.disabled=index===3&&!state.allIn;
-    button.title=button.disabled?'连续猜中三场后解锁':'';
+    button.title=button.disabled?'第 4 场解锁，前两场均猜中可提前至第 3 场':'';
     button.setAttribute('aria-pressed',String(selectedStake===index));
     button.onclick=()=>{
       selectedStake=index;
@@ -484,32 +485,39 @@ function update() {
   ledger.replaceChildren(...state.results.map(([round,winner,pick,net])=>{
     const entry=document.createElement('li');
     entry.textContent='第 '+round+' 场 · '+(winner<0?'平局':faction[winner]+'获胜')+
-      ' · '+(pick<0?'仅观战':sign(net)+' 筹码');
+      ' · '+(pick<0?'仅观战':sign(net)+' 金币');
     return entry;
   }));
+  const settling=verdict.hidden && !scouting && !watching;
   verdict.hidden=scouting||watching;
+  const tone=state.net>0?'win':state.net<0?'loss':'draw';
   if (!verdict.hidden) {
-    verdict.dataset.tone=state.net>0?'win':state.net<0?'loss':'draw';
+    verdict.dataset.tone=tone;
     const outcome=state.winner<0?'平局':faction[state.winner]+'获胜';
-    byId('verdict-round').textContent='第 '+state.round+' 场';
-    byId('verdict-title').textContent=state.busted?'筹码用尽':complete?'挑战结束':outcome;
-    byId('verdict-battle').textContent=complete?outcome:'';
-    byId('verdict-battle').hidden=!complete;
-    byId('verdict-net').textContent=state.stake?(state.net===0?'退回 '+number.format(state.returned):'净收益 '+sign(state.net)):'仅观战';
-    byId('verdict-balance').textContent='余额 '+number.format(state.chips);
+    byId('verdict-round').textContent='第 '+state.round+' 场'+(state.stakeAll?' · ALL IN':'')+(complete?' · 挑战结束':'');
+    byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'竞猜获胜':tone==='loss'?'竞猜失利':outcome;
+    byId('verdict-battle').textContent=outcome;
+    byId('verdict-battle').hidden=tone==='draw';
+    byId('verdict-summary').hidden=!state.stake;
+    byId('verdict-net').textContent=state.net===0?number.format(state.returned):sign(state.net);
+    byId('verdict-label').textContent=state.net===0?'本金退回':state.net<0?'金币损失':'金币净收益';
+    byId('verdict-return').textContent=number.format(state.returned);
+    byId('verdict-balance').textContent=number.format(state.chips);
     if (!verdict.classList.contains('arriving')) verdict.classList.add('arriving');
   } else {
     verdict.classList.remove('arriving','leaving');
   }
+  coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined,allIn:state.stakeAll});
   paint();
   queue();
 }
 
 function syncFight() {
+  game.toggleAttribute('data-all-in',state.phase==='SCOUT'?selectedStake===3:state.stakeAll);
   fight.disabled = !!gate || advancing || arena.marching || state.phase==='FIGHT' ||
     (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
   if (state.phase==='SCOUT' && state.chips) {
-    const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 筹码';
+    const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 金币';
     if (stakePreview.textContent!==amount) stakePreview.textContent=amount;
   }
 }
@@ -637,6 +645,7 @@ function step(now) {
 }
 
 function resetBattleView() {
+  coinFeedback.finish();
   last=0;
   pending=0;
   advancing=false;
@@ -726,7 +735,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=fog-retaliation'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=gold-payout'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
