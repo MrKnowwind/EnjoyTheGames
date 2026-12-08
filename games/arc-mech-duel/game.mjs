@@ -330,8 +330,8 @@ function showUnit(unit, side) {
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   card.querySelector('h3').textContent = name;
   const bio = content.querySelector('.unit-background');
-  const background = backgrounds[side][unit.art];
-  bio.textContent = background ?? '';
+  bio.textContent = backgrounds[side][unit.art] ?? '';
+  bio.hidden = !bio.textContent;
   const timing = content.querySelector('.skill-timing');
   timing.textContent = unit.charge!=='NONE' && unit.openingEnergy>0 ? '初始技力 '+unit.openingEnergy+' / 100' : '';
   const list = content.querySelector('.boss-details');
@@ -369,7 +369,6 @@ function showUnit(unit, side) {
     detailButton.setAttribute('aria-pressed',String(detailed));
     describeMechanic(description,detailed?detail:summary);
     timing.hidden = !detailed || !timing.textContent;
-    bio.hidden = !detailed || !background;
     for (const entry of entries) describeMechanic(entry.description,detailed?entry.detail:entry.summary);
   }
   briefButton.onclick = () => showDescription(false);

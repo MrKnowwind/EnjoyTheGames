@@ -5,7 +5,7 @@
 - 平台项目在 `D:/xzh/enjoythegames`，游戏 ID 为 `arc-mech-duel`。[线上玩家入口](https://mrknowwind.github.io/EnjoyTheGames/play.html?game=arc-mech-duel)
 - 可编辑的 H5 战斗源码在 `D:/xzh/native-games-web/clash/`。`Breeds.kt` 定义单位、费用和初始技力，`Clash.kt` 处理战斗、AI 和技能，`AttackArea.kt` 负责范围判定，`Host.kt` 导出浏览器所需的状态和事件，`HornRun.kt` 负责阵容抽取和筹码结算。
 - `games/arc-mech-duel/engine.mjs` 是 Kotlin/JS 构建产物。在本地源码修改战斗规则后重新打包。画面、音效事件、单位卡和中文文案直接维护在 `games/arc-mech-duel/`。素材原稿及像素图集脚本位于 `D:/xzh/native-games-web` 的 `art/` 和 `clash-*.py`。
-- `game.mjs` 中的 `skills`、`summaries`、`traits` 和 `traitSummaries` 分别提供详细和简约文案。单位卡默认简约，突出机制并隐藏具体数值。修改机制时同步检查两种描述。
+- `game.mjs` 中的 `skills`、`summaries`、`traits` 和 `traitSummaries` 分别提供详细和简约文案。单位卡默认简约，突出机制并隐藏具体数值。两种描述均显示已有的单位故事。修改机制时同步检查两种描述。
 
 ## 当前战斗约定
 
