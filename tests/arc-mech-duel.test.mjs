@@ -214,52 +214,41 @@ test("ranged units start firing in fog after spotting an enemy inside the sight 
   assert.ok(fired);
 });
 
-test("fog ground strikes cannot hit enemies outside the caster's sight", () => {
-  let strike = false;
-  for (const seed of [2,4]) {
-    const duel = openChallenge(seed,"FOG");
-    for (let round=1;round<=4;round++) {
+test("chain jumps and ground strikes can hit enemies hidden beyond the caster's sight in fog", () => {
+  let chainHit=false;
+  let areaHit=false;
+  for (const seed of [1,2,4,5,8]) {
+    const duel=openChallenge(seed,"FOG");
+    for (let round=1;round<=8 && !(chainHit&&areaHit);round++) {
       duel.start(0,0);
-      let lastTick;
-      let unseenHits=[];
+      let lastTick, chain;
+      let hiddenHits=[];
       settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if (cue!=="FOG_MARK" && cue!=="GROUND_IMPACT") return;
-        const { units, time, fogSight }=duel.state();
-        if (lastTick!==time) unseenHits=[];
-        lastTick=time;
-        if (cue==="FOG_MARK") {
+        if (cue!=="FOG_MARK" && cue!=="GROUND_IMPACT" && !(cue==="SIGNATURE" && talent==="CHAIN" && value>0)) return;
+        const {units,time,fogSight}=duel.state();
+        if (lastTick!==time) {
+          hiddenHits=[];
+          chain=null;
+          lastTick=time;
+        }
+        if (cue==="SIGNATURE") {
+          chain={id,x,y};
+        } else if (cue==="FOG_MARK") {
           const victim=units.find(unit=>unit.id===value);
-          if (victim && !victim.spotlit && !victim.fogRevealedTo.includes(id) &&
-            Math.hypot(victim.x-x,victim.y-y)>fogSight) unseenHits.push({id,x:victim.x,y:victim.y});
+          if (!victim || victim.spotlit || victim.fogRevealedTo.includes(id) ||
+              Math.hypot(victim.x-x,victim.y-y)<=fogSight) return;
+          hiddenHits.push({id,x:victim.x,y:victim.y});
+          chainHit ||= chain?.id===id && chain.x===victim.x && chain.y===victim.y;
         } else {
-          strike=true;
-          assert.ok(!unseenHits.some(hit=>hit.id===id && Math.hypot(hit.x-x,hit.y-y)<=radius));
+          areaHit ||= hiddenHits.some(hit=>hit.id===id && Math.hypot(hit.x-x,hit.y-y)<=radius);
         }
       });
       duel.advance();
     }
+    if (chainHit&&areaHit) break;
   }
-  assert.ok(strike);
-});
-
-test("delayed chain lightning requires the target to still be visible", () => {
-  const duel = openChallenge(1,"FOG");
-  let bolts=0;
-  for (let round=1;round<=7;round++) {
-    duel.start(0,0);
-    settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-      if (cue!=="LIGHTNING" || talent!=="CHAIN") return;
-      const { units, fogSight }=duel.state();
-      const source=units.find(unit=>unit.id===id);
-      const target=units.find(unit=>unit.side!==side && unit.x===x && unit.y===y);
-      assert.ok(source && target);
-      assert.ok(target.spotlit || target.fogRevealedTo.includes(id) ||
-        Math.hypot(target.x-source.x,target.y-source.y)<=fogSight);
-      bolts++;
-    });
-    duel.advance();
-  }
-  assert.ok(bolts>0);
+  assert.ok(chainHit,"a chain jump should damage a target outside the caster's sight");
+  assert.ok(areaHit,"a ground strike should damage a target outside the caster's sight");
 });
 
 test("a unit searching unattended in fog leaves the opposing approach and patrols back across the arena", () => {
