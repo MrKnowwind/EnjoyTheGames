@@ -1,5 +1,5 @@
-import { loadSprites, makeArena } from './arena.mjs?v=night-fog';
-import { paintShutter } from './battlefield.mjs?v=night-fog';
+import { loadSprites, makeArena } from './arena.mjs?v=harbor-night';
+import { paintShutter } from './battlefield.mjs?v=harbor-night';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];

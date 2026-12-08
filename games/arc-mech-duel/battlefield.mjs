@@ -137,6 +137,8 @@ export function makeFogSight(ctx) {
   const mask=Object.assign(document.createElement('canvas'),{width:640,height:312});
   const shade=mask.getContext('2d');
   shade.scale(2,2);
+  const night=Object.assign(document.createElement('canvas'),{width:mask.width,height:mask.height});
+  const darkness=night.getContext('2d');
   const light=Object.assign(document.createElement('canvas'),{width:96,height:96});
   const lamp=light.getContext('2d');
   const falloff=lamp.createRadialGradient(48,48,0,48,48,48);
@@ -159,6 +161,16 @@ export function makeFogSight(ctx) {
       const x=positionX(unit), y=floorY(unit.y);
       shade.drawImage(light,x-radius,y-height,radius*2,height*2);
     }
+    shade.clearRect(0,0,320,52); // The harbor floor starts at row 104 of the 640 × 312 backdrop.
+
+    // Lift the deep night tint around light sources before adding their glow.
+    darkness.globalCompositeOperation='copy';
+    darkness.fillStyle='#020011ad';
+    darkness.fillRect(0,0,night.width,night.height);
+    darkness.globalCompositeOperation='destination-out';
+    darkness.drawImage(mask,0,0);
+    ctx.drawImage(night,0,0,320,156);
+
     // Tint overlapping lights together so a crowded formation stays softly lit.
     shade.globalCompositeOperation='source-in';
     shade.fillStyle='#83b7dc64';
