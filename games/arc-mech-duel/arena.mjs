@@ -4,7 +4,7 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {paintTerrain, paintLandmarks} from './battlefield.mjs?v=battlefields';
+import {paintBattlefieldGround, paintCover} from './battlefield.mjs?v=arena-art';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -168,7 +168,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, background, sprites, reducedMotion) {
+export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -181,15 +181,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   terrain.height = canvas.height;
   const flat = terrain.getContext('2d');
   flat.imageSmoothingEnabled=false;
-  const scale = Math.max(canvas.width/background.width, canvas.height/background.height);
-  const w = background.width*scale, h = background.height*scale;
   let terrainName;
   function prepareTerrain(name) {
     if (terrainName===name) return;
     terrainName=name;
-    if (name && name!=='COURTYARD') paintTerrain(flat,name);
-    else {
-      flat.drawImage(background,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+    flat.drawImage(backgrounds[name],0,0,terrain.width,terrain.height);
+    if (name==='COURTYARD') {
       flat.fillStyle='#24182b32';
       flat.fillRect(0,0,canvas.width,canvas.height);
     }
@@ -479,7 +476,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       ctx.scale(canvas.width/320,canvas.height/156);
       ctx.save();
       ctx.translate(dx/2,dy/2);
-      paintLandmarks(ctx,state,animationTime,reducedMotion.matches);
+      paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);
@@ -504,7 +501,13 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true);
-      if (!hideUnits) state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
+      const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
+      let rock=0;
+      if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
+        while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
+        paintUnit(unit,animationTime);
+      }
+      while(rock<cover.length) paintCover(ctx,cover[rock++]);
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false);
       let settlement;
       for (const fx of effects) {

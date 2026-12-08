@@ -1,11 +1,5 @@
 import {floorY} from './combat-effects.mjs?v=battlefields';
 
-const themes = {
-  MINES: {sky:'#3b2029', horizon:'#a64b36', floor:'#30272c', seam:'#65403e', light:'#f89950', dark:'#251c24'},
-  RUINS: {sky:'#251d3f', horizon:'#68577d', floor:'#373742', seam:'#666679', light:'#b0a7cf', dark:'#211f32'},
-  FOG: {sky:'#172e43', horizon:'#4d7d83', floor:'#264044', seam:'#456169', light:'#a4dfd7', dark:'#152d37'},
-};
-
 function polygon(ctx, points, color) {
   ctx.beginPath();
   ctx.moveTo(...points[0]);
@@ -81,97 +75,91 @@ export function paintShutter(canvas, arcane) {
   ctx.restore();
 }
 
-export function paintTerrain(ctx, name) {
-  const theme=themes[name];
-  ctx.save();
-  ctx.scale(ctx.canvas.width/320,ctx.canvas.height/156);
-  const sky=ctx.createLinearGradient(0,0,0,59);
-  sky.addColorStop(0,theme.sky);
-  sky.addColorStop(1,theme.horizon);
-  ctx.fillStyle=sky;
-  ctx.fillRect(0,0,320,62);
-  for (let i=0;i<24;i++) {
-    const x=i*15-12, height=11+(i*29+13)%35;
-    const y=55-height;
-    if (name==='MINES') {
-      ctx.fillStyle=i%3===0?'#4b2930':theme.dark;
-      ctx.fillRect(x,y,12+(i%3)*3,height);
-      ctx.fillRect(x+5,y-6,3,6);
-      ctx.fillStyle=theme.light;
-      for (let row=y+5;row<48;row+=7) ctx.fillRect(x+3,row,i%3===0?5:2,1);
-    } else if (name==='RUINS') {
-      polygon(ctx,[[x,56],[x+2,y+6],[x+7,y],[x+11,y+3],[x+14,56]],i%2?theme.dark:'#3f364f');
-      if (i%4===0) polygon(ctx,[[x+3,54],[x+8,y+9],[x+14,54]],'#807094');
-    } else {
-      polygon(ctx,[[x-14,57],[x+4,y+3],[x+13,y+12],[x+28,57]],i%2?'#23434e':'#36565d');
-      ctx.fillStyle='#203745';
-      ctx.fillRect(x+5,y+21,2,35);
+const rockProfiles = [
+  {foot:[[-.62,-.71],[.42,-.75],[.92,-.23],[.86,.51],[.22,.91],[-.64,.72],[-.96,.17]], height:.86, breaks:[0,.02,.04,0,.12,.10,.20]},
+  {foot:[[-.55,-.75],[.43,-.8],[.92,-.30],[.85,.48],[.35,.86],[-.49,.86],[-.92,.37],[-.94,-.28]], height:1.10, breaks:[.15,.04,.25,.09,0,.04,.18,.31]},
+  {foot:[[-.48,-.77],[.25,-.86],[.76,-.58],[.97,.01],[.54,.74],[-.17,.81],[-.89,.40],[-.91,-.24]], height:.61, breaks:[.03,.12,0,.06,.17,.10,.21,.26]},
+];
+
+function makeCoverArt(radius,shape) {
+  const margin=Math.ceil(radius)+5;
+  const canvas=Object.assign(document.createElement('canvas'),{width:margin*2+6,height:margin*3});
+  const ctx=canvas.getContext('2d');
+  const y=margin*2;
+  const profile=rockProfiles[shape];
+  const base=profile.foot.map(([x,depth])=>[Math.round(margin+x*radius),Math.round(y+depth*radius*.73)]);
+  const top=profile.foot.map(([x,depth],i)=>[
+    Math.round(margin+x*radius*.79-radius*.09),
+    Math.round(y+depth*radius*.73*.79-radius*(profile.height-profile.breaks[i])),
+  ]);
+  // Walkable ground uses a compressed depth axis; elevation stays vertical.
+  polygon(ctx,base.map(([x,dy])=>[x+3,dy+1]),'#171a18aa');
+  polygon(ctx,base,'#3e3b32');
+  for(let i=0;i<base.length;i++) {
+    const next=(i+1)%base.length;
+    if (base[next][0]>=base[i][0]) continue;
+    const face=['#726752','#645948','#544a3f'][(i+shape)%3];
+    polygon(ctx,[top[i],top[next],base[next],base[i]],face);
+    const [ax,ay]=base[i], [bx,by]=base[next];
+    polygon(ctx,[[ax,ay-2],[bx,by-2],[bx,by],[ax,ay]],'#494735');
+    if (ax-bx>5) {
+      for(let fleck=0;fleck<5;fleck++) {
+        const along=(fleck+1)/6, up=.24+(fleck*7+i)%6*.102;
+        const groundX=ax+(bx-ax)*along, groundY=ay+(by-ay)*along;
+        const capX=top[i][0]+(top[next][0]-top[i][0])*along;
+        const capY=top[i][1]+(top[next][1]-top[i][1])*along;
+        ctx.fillStyle=fleck%2?'#9b8b6c':'#4e4b3b';
+        ctx.fillRect(Math.round(groundX+(capX-groundX)*up),Math.round(groundY+(capY-groundY)*up),1+fleck%2,1);
+      }
     }
   }
-  ctx.fillStyle=theme.dark;ctx.fillRect(0,53,320,8);
-  ctx.fillStyle=theme.light;ctx.globalAlpha=.55;ctx.fillRect(0,55,320,1);ctx.globalAlpha=1;
-  ctx.fillStyle=theme.floor;ctx.fillRect(0,61,320,95);
-  for (let row=0,y=61;y<156;y+=7+row*.7,row++) {
-    const step=16+row*3;
-    for (let column=0,x=(row%2?-step/2:0);x<320;x+=step,column++) {
-      ctx.fillStyle=(column*13+row*7)%5===0?theme.seam:theme.dark;
-      ctx.globalAlpha=.25+(column*13+row*7)%4*.10;
-      ctx.fillRect(Math.round(x)+1,Math.round(y)+1,step-2,6+row*.7);
-      ctx.fillStyle=theme.light;
-      ctx.globalAlpha=.14;ctx.fillRect(Math.round(x)+1,Math.round(y)+1,step-4,1);
-    }
-  }
-  ctx.globalAlpha=1;
-  const edge=ctx.createRadialGradient(160,97,30,160,97,172);
-  edge.addColorStop(0,'#0000');edge.addColorStop(1,'#0c0b1799');
-  ctx.fillStyle=edge;ctx.fillRect(0,0,320,156);
-  if (name==='MINES') {
-    for (const side of [-1,1]) for (let y=66;y<153;y+=9) {
-      const x=160+side*(45+(y-66)*.14);
-      polygon(ctx,[[x-3,y+4],[x,y],[x+4,y],[x+1,y+4]],'#ab6b34');
-    }
-  }
-  ctx.restore();
+  const split=[Math.round(margin-radius*.17),Math.round(y-radius*(profile.height+.13))];
+  polygon(ctx,top,'#938971');
+  polygon(ctx,[top.at(-1),top[0],top[1],split],'#b8ac8b');
+  polygon(ctx,[top[1],top[2],top[3],split],'#a4977a');
+  polygon(ctx,[split,top[3],top[4],top[5]],'#8d8269');
+  ctx.fillStyle='#62644a';
+  ctx.fillRect(split[0],split[1],2,1);ctx.fillRect(split[0]+2,split[1]+1,2,1);
+  ctx.fillRect(split[0]+3,split[1]+2,1,2);ctx.fillRect(split[0]+4,split[1]+4,2,1);
+  ctx.fillStyle='#76764e';ctx.fillRect(top[0][0]+2,top[0][1]+2,3,1);
+  return {canvas,anchorX:margin,anchorY:y};
 }
 
-export function paintLandmarks(ctx,state,time,reduced) {
-  for (const {x,y,radius,shape} of state.cover??[]) {
-    const py=floorY(y);
-    const r=radius;
-    const height=[15,24,11][shape];
-    const boundary=[[-.9,.13],[-.65,-.55],[.13,-.69],[.87,-.31],[.95,.31],[.18,.69],[-.65,.56]];
-    const base=boundary.map(([a,b])=>[x+a*r,py+b*r]);
-    const top=base.map(([a,b],i)=>[a+((i+shape)%3-1)*1.8,b-height+(i%2)*2]);
-    polygon(ctx,base.map(([a,b])=>[a+3,b+2]),'#131522a0');
-    for (const i of [0,1,2,3,4,5,6]) {
-      const next=(i+1)%base.length;
-      polygon(ctx,[top[i],top[next],base[next],base[i]],['#353346','#443c54','#504960','#524e63','#716781','#605570','#494056'][i]);
-    }
-    polygon(ctx,top,'#92869d');
-    polygon(ctx,[top[0],top[1],top[2],[x+2,py-height]],'#b9a8bb');
-    polygon(ctx,[[x+1,py+4],[x-1,py-6],[x+4,py-12],[x+5,py-9],[x+1,py-4]],'#b58dd9');
-  }
+const coverArt = new Map();
+export function paintCover(ctx,{x,y,radius,shape}) {
+  const key=radius+'-'+shape;
+  if(!coverArt.has(key)) coverArt.set(key,makeCoverArt(radius,shape));
+  const {canvas,anchorX,anchorY}=coverArt.get(key);
+  ctx.drawImage(canvas,Math.round(x)-anchorX,Math.round(floorY(y))-anchorY);
+}
+
+export function paintBattlefieldGround(ctx,state,time,reduced) {
   for (const {x,y,radius,progress} of state.mines??[]) {
     const py=floorY(y);
     if (progress>=0) {
       ctx.beginPath();ctx.ellipse(x,py,radius,radius*.73,0,0,2*Math.PI);
-      ctx.fillStyle='#ff3c493a';ctx.fill();
-      ctx.lineWidth=1.4;ctx.strokeStyle='#ff5964';ctx.stroke();
+      ctx.fillStyle='#ff3c4934';ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='#592332ce';ctx.stroke();
+      ctx.lineWidth=1.4;ctx.strokeStyle='#ff7b75';ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,py,radius*progress,radius*.73*progress,0,0,2*Math.PI);
-      ctx.fillStyle='#ff495b68';ctx.fill();
+      ctx.fillStyle='#ff495b74';ctx.fill();
     }
-    polygon(ctx,[[x-6,py],[x-3,py-4],[x+4,py-4],[x+6,py],[x+3,py+3],[x-3,py+3]],'#151725');
-    ctx.fillStyle=progress>=0?'#fff1bb':reduced||Math.sin(time*3)>0?'#e19a54':'#8e5044';
-    ctx.fillRect(Math.round(x)-2,Math.round(py)-2,5,2);
+    const cx=Math.round(x), cy=Math.round(py);
+    polygon(ctx,[[cx-6,cy],[cx-3,cy-3],[cx+3,cy-3],[cx+6,cy],[cx+4,cy+3],[cx-4,cy+3]],'#141319');
+    ctx.fillStyle='#5b4b40';ctx.fillRect(cx-4,cy-1,8,2);
+    ctx.fillStyle=progress>=0?'#ffe2c0':reduced||Math.sin(time*3+x*.09)>0?'#ffab6e':'#9d6653';
+    ctx.fillRect(cx-2,cy-1,4,1);
   }
   if (state.arena==='FOG') {
-    for(let i=0;i<6;i++) {
-      const x=(i*67+(reduced?0:time*(4+i%3)))%425-45;
-      const y=47+i*17;
-      ctx.save();ctx.translate(x,y);ctx.scale(1,.21);
-      const fog=ctx.createRadialGradient(0,0,0,0,0,97);
-      fog.addColorStop(0,'#bedbd849');fog.addColorStop(1,'#a9d8d800');
-      ctx.fillStyle=fog;ctx.fillRect(-97,-97,194,194);ctx.restore();
+    for(let i=0;i<7;i++) {
+      const drift=reduced?0:time*(4+i%3);
+      const x=(i*73+drift)%464-72;
+      const y=52+i*15+Math.sin(i*2)*4;
+      ctx.save();ctx.translate(x,y);ctx.scale(1,i%2?.12:.19);
+      const fog=ctx.createRadialGradient(0,0,0,0,0,111);
+      fog.addColorStop(0,i%2?'#a6cbc744':'#b8d8d454');
+      fog.addColorStop(.53,'#90b9bc26');fog.addColorStop(1,'#a9d8d800');
+      ctx.fillStyle=fog;ctx.fillRect(-111,-111,222,222);ctx.restore();
     }
   }
 }

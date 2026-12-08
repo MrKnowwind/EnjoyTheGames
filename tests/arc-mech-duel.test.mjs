@@ -39,6 +39,21 @@ test("a challenge keeps its battlefield between rounds and rotates it on restart
   }
 });
 
+test("the minefield covers both flanks and the middle without mining either starting formation", () => {
+  for (let seed = 1; seed <= 24; seed++) {
+    const duel = setup(seed);
+    duel.reset();
+    const { mines, units } = duel.state();
+    assert.equal(mines.length, 7);
+    assert.equal(mines.filter(mine => mine.x < 128).length, 2);
+    assert.equal(mines.filter(mine => mine.x > 192).length, 2);
+    for (const [i, mine] of mines.entries()) {
+      assert.ok(units.every(unit => Math.hypot(unit.x - mine.x, unit.y - mine.y) >= 13));
+      assert.ok(mines.slice(i + 1).every(other => Math.hypot(other.x - mine.x, other.y - mine.y) >= 30));
+    }
+  }
+});
+
 test("the first grounded unit to step on a mine starts a neutral 0.7 second warning", () => {
   const duel = setup(1);
   duel.reset();
@@ -51,8 +66,8 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
       if (cue === "MINE_ARM") {
         const { time, units, mines } = duel.state();
         const trigger = units.find(unit => unit.id === actor);
-        assert.ok(trigger.hp > 0 && !trigger.hovering && Math.hypot(trigger.x - x, trigger.y - y) <= 10);
-        assert.ok(Math.abs(life - .7) < .0001 && side === -1 && radius === 27);
+        assert.ok(trigger.hp > 0 && !trigger.hovering && Math.hypot(trigger.x - x, trigger.y - y) <= 9);
+        assert.ok(Math.abs(life - .7) < .0001 && side === -1 && radius === 24);
         assert.ok(mines.find(mine => mine.x === x && mine.y === y).progress < .001);
         assert.ok(!armed.has(key));
         armed.set(key, time);
@@ -68,7 +83,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("ruins intercept a straight shot at the edge of cover", () => {
-  const duel = setup(1);
+  const duel = setup(5);
   duel.reset();
   duel.reset();
   assert.ok(new Set(duel.state().cover.map(rock => rock.shape)).size > 1);
@@ -102,6 +117,25 @@ test("fog hides distant enemies until scouting and briefly reveals units struck 
     marked = duel.state().units.some(unit => revealed.has(unit.id) && unit.fogMarked);
   }
   assert.ok(marked);
+});
+
+test("in fog a ranged unit can see an unmarked target inside the expanded sight radius", () => {
+  const duel = setup(2);
+  for (let i = 0; i < 3; i++) duel.reset();
+  duel.start(0, 0);
+  let fired = false;
+  for (let tick = 0; tick < 180 && !fired; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty) => {
+      if (cue !== "RUNE") return;
+      const target = duel.state().units.find(unit => unit.x === tx && unit.y === ty && unit.hp > 0);
+      const range = Math.hypot(tx - x, ty - y);
+      if (target && !target.fogMarked) {
+        assert.ok(range <= 50);
+        fired ||= range > 42;
+      }
+    });
+  }
+  assert.ok(fired);
 });
 
 test("a time-regenerating unit gains five charge per second without attacking", () => {

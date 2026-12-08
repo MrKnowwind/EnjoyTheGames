@@ -1,12 +1,12 @@
-import { loadSprites, makeArena } from './arena.mjs?v=battlefields';
-import { paintShutter } from './battlefield.mjs?v=battlefields';
+import { loadSprites, makeArena } from './arena.mjs?v=arena-art';
+import { paintShutter } from './battlefield.mjs?v=arena-art';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const fields = {
   COURTYARD:['裂隙竞技场',''],
-  MINES:['熔渣雷区','场中央随机布雷。首个踩中的地面单位触发，0.7 秒后炸伤红圈内双方单位。'],
+  MINES:['熔渣雷区','场中央及两翼随机布下 7 枚地雷。地面单位踩中后，0.7 秒后炸伤红圈内双方单位。'],
   RUINS:['断柱遗迹','障碍物遮挡远程视线和直射弹道。迫击、手雷等抛射攻击可以越过障碍。'],
   FOG:['潮雾渡口','单位在雾中搜寻敌人。被对手击中的单位会在全场暴露 1.5 秒。'],
 };
@@ -721,15 +721,16 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=battlefields'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
+    import('./engine.mjs?v=arena-art'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
+    decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/logo-pixel.webp'),
   ]);
   api=setup();
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas);
-  arena=makeArena(document.querySelector('.arena canvas'),background,sprites,motion);
+  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));

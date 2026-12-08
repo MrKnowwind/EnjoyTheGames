@@ -1,0 +1,14 @@
+Arc Mech Duel battlefield backgrounds
+
+These three backgrounds were generated with the built-in OpenAI ImageGen tool for this game on 2026-12-08. The final generation used text prompts without an input image. Each composition reserves the foreground as a flat combat surface and confines its largest silhouettes to the distant edge.
+
+arena-slag-quarry.webp
+An asymmetric open-pit basalt quarry. A diagonal mining conveyor enters from the left, terraced benches recede near the center, and a round ore tunnel defines the right skyline. The playable floor is compacted volcanic grit with dust, soot and worn tracks.
+
+arena-broken-arch.webp
+A moss-grown ruin in a green valley. Open terraces and a distant ridge contrast with a large broken aqueduct on the right. The floor uses broad irregular limestone joints and fragments of mosaic along the edges.
+
+arena-mist-harbor.webp
+A midnight harbor with a leaning lighthouse on the far left, open water beyond the rear edge, and a small fishing pier with moored vessels on the right. The playable floor is a rain-dark wooden dock.
+
+The generated originals were aligned to the same rear edge and resampled to a 320 × 156 pixel grid with a 120-colour palette. The release assets are 640 × 312 lossless WebP files upscaled by nearest neighbour. Obstacles, mines and moving fog are rendered by the game.
