@@ -39,6 +39,17 @@ export function makeThreatEffects(ctx,reduced) {
     if(outline) { ctx.strokeStyle=tone+outline; ctx.lineWidth=1.45; ctx.stroke(); }
   }
 
+  function railLane(span,radius) {
+    const corner=Math.min(radius*.6,span*.5);
+    ctx.beginPath();
+    ctx.moveTo(corner,-radius);
+    ctx.lineTo(span,-radius); ctx.lineTo(span,radius); ctx.lineTo(corner,radius);
+    ctx.quadraticCurveTo(0,radius,0,radius-corner);
+    ctx.lineTo(0,corner-radius);
+    ctx.quadraticCurveTo(0,-radius,corner,-radius);
+    ctx.closePath();
+  }
+
   function drawWarning(area,overlap=false) {
     const {shape,x,y,toX,toY,halfAngle,radius,side,progress,talent}=area;
     const color=colors[side]||colors[0];
@@ -50,9 +61,20 @@ export function makeThreatEffects(ctx,reduced) {
       ctx.rotate(Math.atan2(dy,dx));
       if (shape==='LINE') {
         const span=Math.hypot(dx,dy);
-        ctx.fillStyle=color+'1d'; ctx.fillRect(0,-radius,span,2*radius);
-        ctx.fillStyle=color+fill; ctx.fillRect(0,-radius,span*progress,2*radius);
-        ctx.strokeStyle=color+'ed'; ctx.lineWidth=1.5; ctx.strokeRect(0,-radius,span,2*radius);
+        if (talent==='DUSK_SHOT') {
+          railLane(span,radius);
+          ctx.fillStyle=color+'19'; ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle=color+(overlap?'23':'38'); ctx.fillRect(0,-radius,span*progress,2*radius);
+          ctx.restore();
+          ctx.strokeStyle=color+'b0'; ctx.lineWidth=1.15; ctx.stroke();
+          const scan=span*progress;
+          if (!reduced()) line(scan,-radius*.78,scan,radius*.78,'#c7faff8c',1.3);
+        } else {
+          ctx.fillStyle=color+'1d'; ctx.fillRect(0,-radius,span,2*radius);
+          ctx.fillStyle=color+fill; ctx.fillRect(0,-radius,span*progress,2*radius);
+          ctx.strokeStyle=color+'ed'; ctx.lineWidth=1.5; ctx.strokeRect(0,-radius,span,2*radius);
+        }
         for (let i=1;i<5;i++) {
           const pos=span*i/5;
           path([[pos-3,-radius*.30],[pos,radius*.04],[pos-3,radius*.36]],null,color+'b0');
@@ -186,21 +208,37 @@ export function makeThreatEffects(ctx,reduced) {
       return;
     }
     if(talent==='DUSK_SHOT') {
-      if(back) return;
-      const offset=11/Math.hypot(toX-x,toY-y);
-      const sx=mix(x,toX,offset), sy=mix(y,toY,offset)-12;
-      const beamEnd=t<.15?ease(t/.15):1;
-      const tx=mix(sx,toX,beamEnd),ty=mix(sy,toY-13,beamEnd);
-      const fade=(1-t)**1.7;
-      line(sx,sy,tx,ty,'#174487bb',radius*1.35*fade+1);
-      line(sx,sy,tx,ty,color+'df',radius*.71*fade+.75);
-      if(t<.54) line(sx,sy,tx,ty,'#edffff',2.6*(1-t));
-      if (!reduced()) for(let i=1;i<19;i++) {
-        const step=beamEnd*i/19;
-        const px=mix(sx,toX,step),py=mix(sy,toY-13,step);
-        const edge=(i%2?1:-1)*(3+(i%4))*fade;
-        if(t<i*.021+.30) gem(px,py+edge-3*p,1.2+i%3*.24,color);
+      const span=Math.hypot(toX-x,toY-y);
+      if (span<=12) return;
+      const quiet=reduced();
+      const offset=12/span;
+      const length=(span-12)*(quiet?1:ease(t/.13));
+      const width=Math.max(2,radius*(.28+.63*(1-p)));
+      ctx.save();
+      ctx.translate(mix(x,toX,offset),mix(y,toY,offset)-12);
+      ctx.rotate(Math.atan2(toY-y,toX-x));
+      ctx.lineCap='round';
+      if (back) {
+        line(0,0,length,0,'#367fe94a',width*2.7);
+      } else {
+        const light=ctx.createLinearGradient(0,-width,0,width);
+        light.addColorStop(0,'#4c9cff00');
+        light.addColorStop(.27,'#76ccff64');
+        light.addColorStop(.5,'#baf8ffaf');
+        light.addColorStop(.73,'#76ccff64');
+        light.addColorStop(1,'#4c9cff00');
+        line(0,0,length,0,light,width*2);
+        line(1,0,length,0,'#e3fbff9c',Math.max(.8,width*.19));
+        if(t<.58) {
+          ring(0,0,2.4+4*p,4.8+8*p,'#b7eeffa6',1.15);
+          ring(4,0,2+2*p,3.4+5*p,'#65baff90',.85);
+        }
+        if (!quiet) for(let i=0;i<12;i++) {
+          const px=length*(.028+i*.055), py=(i%2?1:-1)*(width*.45+3*p+i%4);
+          if(t<.32+i*.018) line(px,py,px+3+i%4,py,'#8ed9ff90',i%3===0?1.25:.75);
+        }
       }
+      ctx.restore();
       return;
     }
     if(talent==='GALE'||talent==='EXECUTE') {

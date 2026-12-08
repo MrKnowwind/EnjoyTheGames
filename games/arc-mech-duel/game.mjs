@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=unit-cards';
+import { loadSprites, makeArena } from './arena.mjs?v=arena-flow';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -205,6 +205,7 @@ const backgrounds = [
 ];
 const dialog = document.querySelector('dialog');
 const content = byId('dialog-content');
+const game = byId('game');
 const teams = byId('teams');
 const fight = byId('fight');
 const stakes = byId('stakes');
@@ -214,6 +215,10 @@ const calloutRows = new Map();
 const speedButton = byId('battle-speed');
 const verdict = byId('verdict');
 const alert = byId('arena-alert');
+const clock = byId('clock');
+const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
+const stakePreview = byId('stake-preview');
+const stakeRates = [10,25,50,100];
 const number = new Intl.NumberFormat('zh-CN');
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
@@ -374,6 +379,7 @@ function showUnit(unit, side) {
 
 function update() {
   state = api.state();
+  game.dataset.phase = state.phase.toLowerCase();
   byId('round').textContent = state.round+' / 10';
   byId('chips').textContent = number.format(state.chips);
   const scouting = state.phase==='SCOUT';
@@ -436,6 +442,7 @@ function update() {
     button.onclick=()=>{
       selectedStake=index;
       for (const [i, control] of Array.from(stakes.children).entries()) control.setAttribute('aria-pressed',String(index===i));
+      syncFight();
     };
     return button;
   }));
@@ -463,12 +470,23 @@ function update() {
 function syncFight() {
   fight.disabled = advancing || arena.marching || state.phase==='FIGHT' ||
     (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
+  if (state.phase==='SCOUT' && state.chips) {
+    const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 筹码';
+    if (stakePreview.textContent!==amount) stakePreview.textContent=amount;
+  }
 }
 
 function paint() {
-  for (const [i, id] of ['tech-hp','magic-hp'].entries()) byId(id).value=state.hp[i];
-  const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?Math.floor(state.time)+'秒':'结束';
-  const clock=byId('clock');
+  for (const [i, {meter,label}] of healthMeters.entries()) {
+    const percent=String(Math.round(Math.min(1,Math.max(0,state.hp[i]))*100));
+    if (meter.getAttribute('aria-valuenow')===percent) continue;
+    meter.setAttribute('aria-valuenow',percent);
+    meter.style.setProperty('--life',Number(percent)/100);
+    label.textContent=percent+'%';
+  }
+  const seconds=Math.floor(state.time);
+  const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?
+    String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'结束';
   if (clock.textContent!==timer) clock.textContent=timer;
   const zone = state.phase==='FIGHT'
     ? state.time>=45?'ring':state.attackBoost>1?'frenzy':'' : '';
@@ -502,7 +520,9 @@ function paint() {
       row.dataset.count=cast.count;
       row.lastElementChild.textContent=(cast.label?cast.label+' · ':'')+skills[cast.talent][0]+(cast.count>1?' ×'+cast.count:'');
     }
-    row.style.setProperty('--slot',--slotsBySide[cast.side]);
+    const slot=--slotsBySide[cast.side];
+    row.style.setProperty('--slot',slot);
+    row.dataset.slot=slot;
     row.classList.toggle('leaving',cast.leaving);
   }
 }
@@ -577,6 +597,7 @@ fight.onclick = () => {
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
     resetBattleView();
+    arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
     update();
   } else if (!motion.matches && (state.phase==='FINAL' || state.round<10)) {
     advancing=true;
@@ -619,7 +640,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=unit-cards'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=arena-flow'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),

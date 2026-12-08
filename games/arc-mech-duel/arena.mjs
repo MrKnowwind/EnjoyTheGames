@@ -1,7 +1,7 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=prayer-burst';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=arena-flow';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
-import {makeThreatEffects} from './threat-effects.mjs?v=unit-cards';
+import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 
@@ -16,6 +16,7 @@ const bossMotion={
   OVERLOAD:[-2,-3,-.13,1.06], PYRE:[1,-4,-.08,1.03], SHROUD:[3,-3,.17,.92],
   BLOOD_MOON:[-3,1,.15,1.06], DAWN:[0,-3,-.13,1.02], MISSILE_SALVO:[-2,-2,-.09,1.04],
   DAWN_LEAP:[1,4,.12,1.08], EXECUTE:[3,1,.12,1.01],
+  DUSK_SHOT:[-3,-1,-.08,1.04],
   MATRIX_WAVE:[-1,3,.10,1.04], ORBITAL_BOMB:[-2,-2,-.07,1.04], QUAKE:[-1,4,.12,1.07],
   WILDFIRE:[1,-3,-.12,1.04], BLOOD_RAM:[3,2,.20,1.06], TITAN_COMBO:[2,2,.13,1.05],
 };
@@ -218,14 +219,15 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
     if (kind==='CAST'&&!castFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
-    if (!reducedMotion.matches && (heavy||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
-      trauma=Math.max(trauma,heavy?.36:kind==='CRIT'?.52:kind==='BLAST'?.70:.88);
-      stop=heavy?.018:kind==='CRIT'?.038:kind==='BLAST'?.048:.06;
+    const rail=kind==='SIGNATURE'&&talent==='DUSK_SHOT';
+    if (!reducedMotion.matches && (heavy||rail||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
+      trauma=Math.max(trauma,heavy?.36:kind==='CRIT'?.52:rail?.58:kind==='BLAST'?.70:.88);
+      stop=heavy?.018:kind==='CRIT'||rail?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -377,20 +379,18 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       const width=unit.tier===2?28:unit.summoned?12:17;
       const origin=x-width/2;
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      if (!unit.hidden) {
-        fill(origin-1,y+3,width+2,hasEnergy?5:3,'#241728');
-        fill(origin,y+4,width,1,'#543649');
-        fill(origin,y+4,width*unit.hp,1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
-        if (unit.barrier>0) {
-          const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
-          fill(origin,y+4,shieldWidth,1.25,'#ffffffa6');
-        }
-        for (let charge=0;charge<unit.blockCharges;charge++) {
-          const scout=unit.identity==='PHASE_GUARD';
-          fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
-        }
+      fill(origin-1,y+3,width+2,hasEnergy?6:4,'#211525e8');
+      fill(origin,y+4,width,1,'#543649');
+      fill(origin,y+4,Math.max(1,width*unit.hp),unit.tier===2?1.5:1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
+      if (unit.barrier>0) {
+        const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
+        fill(origin,y+4,shieldWidth,1.25,'#ffffffa6');
       }
-      if (hasEnergy && !unit.hidden) {
+      for (let charge=0;charge<unit.blockCharges;charge++) {
+        const scout=unit.identity==='PHASE_GUARD';
+        fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
+      }
+      if (hasEnergy) {
         fill(origin,y+6,width,1,'#392f53');
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':

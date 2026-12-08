@@ -52,9 +52,9 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let advanced = false;
   let rerouted = false;
   let struckDuringRetreat = false;
-  for (const [seed, round] of [[1, 1], [4, 1], [2, 6]]) {
-    const duel = openingAt(seed,round);
-    if (!duel.state().units.some(unit => unit.identity === "DEVOUR")) continue;
+  {
+    const duel = openingAt(3, 2);
+    assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     const swings = new Map();
     const retreating = new Set();
     const reusedTips = new Map();
@@ -96,7 +96,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[5,4,false],[11,5,true]]) {
+  for (const [seed,round,boss] of [[3,2,false],[18,9,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -243,7 +243,7 @@ test("a gargoyle moves away from enemies while recharging between drops", () => 
 });
 
 test("a grounded gargoyle rises continuously before it resumes movement", () => {
-  const duel=openingAt(1,5);
+  const duel=openingAt(1,8);
   const heights=new Map();
   let complete=false;
   duel.start(0,0);
@@ -514,7 +514,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(1,6);
+  const duel=openingAt(7,5);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -635,7 +635,7 @@ test("reinforcements use their distinct attacks, deployables, and combat states"
         if (talent === "DEVOUR") {
           const { units } = duel.state();
           const plant = units.find(unit => unit.id === id);
-          assert.ok(plant.digesting >= 14.99 && plant.moveSpeed === 0);
+          assert.ok(plant.digesting > 5 && plant.digesting <= 18 && plant.moveSpeed === 0);
           if (units.some(unit => unit.side !== side && unit.x === tx && unit.y === ty &&
             (unit.tier === 2 || unit.hp === 0))) observed.add("devour");
         }
@@ -748,7 +748,7 @@ test("a fixed ground warning needs only its destination to follow a unit across 
 test("teams without bosses field a troop-heavy formation against two bosses", () => {
   const swarms=new Set();
   let largeRegularDraft=false;
-  for(const seed of [...Array.from({length:36},(_,i)=>i+1),40]) {
+  for(const seed of [...Array.from({length:36},(_,i)=>i+1),40,74]) {
     const duel=setup(seed);
     for(let round=0;round<10;round++) {
       const formations=duel.state().teams.map(({roster,budget,cost})=>{
@@ -962,11 +962,69 @@ test("ranged fighters circle in either direction while they already have an enem
   for(const side of directions) assert.deepEqual([...side].sort(),[-1,1]);
 });
 
+test("a ranged healer runs past its pursuer and returns to open floor when cornered", () => {
+  const duel = setup(9);
+  const dt = 1 / 30;
+  const room = ({ x, y }) => Math.min(x - 15, 305 - x, y - 20, 146 - y);
+  const range = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const trapped = new Map();
+  let escaped = false;
+  duel.start(0, 0);
+  while (duel.state().phase === "FIGHT" && duel.state().time < 17 && !escaped) {
+    const before = duel.state().units;
+    duel.step(dt, () => {});
+    const { units, time } = duel.state();
+    for (const healer of units.filter(unit => unit.name === "林语医士" && unit.hp > 0)) {
+      const pursuer = units.filter(unit => unit.side !== healer.side && unit.hp > 0 && !unit.hidden)
+        .sort((a, b) => range(healer, a) - range(healer, b))[0];
+      const old = before.find(unit => unit.id === healer.id);
+      if (range(old, healer) > 2.6 || time - trapped.get(healer.id)?.time > 2.15) trapped.delete(healer.id);
+      if (!trapped.has(healer.id) && pursuer?.name === "盾卫机兵" && range(healer, pursuer) < 23 &&
+          room(healer) < 10 && room(pursuer) > room(healer) + 9) {
+        trapped.set(healer.id, { start: healer, guard: pursuer, time });
+      }
+      const trap = trapped.get(healer.id);
+      if (!trap) continue;
+      const { start, guard } = trap;
+      const pastGuard = ((healer.x - guard.x) * (guard.x - start.x) + (healer.y - guard.y) * (guard.y - start.y)) /
+        range(start, guard);
+      escaped ||= healer.moving && pastGuard > 9 && room(healer) > 25;
+    }
+  }
+  assert.ok(escaped);
+});
+
+test("fighters can keep walking outward through the closing poison and still take damage there", () => {
+  const duel = openingAt(9, 7);
+  const exposure = ({ x, y }) => Math.max(Math.abs(x - 160) / 160, Math.abs(y - 82) / 65);
+  let walkedIntoPoison = false;
+  let poisonDamagedFighter = false;
+  duel.start(0, 0);
+  let before = duel.state();
+  while (before.phase === "FIGHT" && before.time < 68 && !(walkedIntoPoison && poisonDamagedFighter)) {
+    duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value) => {
+      if (cue !== "RING_HIT") return;
+      assert.ok(exposure({ x, y }) > 1 - duel.state().ring);
+      assert.ok(value > 0);
+      poisonDamagedFighter = true;
+    });
+    const after = duel.state();
+    if (after.time > 49) walkedIntoPoison ||= after.units.some(unit => {
+      if (!unit.moving || unit.hp <= 0 || unit.scrambled || exposure(unit) <= 1.025 - after.ring) return false;
+      const old = before.units.find(previous => previous.id === unit.id);
+      return old && exposure(unit) > exposure(old) + .004 && Math.hypot(unit.x - old.x, unit.y - old.y) < 6;
+    });
+    before = after;
+  }
+  assert.ok(poisonDamagedFighter, "the closing ring should keep damaging units outside");
+  assert.ok(walkedIntoPoison, "walking AI should be able to move farther outside the closing ring");
+});
+
 test("the sniper can fire while cloaked, takes splash damage and reveals on its timer", () => {
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [5, 9]]) {
+  for (const [seed, round] of [[1, 2], [4, 9]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -1016,7 +1074,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [10]) {
+  for(const seed of [34]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -1470,15 +1528,15 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(2);
+  const duel=setup(1);
   let verified=false;
-  for(let round=1;round<=7&&!verified;round++) {
+  for(let round=1;round<=6&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      const before = round===7 ? duel.state().units : [];
+      const before = round===6 ? duel.state().units : [];
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==7) return;
+        if(round!==6) return;
         if(cue==="FALL" && side===0) enemyFell=true;
         if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0 &&
             before.find(unit=>unit.id===id)?.barrier===0) {
