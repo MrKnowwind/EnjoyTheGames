@@ -93,7 +93,7 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     frame=requestAnimationFrame(tick);
   }
 
-  function sync(value,{animate=false,result,allIn=false}={}) {
+  function sync(value,{animate=false,result}={}) {
     if (value===balance && !result) return;
     finish();
     const from=shown;
@@ -105,16 +105,18 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     const particles=[];
     if (tone==='win' || (tone==='draw' && gain>0)) {
       const win=tone==='win';
-      const flights=win?(allIn?21:15):6;
+      const spray=win?Math.min(150,Math.round(34+20*Math.log2(1+gain/25))):0;
+      const flights=win?Math.min(34,Math.round(spray/4)):6;
       for (let i=0;i<flights;i++) {
         const left=i%2===0;
-        particles.push({kind:'collect',origin:left ? .09 : .91,delay:.19+i*(win ? .028 : .035),
+        particles.push({kind:'collect',origin:left ? .09 : .91,delay:.19+i*(win ? .60/flights : .035),
           life:random(.49,.66),vx:random(30,82)*(left?-1:1),vy:random(37,100),size:random(2.2,3.5)});
       }
-      if (win) for (let i=0;i<(allIn?38:28);i++) {
+      for (let i=0;i<spray;i++) {
         const left=i%2===0;
-        particles.push({kind:i%3?'coin':'spark',origin:left ? .04 : .96,delay:random(.09,.29),
-          life:random(.48,.91),vx:random(58,170)*(left?-1:1),vy:random(-220,-62),size:random(1.7,3.1)});
+        const wave=i%3;
+        particles.push({kind:i%5?'coin':'spark',origin:left ? .04 : .96,delay:random(.08,.23)+wave*.16,
+          life:random(.57,1.06),vx:random(52,192)*(left?-1:1),vy:random(-255,-71),size:random(1.7,3.3)});
       }
     } else if (tone==='loss') {
       for (let i=0;i<9;i++) particles.push({kind:'ember',origin:random(.19,.81),delay:random(.08,.27),

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=gold-payout">
+  <link rel="stylesheet" href="./game.css?v=all-in-glow">
 </head>
 <body>
 <main>
@@ -21,6 +21,7 @@
     <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button></div>
   </section>
   <section id="game" hidden>
+    <div class="all-in-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <canvas id="coin-effects" aria-hidden="true" hidden></canvas>
     <header class="hud">
       <div><span>回合</span> <strong id="round"></strong></div>
@@ -44,11 +45,9 @@
       <div id="arena-alert" role="status" hidden></div>
       <div class="skill-callouts" aria-hidden="true"></div>
       <output id="verdict" aria-live="polite" hidden>
-        <span id="verdict-round"></span>
         <strong id="verdict-title"></strong>
-        <span id="verdict-battle"></span>
-        <span id="verdict-summary"><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-net"></strong><span id="verdict-label"></span></span>
-        <span id="verdict-detail"><span>返还 <b id="verdict-return"></b></span><span>余额 <b id="verdict-balance"></b></span></span>
+        <span id="verdict-summary"><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong></span>
+        <span class="verdict-balance">余额 <b id="verdict-balance"></b></span>
       </output>
       <div id="shutters" aria-hidden="true" hidden>
         <div class="shutter mechanical"><canvas width="320" height="156"></canvas></div>
@@ -75,6 +74,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=gold-payout"></script>
+<script type="module" src="./game.mjs?v=all-in-glow"></script>
 </body>
 </html>

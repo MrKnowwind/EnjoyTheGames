@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=fog-retaliation';
 import { paintShutter } from './battlefield.mjs?v=harbor-night';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=gold-payout';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -494,20 +494,15 @@ function update() {
   if (!verdict.hidden) {
     verdict.dataset.tone=tone;
     const outcome=state.winner<0?'平局':faction[state.winner]+'获胜';
-    byId('verdict-round').textContent='第 '+state.round+' 场'+(state.stakeAll?' · ALL IN':'')+(complete?' · 挑战结束':'');
-    byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'竞猜获胜':tone==='loss'?'竞猜失利':outcome;
-    byId('verdict-battle').textContent=outcome;
-    byId('verdict-battle').hidden=tone==='draw';
+    byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'获胜':tone==='loss'?'失利':outcome;
     byId('verdict-summary').hidden=!state.stake;
-    byId('verdict-net').textContent=state.net===0?number.format(state.returned):sign(state.net);
-    byId('verdict-label').textContent=state.net===0?'本金退回':state.net<0?'金币损失':'金币净收益';
-    byId('verdict-return').textContent=number.format(state.returned);
+    byId('verdict-amount').textContent=sign(state.net<0?state.net:state.returned);
     byId('verdict-balance').textContent=number.format(state.chips);
     if (!verdict.classList.contains('arriving')) verdict.classList.add('arriving');
   } else {
     verdict.classList.remove('arriving','leaving');
   }
-  coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined,allIn:state.stakeAll});
+  coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined});
   paint();
   queue();
 }
