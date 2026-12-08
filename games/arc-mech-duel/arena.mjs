@@ -4,7 +4,7 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=fog-lantern';
+import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=night-fog';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],

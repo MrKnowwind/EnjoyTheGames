@@ -143,8 +143,8 @@ export function makeFogSight(ctx) {
   falloff.addColorStop(0,'#fff');
   falloff.addColorStop(.2,'#fffffffa');
   falloff.addColorStop(.4,'#ffffffcc');
-  falloff.addColorStop(.6,'#ffffff80');
-  falloff.addColorStop(.8,'#ffffff30');
+  falloff.addColorStop(.62,'#ffffff80');
+  falloff.addColorStop(.82,'#ffffff30');
   falloff.addColorStop(.95,'#ffffff06');
   falloff.addColorStop(1,'#ffffff00');
   lamp.fillStyle=falloff;
@@ -153,15 +153,19 @@ export function makeFogSight(ctx) {
   return function paintSight(radius, units, positionX) {
     const height=radius*.73;
     shade.clearRect(0,0,320,156);
-    shade.fillStyle='#0b13245c';
-    shade.fillRect(0,0,320,156);
     shade.save();
-    shade.globalCompositeOperation='destination-out';
     for(const unit of units) {
       if(unit.hp<=0) continue;
       const x=positionX(unit), y=floorY(unit.y);
       shade.drawImage(light,x-radius,y-height,radius*2,height*2);
     }
+    // Tint overlapping lights together so a crowded formation stays softly lit.
+    shade.globalCompositeOperation='source-in';
+    shade.fillStyle='#83b7dc64';
+    shade.fillRect(0,0,320,156);
+    shade.globalCompositeOperation='destination-over';
+    shade.fillStyle='#08102166';
+    shade.fillRect(0,0,320,156);
     shade.restore();
     ctx.drawImage(mask,0,0,320,156);
   };
