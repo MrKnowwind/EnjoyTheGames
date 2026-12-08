@@ -56,7 +56,7 @@ test("the opening battlefield is random, stays between rounds, and changes rando
   assert.equal(duel.state().round, 1);
 });
 
-test("the minefield scatters three to nine mines without mining either starting formation", () => {
+test("the minefield scatters five to twelve mines without mining either starting formation", () => {
   const counts = new Set();
   const distribution = new Set();
   for (let seed = 1; seed <= 60; seed++) {
@@ -65,13 +65,13 @@ test("the minefield scatters three to nine mines without mining either starting 
     const { mines, units } = duel.state();
     counts.add(mines.length);
     distribution.add(mines.filter(mine => mine.x < 128).length);
-    assert.ok(mines.length >= 3 && mines.length <= 9);
+    assert.ok(mines.length >= 5 && mines.length <= 12);
     for (const [i, mine] of mines.entries()) {
       assert.ok(units.every(unit => Math.hypot(unit.x - mine.x, unit.y - mine.y) >= 13));
       assert.ok(mines.slice(i + 1).every(other => Math.hypot(other.x - mine.x, other.y - mine.y) >= 30));
     }
   }
-  assert.deepEqual([...counts].sort(), [3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual([...counts].sort((a,b) => a-b), [5, 6, 7, 8, 9, 10, 11, 12]);
   assert.ok(distribution.size > 2);
 });
 
@@ -101,6 +101,45 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
     });
   }
   assert.ok(exploded);
+});
+
+test("mines break shields and deal 14% maximum health plus 12 true damage", () => {
+  const duel = openChallenge(1, "MINES");
+  let lightlyArmored = false;
+  let shieldedArmor = false;
+  let shieldedBoss = false;
+  for (let round = 1; round <= 7 && !(lightlyArmored && shieldedArmor && shieldedBoss); round++) {
+    assert.ok(duel.start(0, 0));
+    for (let tick = 0; tick < 2800; tick++) {
+      if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
+      let targets;
+      const broken = new Set();
+      duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, actor) => {
+        if (cue === "MINE_BLAST") {
+          targets = duel.state().units.filter(unit => unit.hp > 0 && !unit.hovering && !unit.knockedUp &&
+            Math.hypot(unit.x - x, unit.y - y) <= radius);
+          broken.clear();
+        }
+        if (cue === "SHIELD_BREAK" && side === -1) broken.add(actor);
+        if (cue !== "HIT" || side !== -1 || !targets) return;
+        const target = targets.find(unit => unit.x === x && unit.y === y);
+        if (!target) return;
+        targets = targets.filter(unit => unit.id !== target.id);
+        const current = duel.state().units.find(unit => unit.id === target.id);
+        const damage = Math.round(target.maxHp * .14 + 12);
+        assert.equal(value, damage);
+        assert.ok(Math.abs(current.hp - Math.max(0, target.hp - damage / target.maxHp)) < .001);
+        assert.equal(current.barrier, 0);
+        assert.equal(current.blockCharges, 0);
+        if (target.barrier || target.blockCharges) assert.ok(broken.has(target.id));
+        lightlyArmored ||= target.maxHp < 90;
+        shieldedArmor ||= target.identity === "RIME_GUARD" && target.barrier > 0;
+        shieldedBoss ||= target.identity === "QUAKE" && target.barrier > 0;
+      });
+    }
+    duel.advance();
+  }
+  assert.ok(lightlyArmored && shieldedArmor && shieldedBoss);
 });
 
 test("ruins intercept a straight shot at the edge of cover", () => {

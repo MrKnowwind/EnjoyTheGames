@@ -5,12 +5,6 @@ import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
-const fields = {
-  COURTYARD:['裂隙竞技场',''],
-  MINES:['熔渣雷区','每场随机布下 3–9 枚地雷。地面单位踩中后，0.7 秒后炸伤红圈内双方单位。'],
-  RUINS:['断柱遗迹','障碍物遮挡远程视线和直射弹道。迫击、手雷等抛射攻击可以越过障碍。'],
-  FOG:['潮雾渡口','单位周围的光晕表示视野。攻击者命中后，仅向受击者暴露 1.5 秒。'],
-};
 const skills = {
   FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。生命降到 45% 时狂暴。'],
@@ -225,7 +219,9 @@ const verdict = byId('verdict');
 const shutters = byId('shutters');
 paintShutter(shutters.querySelector('.mechanical canvas'),false);
 paintShutter(shutters.querySelector('.arcane canvas'),true);
-const fieldBrief = byId('field-brief');
+const winStreak = byId('win-streak');
+const streakCount = byId('streak-count');
+const streakLabel = byId('streak-label');
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
@@ -242,6 +238,9 @@ try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const coinFeedback = makeCoinFeedback(byId('coin-effects'),byId('wallet'),byId('coins'),
   byId('coin-delta'),verdict,motion,value=>number.format(value));
+winStreak.addEventListener('animationend',event=>{
+  if (event.target===winStreak) winStreak.classList.remove('celebrating');
+});
 
 function popup(title, body, view='') {
   dialog.dataset.view = view;
@@ -408,14 +407,21 @@ function showUnit(unit, side) {
   showDescription(false);
 }
 
+function updateStreak(wins) {
+  const previous=Number(streakCount.textContent);
+  if (wins===previous) return;
+  streakCount.textContent=wins;
+  streakLabel.textContent=wins===1?'胜':'连胜';
+  winStreak.hidden=wins===0;
+  winStreak.toggleAttribute('data-hot',wins>=3);
+  winStreak.classList.toggle('celebrating',wins>previous&&!motion.matches);
+}
+
 function update() {
   state = api.state();
   game.dataset.phase = state.phase.toLowerCase();
-  const [fieldName,fieldRule] = fields[state.arena];
-  fieldBrief.firstElementChild.textContent=fieldName;
-  fieldBrief.lastElementChild.textContent=fieldRule;
-  fieldBrief.lastElementChild.hidden=!fieldRule;
   byId('round').textContent = state.round+' / 10';
+  updateStreak(state.streak);
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
   const complete = state.phase==='FINAL' || state.phase==='SETTLED' && state.round===10;
@@ -730,7 +736,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=gold-payout'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=win-streak'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=all-in-glow">
+  <link rel="stylesheet" href="./game.css?v=win-streak">
 </head>
 <body>
 <main>
@@ -26,6 +26,10 @@
     <header class="hud">
       <div><span>回合</span> <strong id="round"></strong></div>
       <div id="wallet"><span class="coin-icon" aria-hidden="true"></span><span>金币</span><strong id="coins"></strong><b id="coin-delta" aria-hidden="true" hidden></b></div>
+      <div id="win-streak" role="status" aria-atomic="true" hidden>
+        <i class="streak-flame" aria-hidden="true"></i><strong id="streak-count">0</strong><span id="streak-label">连胜</span>
+        <span class="streak-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
       <button id="battle-speed" type="button" aria-label="二倍观战速度" aria-pressed="false" title="切换观战速度">1×</button>
       <button id="pause" type="button" aria-label="暂停" aria-haspopup="dialog"><span class="pixel-icon icon-pause" aria-hidden="true"></span></button>
     </header>
@@ -55,7 +59,6 @@
       </div>
     </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
-      <div id="field-brief"><strong></strong><span></span></div>
       <div id="teams"></div>
       <section id="controls">
         <div class="choice"><div class="stake-caption"><span>使用金币</span><strong id="stake-preview" aria-live="polite"></strong></div><div id="stakes" role="group" aria-label="选择金币投入比例"></div></div>
@@ -74,6 +77,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=all-in-glow"></script>
+<script type="module" src="./game.mjs?v=win-streak"></script>
 </body>
 </html>
