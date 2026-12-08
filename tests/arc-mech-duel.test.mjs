@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setup } from "../games/arc-mech-duel/engine.mjs";
+import { setup as openChallenge } from "../games/arc-mech-duel/engine.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
 function positions(state) {
   return state.units.map(({ name, side, x, y, facing }) => ({ name, side, x, y, facing }));
+}
+
+const setup = seed => openChallenge(seed, "COURTYARD");
+function goToFog(duel) {
+  for (const arena of ["MINES", "RUINS", "FOG"]) duel.reset(arena);
 }
 
 function settle(duel, observe = () => {}) {
@@ -25,18 +30,30 @@ function openingAt(seed, round) {
   return duel;
 }
 
-test("a challenge keeps its battlefield between rounds and rotates it on restart", () => {
-  const duel = setup(4);
-  assert.equal(duel.state().arena, "COURTYARD");
+test("the opening battlefield is random, stays between rounds, and changes randomly on restart", () => {
+  const maps = new Set(["COURTYARD", "MINES", "RUINS", "FOG"]);
+  const openings = new Set();
+  const successors = new Map();
+  for (let seed = 1; seed <= 64; seed++) {
+    const duel = openChallenge(seed);
+    const first = duel.state().arena;
+    openings.add(first);
+    duel.reset();
+    const next = duel.state().arena;
+    assert.notEqual(next, first);
+    if (!successors.has(first)) successors.set(first, new Set());
+    successors.get(first).add(next);
+  }
+  assert.deepEqual(openings, maps);
+  for (const [first, next] of successors) assert.deepEqual(next, new Set([...maps].filter(map => map !== first)));
+  const duel = openChallenge(4);
+  const first = duel.state().arena;
   duel.start(0, 0);
   settle(duel);
   duel.advance();
-  assert.equal(duel.state().arena, "COURTYARD");
-  for (const arena of ["MINES", "RUINS", "FOG", "COURTYARD"]) {
-    duel.reset();
-    assert.equal(duel.state().arena, arena);
-    assert.equal(duel.state().round, 1);
-  }
+  assert.equal(duel.state().arena, first);
+  duel.reset();
+  assert.equal(duel.state().round, 1);
 });
 
 test("the minefield scatters three to nine mines without mining either starting formation", () => {
@@ -44,7 +61,7 @@ test("the minefield scatters three to nine mines without mining either starting 
   const distribution = new Set();
   for (let seed = 1; seed <= 60; seed++) {
     const duel = setup(seed);
-    duel.reset();
+    duel.reset("MINES");
     const { mines, units } = duel.state();
     counts.add(mines.length);
     distribution.add(mines.filter(mine => mine.x < 128).length);
@@ -60,7 +77,7 @@ test("the minefield scatters three to nine mines without mining either starting 
 
 test("the first grounded unit to step on a mine starts a neutral 0.7 second warning", () => {
   const duel = setup(1);
-  duel.reset();
+  duel.reset("MINES");
   duel.start(0, 0);
   const armed = new Map();
   let exploded = false;
@@ -88,8 +105,8 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 
 test("ruins intercept a straight shot at the edge of cover", () => {
   const duel = setup(2);
-  duel.reset();
-  duel.reset();
+  duel.reset("MINES");
+  duel.reset("RUINS");
   assert.ok(new Set(duel.state().cover.map(rock => rock.shape)).size > 1);
   duel.start(0, 0);
   let intercepted = false;
@@ -105,7 +122,7 @@ test("ruins intercept a straight shot at the edge of cover", () => {
 
 test("fog hides distant enemies until scouting and briefly reveals units struck by the other side", () => {
   const duel = setup(1);
-  for (let i = 0; i < 3; i++) duel.reset();
+  goToFog(duel);
   duel.start(0, 0);
   const opening = duel.state().units;
   const revealed = new Set();
@@ -127,7 +144,7 @@ test("ranged units start firing in fog after spotting an enemy inside the sight 
   let fired = false;
   for (const seed of [1, 2, 3, 4, 5]) {
     const duel = setup(seed);
-    for (let i = 0; i < 3; i++) duel.reset();
+    goToFog(duel);
     assert.equal(duel.state().fogSight, 32);
     duel.start(0, 0);
     for (let tick = 0; tick < 180; tick++) {
@@ -146,7 +163,7 @@ test("ranged units start firing in fog after spotting an enemy inside the sight 
 
 test("a unit searching unattended in fog leaves the opposing approach and patrols back across the arena", () => {
   const duel = setup(2);
-  for (let i = 0; i < 3; i++) duel.reset();
+  goToFog(duel);
   duel.start(0, 0);
   const patrolling = new Set();
   let crossed = false;
@@ -352,7 +369,7 @@ test("griffins choose separate visible enemies for their opening dives", () => {
 
 test("griffins search on the ground in fog and only begin the dive with a visible enemy", () => {
   const duel = setup(13);
-  for (let i = 0; i < 3; i++) duel.reset();
+  goToFog(duel);
   const griffins = duel.state().units.filter(unit => unit.identity === "GRIFFIN");
   assert.ok(griffins.length);
   duel.start(0, 0);

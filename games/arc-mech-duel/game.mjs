@@ -233,7 +233,7 @@ const stakeRates = [10,25,50,100];
 const number = new Intl.NumberFormat('zh-CN');
 const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
-let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
+let createChallenge, api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1;
 let gate=null;
 let consent = false;
@@ -265,7 +265,7 @@ function enter() {
   if (!consent) { showConsent(); return; }
   byId('home').hidden = true;
   byId('game').hidden = false;
-  if (!state) arena.marchIn();
+  if (!state) { startNewChallenge(); return; }
   update();
 }
 
@@ -281,6 +281,7 @@ function showHelp() {
 }
 
 function showPause() {
+  if (!state) return;
   popup('观战暂停',
     '<div class="pause-stats"><span>回合 <b>'+state.round+' / 10</b></span><span>筹码 <b>'+number.format(state.chips)+'</b></span></div>'+
     '<div class="pause-actions">'+
@@ -580,7 +581,8 @@ function step(now) {
     gate.time+=dt;
     if (!gate.opened && (gate.time>=.47 || motion.matches)) {
       gate.opened=true;
-      api.reset();
+      if (api) api.reset();
+      else api=createChallenge();
       resetRoundSelection();
       update();
     }
@@ -651,7 +653,8 @@ function resetRoundSelection() {
 function startNewChallenge() {
   if (gate) return;
   if (motion.matches) {
-    api.reset();
+    if (api) api.reset();
+    else api=createChallenge();
     resetRoundSelection();
     update();
     return;
@@ -661,7 +664,7 @@ function startNewChallenge() {
   shutters.hidden=false;
   verdict.classList.remove('arriving');
   verdict.classList.add('leaving');
-  syncFight();
+  fight.disabled=true;
   last=0;
   queue();
 }
@@ -674,6 +677,7 @@ function nextMatch() {
 }
 
 fight.onclick = () => {
+  if (!state || gate) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
     resetBattleView();
@@ -702,7 +706,7 @@ speedButton.onclick=()=>{
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
 byId('retry').onclick=()=>location.reload();
-dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if(state)queue(); });
+dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if (gate || state) queue(); });
 dialog.addEventListener('cancel',event=>{
   if (dialog.dataset.view==='restart') {
     event.preventDefault();
@@ -710,8 +714,8 @@ dialog.addEventListener('cancel',event=>{
   }
 });
 content.addEventListener('click',e=>{ if(e.target.hasAttribute('data-close'))dialog.close(); });
-document.addEventListener('visibilitychange',()=>{ last=0; if(state)queue(); });
-motion.addEventListener('change',()=>{ if (state) queue(); });
+document.addEventListener('visibilitychange',()=>{ last=0; if (gate || state) queue(); });
+motion.addEventListener('change',()=>{ if (gate || state) queue(); });
 
 async function decode(path) {
   const image = new Image();
@@ -722,13 +726,13 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=fog-lantern'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=random-battlefields'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/logo-pixel.webp'),
   ]);
-  api=setup();
+  createChallenge=setup;
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion);
   const showcase=byId('showcase');
