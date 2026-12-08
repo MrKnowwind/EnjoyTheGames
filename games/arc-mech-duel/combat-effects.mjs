@@ -668,11 +668,11 @@ export function makeCombatEffects(ctx,motion) {
       return;
     }
     if (kind==='FRENZY' || kind==='RING') {
-      const color=kind==='RING'?gold:crimson;
+      const color=crimson;
       const r=32+(reduced()?.65:p)*109;
       if (kind==='RING') {
         bracket(x,y,r,Math.min(51,r*.44),color,3);
-        line(x-r,y-23,x+r,y-23,gold,1.5);
+        line(x-r,y-23,x+r,y-23,'#ff9a91',1.5);
       } else {
         for (const d of [-1,1]) {
           const px=x+r*d;
@@ -706,7 +706,16 @@ export function makeCombatEffects(ctx,motion) {
     framePhase=t;
     ctx.save();
     ctx.globalAlpha=1-t*.88;
-    if (kind==='BLAST') blast(fx,t,back);
+    if (kind==='MINE_BLAST') {
+      const r=fx.radius*(.52+.48*out(t));
+      if (back) oval(fx.x,fx.y,r,r*.73,'#ff535ea8',2);
+      else {
+        burst('impact',fx.x,fx.y-7,24+15*out(t),'#ff966f');
+        motes(fx.x,fx.y,t,fx.seed,'#fd695d',11,fx.radius);
+      }
+    } else if (kind==='COVER_HIT') {
+      if (!back) motes(fx.x,fx.y-9,t,fx.seed,'#e6cbbb',5,12);
+    } else if (kind==='BLAST') blast(fx,t,back);
     else if (kind==='WINDUP') {
       if (back) windup(fx,t);
     } else if (kind==='SUMMON') deployHound(fx,t,back);
@@ -768,7 +777,7 @@ export function makeCombatEffects(ctx,motion) {
       ctx.globalAlpha=.75;
       ctx.strokeStyle='#a65166'; ctx.lineWidth=4;
       ctx.strokeRect(x,top,w,h);
-      ctx.strokeStyle='#ffce83'; ctx.lineWidth=1;
+      ctx.strokeStyle='#ff8c88'; ctx.lineWidth=1;
       ctx.setLineDash([8,4]); ctx.lineDashOffset=-phase;
       ctx.strokeRect(x,top,w,h); ctx.setLineDash([]);
     }

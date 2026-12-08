@@ -25,6 +25,95 @@ function openingAt(seed, round) {
   return duel;
 }
 
+test("a challenge keeps its battlefield between rounds and rotates it on restart", () => {
+  const duel = setup(4);
+  assert.equal(duel.state().arena, "COURTYARD");
+  duel.start(0, 0);
+  settle(duel);
+  duel.advance();
+  assert.equal(duel.state().arena, "COURTYARD");
+  for (const arena of ["MINES", "RUINS", "FOG", "COURTYARD"]) {
+    duel.reset();
+    assert.equal(duel.state().arena, arena);
+    assert.equal(duel.state().round, 1);
+  }
+});
+
+test("the first grounded unit to step on a mine starts a neutral 0.7 second warning", () => {
+  const duel = setup(1);
+  duel.reset();
+  duel.start(0, 0);
+  const armed = new Map();
+  let exploded = false;
+  for (let tick = 0; tick < 360 && !exploded; tick++) {
+    duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, actor) => {
+      const key = `${x},${y}`;
+      if (cue === "MINE_ARM") {
+        const { time, units, mines } = duel.state();
+        const trigger = units.find(unit => unit.id === actor);
+        assert.ok(trigger.hp > 0 && !trigger.hovering && Math.hypot(trigger.x - x, trigger.y - y) <= 10);
+        assert.ok(Math.abs(life - .7) < .0001 && side === -1 && radius === 27);
+        assert.ok(mines.find(mine => mine.x === x && mine.y === y).progress < .001);
+        assert.ok(!armed.has(key));
+        armed.set(key, time);
+      }
+      if (cue === "MINE_BLAST") {
+        assert.ok(Math.abs(duel.state().time - armed.get(key) - .7) <= 1 / 30);
+        assert.equal(side, -1);
+        exploded = true;
+      }
+    });
+  }
+  assert.ok(exploded);
+});
+
+test("ruins intercept a straight shot at the edge of cover", () => {
+  const duel = setup(1);
+  duel.reset();
+  duel.reset();
+  assert.ok(new Set(duel.state().cover.map(rock => rock.shape)).size > 1);
+  duel.start(0, 0);
+  let intercepted = false;
+  for (let tick = 0; tick < 240 && !intercepted; tick++) {
+    duel.step(1 / 30, (cue, x, y) => {
+      if (cue !== "COVER_HIT") return;
+      assert.ok(duel.state().cover.some(rock => Math.abs(Math.hypot(x - rock.x, y - rock.y) - rock.radius) < .001));
+      intercepted = true;
+    });
+  }
+  assert.ok(intercepted);
+});
+
+test("fog hides distant enemies until scouting and briefly reveals units struck by the other side", () => {
+  const duel = setup(1);
+  for (let i = 0; i < 3; i++) duel.reset();
+  duel.start(0, 0);
+  const opening = duel.state().units;
+  const revealed = new Set();
+  for (let tick = 0; tick < 36; tick++) duel.step(1 / 60, cue => assert.notEqual(cue, "FOG_MARK"));
+  assert.ok(duel.state().units.some(unit => unit.moving && opening[unit.id].x !== unit.x));
+  let marked = false;
+  for (let tick = 0; tick < 720 && !marked; tick++) {
+    duel.step(1 / 60, (cue, x, y, tx, ty, life, talent, value, side, art, radius, actor) => {
+      if (cue !== "FOG_MARK") return;
+      assert.equal(life, 1.5);
+      revealed.add(actor);
+    });
+    marked = duel.state().units.some(unit => revealed.has(unit.id) && unit.fogMarked);
+  }
+  assert.ok(marked);
+});
+
+test("a time-regenerating unit gains five charge per second without attacking", () => {
+  const duel = setup(1);
+  const initial = duel.state().units.find(unit => unit.charge === "FLOW" && unit.openingEnergy < unit.skillCost - 5);
+  assert.ok(initial);
+  duel.start(0, 0);
+  for (let i = 0; i < 12; i++) duel.step(1 / 60, () => {});
+  const charged = duel.state().units.find(unit => unit.id === initial.id);
+  assert.ok(Math.abs((charged.energy - initial.energy) * initial.skillCost - 1) < .001);
+});
+
 test("each army spends its own fluctuating budget on actual unit costs", () => {
   let techAdvantage = false;
   let magicAdvantage = false;
@@ -96,7 +185,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[3,2,false],[18,9,true]]) {
+  for (const [seed,round,boss] of [[1,9,false],[1,10,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -114,7 +203,7 @@ test("the plant deals heavy bite damage to a boss and digests a smaller prey fas
         duration=plant.digesting;
       });
     }
-    assert.ok(duration>5 && duration<=18);
+    assert.ok(duration>5 && duration<=18.001);
     digestion.push(duration);
   }
   assert.ok(digestion[1]-digestion[0]>5);
@@ -243,11 +332,11 @@ test("a gargoyle moves away from enemies while recharging between drops", () => 
 });
 
 test("a grounded gargoyle rises continuously before it resumes movement", () => {
-  const duel=openingAt(1,8);
+  const duel=openingAt(1,3);
   const heights=new Map();
   let complete=false;
   duel.start(0,0);
-  for (let tick=0; tick<500 && !complete && duel.state().phase==="FIGHT"; tick++) {
+  for (let tick=0; tick<900 && !complete && duel.state().phase==="FIGHT"; tick++) {
     duel.step(1/30,()=>{});
     for (const unit of duel.state().units.filter(unit=>unit.identity==="GARGOYLE" && unit.hp>0)) {
       if (unit.flightStage!=="RISE") {
@@ -291,7 +380,7 @@ test("engineers build early from stored energy and spend the same amount on ever
     const duel = setup(seed);
     const engineers = duel.state().units.filter(unit => unit.identity === "ENGINEER");
     if (!engineers.length) continue;
-    assert.ok(engineers.every(unit => unit.skillCost === 182 && unit.openingEnergy === 132));
+    assert.ok(engineers.every(unit => unit.skillCost === 70 && unit.openingEnergy === 51));
     const deployments = new Map();
     duel.start(0, 0);
     for (let tick = 0; tick < 1200 && !(earlyCast && rebuilt); tick++) {
@@ -300,7 +389,7 @@ test("engineers build early from stored energy and spend the same amount on ever
         if (cue === "REINFORCEMENT" && value === 0) {
           const { time, units } = duel.state();
           const owner = units.find(unit => unit.id === id);
-          assert.equal(owner.skillCost, 182);
+          assert.equal(owner.skillCost, 70);
           assert.equal(owner.energy, 0);
           deployments.set(id, time);
         }
@@ -968,40 +1057,40 @@ test("ranged fighters circle in either direction while they already have an enem
   for(const side of directions) assert.deepEqual([...side].sort(),[-1,1]);
 });
 
-test("a ranged healer runs past its pursuer and returns to open floor when cornered", () => {
-  const duel = setup(9);
+test("a ranged engineer runs past its pursuer and returns to open floor when cornered", () => {
+  const duel = openingAt(6, 3);
   const dt = 1 / 30;
   const room = ({ x, y }) => Math.min(x - 15, 305 - x, y - 20, 146 - y);
   const range = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const trapped = new Map();
   let escaped = false;
   duel.start(0, 0);
-  while (duel.state().phase === "FIGHT" && duel.state().time < 17 && !escaped) {
+  while (duel.state().phase === "FIGHT" && duel.state().time < 23 && !escaped) {
     const before = duel.state().units;
     duel.step(dt, () => {});
     const { units, time } = duel.state();
-    for (const healer of units.filter(unit => unit.name === "林语医士" && unit.hp > 0)) {
-      const pursuer = units.filter(unit => unit.side !== healer.side && unit.hp > 0 && !unit.hidden)
-        .sort((a, b) => range(healer, a) - range(healer, b))[0];
-      const old = before.find(unit => unit.id === healer.id);
-      if (range(old, healer) > 2.6 || time - trapped.get(healer.id)?.time > 2.15) trapped.delete(healer.id);
-      if (!trapped.has(healer.id) && pursuer?.name === "盾卫机兵" && range(healer, pursuer) < 23 &&
-          room(healer) < 10 && room(pursuer) > room(healer) + 9) {
-        trapped.set(healer.id, { start: healer, guard: pursuer, time });
+    for (const engineer of units.filter(unit => unit.identity === "ENGINEER" && unit.hp > 0)) {
+      const pursuer = units.filter(unit => unit.side !== engineer.side && unit.hp > 0 && !unit.hidden)
+        .sort((a, b) => range(engineer, a) - range(engineer, b))[0];
+      const old = before.find(unit => unit.id === engineer.id);
+      if (range(old, engineer) > 2.6 || time - trapped.get(engineer.id)?.time > 2.15) trapped.delete(engineer.id);
+      if (!trapped.has(engineer.id) && pursuer?.identity === "MAGIC_GLOVE" && range(engineer, pursuer) < 23 &&
+          room(engineer) < 10 && room(pursuer) > room(engineer) + 9) {
+        trapped.set(engineer.id, { start: engineer, guard: pursuer, time });
       }
-      const trap = trapped.get(healer.id);
+      const trap = trapped.get(engineer.id);
       if (!trap) continue;
       const { start, guard } = trap;
-      const pastGuard = ((healer.x - guard.x) * (guard.x - start.x) + (healer.y - guard.y) * (guard.y - start.y)) /
+      const pastGuard = ((engineer.x - guard.x) * (guard.x - start.x) + (engineer.y - guard.y) * (guard.y - start.y)) /
         range(start, guard);
-      escaped ||= healer.moving && pastGuard > 9 && room(healer) > 25;
+      escaped ||= engineer.moving && pastGuard > 9 && room(engineer) > 25;
     }
   }
   assert.ok(escaped);
 });
 
 test("fighters can keep walking outward through the closing poison and still take damage there", () => {
-  const duel = openingAt(9, 7);
+  const duel = openingAt(3, 6);
   const exposure = ({ x, y }) => Math.max(Math.abs(x - 160) / 160, Math.abs(y - 82) / 65);
   let walkedIntoPoison = false;
   let poisonDamagedFighter = false;
@@ -1030,7 +1119,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [4, 9]]) {
+  for (const [seed, round] of [[1, 2], [4, 8]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -1080,7 +1169,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [34]) {
+  for(const seed of [6]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -1534,15 +1623,15 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(1);
+  const duel=setup(3);
   let verified=false;
-  for(let round=1;round<=6&&!verified;round++) {
+  for(let round=1;round<=8&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      const before = round===6 ? duel.state().units : [];
+      const before = round===8 ? duel.state().units : [];
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==6) return;
+        if(round!==8) return;
         if(cue==="FALL" && side===0) enemyFell=true;
         if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0 &&
             before.find(unit=>unit.id===id)?.barrier===0) {

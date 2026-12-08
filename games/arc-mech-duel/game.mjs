@@ -1,8 +1,15 @@
-import { loadSprites, makeArena } from './arena.mjs?v=unit-stats';
+import { loadSprites, makeArena } from './arena.mjs?v=battlefields';
+import { paintShutter } from './battlefield.mjs?v=battlefields';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
+const fields = {
+  COURTYARD:['裂隙竞技场',''],
+  MINES:['熔渣雷区','场中央随机布雷。首个踩中的地面单位触发，0.7 秒后炸伤红圈内双方单位。'],
+  RUINS:['断柱遗迹','障碍物遮挡远程视线和直射弹道。迫击、手雷等抛射攻击可以越过障碍。'],
+  FOG:['潮雾渡口','单位在雾中搜寻敌人。被对手击中的单位会在全场暴露 1.5 秒。'],
+};
 const skills = {
   FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。生命降到 45% 时狂暴。'],
@@ -15,7 +22,7 @@ const skills = {
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默 1.6 秒。对生命低于 40% 的敌人额外造成 32% 伤害。'],
   MENDER: ['纳米修复', '为一名友军回复 250% 攻击力的生命，并为射程内另一名伤员回复 110% 攻击力的生命。主目标解除减速和沉默，另一名伤员解除减速。45 秒后主目标的治疗量减半。'],
-  DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒，发射宽 34、长约 406 场地单位的蓝色射线，穿过战场边缘并伤害路径上的全部敌人。'],
+  DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒后发射宽 34 的射线，对路径上的敌人造成 275% 攻击力伤害。射线可穿过单位，碰到场景障碍时停止。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   MATRIX_WAVE: ['扩散矩阵', '蓄力 0.52 秒后，以自己为中心每隔 0.34 秒放出一道伤害波。三道波的半径依次为 32、72、128，击退距离依次为 7、10、13 场地单位。'],
   ORBITAL_BOMB: ['轨道轰炸', '锁定四个敌方位置，蓄力 1.16 秒后每隔 0.11 秒轰炸一处。每发半径 16，造成 94% 攻击力伤害，同一敌人最多承受两发。'],
@@ -45,7 +52,7 @@ const skills = {
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
   CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
   GALE: ['疾风圆斩', '优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。圆斩蓄力 0.37 秒，对半径 28 内的敌人造成 134% 攻击力伤害。'],
-  DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。首次部署需要 100 技力，之后每次需要 156。小械在场时也会积攒技力。'],
+  DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。小械在场时也会积攒技力。'],
   BIND: ['锁足咒', '命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光最多额外弹射两次，每跳范围为 56 场地单位，伤害依次为首击的 62% 和 49%。仍存活的受击者各承受一次落雷，造成 49% 攻击力伤害。首击后 0.22 秒落雷，两次弹射分别在首击后 0.30 秒和 0.38 秒落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
@@ -214,15 +221,21 @@ const callouts = document.querySelector('.skill-callouts');
 const calloutRows = new Map();
 const speedButton = byId('battle-speed');
 const verdict = byId('verdict');
+const shutters = byId('shutters');
+paintShutter(shutters.querySelector('.mechanical canvas'),false);
+paintShutter(shutters.querySelector('.arcane canvas'),true);
+const fieldBrief = byId('field-brief');
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
 const stakePreview = byId('stake-preview');
 const stakeRates = [10,25,50,100];
 const number = new Intl.NumberFormat('zh-CN');
+const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1;
+let gate=null;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -291,13 +304,8 @@ function showRestart() {
   byId('cancel-restart').focus();
   byId('cancel-restart').onclick = showPause;
   byId('confirm-restart').onclick = () => {
-    api.reset();
-    selectedSide=-1;
-    selectedStake=0;
-    resetBattleView();
-    arena.marchIn();
     dialog.close();
-    update();
+    startNewChallenge();
     byId('pause').focus();
   };
 }
@@ -319,7 +327,7 @@ function showUnit(unit, side) {
     : ['基础攻击',basicAttacks[unit.role]]);
   const summary = summaries[unit.talent] ?? (unit.passive
     ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
-  popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
+  popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3><ul class="unit-stats" aria-label="本轮开场面板"></ul></div></div>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
     '<p class="skill-description"></p><p class="skill-timing" hidden></p><p class="unit-background" hidden></p>'+
@@ -329,17 +337,32 @@ function showUnit(unit, side) {
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   card.querySelector('h3').textContent = name;
+  const engineer = unit.identity==='ENGINEER';
+  const stats = [
+    ['health','最大生命',number.format(unit.maxHp)],
+    ['attack','攻击',engineer?'—':statNumber.format(unit.attack)],
+    ['interval','攻击间隔',engineer?'—':unit.attackInterval.toFixed(2)+'秒'],
+    ['reach','基础射程',engineer?'—':unit.identity==='DEVOUR'?'全场':statNumber.format(unit.attackReach)],
+    ['speed','移速',statNumber.format(unit.moveSpeed)],
+  ];
+  for (const [icon,label,value] of stats) {
+    const item=document.createElement('li');
+    const symbol=document.createElement('i');
+    symbol.dataset.stat=icon;
+    symbol.setAttribute('aria-hidden','true');
+    item.title=label;
+    item.append(symbol,value);
+    item.setAttribute('aria-label',label+' '+value);
+    card.querySelector('.unit-stats').append(item);
+  }
   const bio = content.querySelector('.unit-background');
   bio.textContent = backgrounds[side][unit.art] ?? '';
   bio.hidden = !bio.textContent;
   const timing = content.querySelector('.skill-timing');
-  const chargeSource = unit.charge==='FLOW'?'随时间恢复':'由普攻恢复'+(unit.hitChargeGain?'，受击也恢复':'');
-  const chargeRate = unit.charge==='FLOW'?'每秒恢复 '+unit.chargeRate+' 点':
-    '每次普攻恢复 '+unit.chargeRate+' 点'+(unit.hitChargeGain?'，受击额外恢复 '+unit.hitChargeGain+' 点':'');
   const list = content.querySelector('.boss-details');
   const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.technique].filter(Boolean);
-  const chargeCost = unit.talent==='DRONE'?'':'每次消耗 '+unit.skillCost+' 点。';
-  const openingCharge = extras.length && unit.openingEnergy>0?'初始技力 '+unit.openingEnergy+' / '+unit.skillCost+'。':'';
+  const chargeCost = '开启技能需求 '+unit.skillCost+' 点'+(unit.talent==='DRONE'?'，后续部署 60 点':'');
+  const openingCharge = '初动 '+unit.openingEnergy+' 点';
   const entries=[];
   function addEntry(heading,detail,summary,core=false) {
     const entry=document.createElement('section');
@@ -372,8 +395,8 @@ function showUnit(unit, side) {
     briefButton.setAttribute('aria-pressed',String(!detailed));
     detailButton.setAttribute('aria-pressed',String(detailed));
     describeMechanic(description,detailed?detail:summary);
-    timing.hidden = unit.charge==='NONE';
-    timing.textContent = detailed?chargeRate+'。'+chargeCost+openingCharge:'技力'+chargeSource+'。';
+    timing.hidden = !detailed || unit.charge==='NONE';
+    timing.textContent = openingCharge+' · '+chargeCost+(unit.charge==='FLOW'?' · 每秒回复 5 点':'');
     for (const entry of entries) describeMechanic(entry.description,detailed?entry.detail:entry.summary);
   }
   briefButton.onclick = () => showDescription(false);
@@ -384,11 +407,15 @@ function showUnit(unit, side) {
 function update() {
   state = api.state();
   game.dataset.phase = state.phase.toLowerCase();
+  const [fieldName,fieldRule] = fields[state.arena];
+  fieldBrief.firstElementChild.textContent=fieldName;
+  fieldBrief.lastElementChild.textContent=fieldRule;
+  fieldBrief.lastElementChild.hidden=!fieldRule;
   byId('round').textContent = state.round+' / 10';
   byId('chips').textContent = number.format(state.chips);
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
-  const complete = state.phase==='FINAL';
+  const complete = state.phase==='FINAL' || state.phase==='SETTLED' && state.round===10;
   document.querySelector('.choice').hidden = !scouting || !state.chips;
   syncFight();
   fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无筹码 · 仅观战';
@@ -417,8 +444,11 @@ function update() {
       button.type = 'button';
       button.className = 'unit-skill';
       button.setAttribute('aria-haspopup','dialog');
-      button.setAttribute('aria-label',unit.name+' · '+rank[unit.tier]);
-      button.append(sprites.portrait(side,unit.art,side===1),label,count);
+      button.setAttribute('aria-label','查看'+unit.name+' · '+rank[unit.tier]);
+      const inspect = document.createElement('i');
+      inspect.className = 'inspect-unit';
+      inspect.setAttribute('aria-hidden','true');
+      button.append(sprites.portrait(side,unit.art,side===1),label,count,inspect);
       button.onclick = () => showUnit(unit,side);
       row.append(button);
       roster.append(row);
@@ -459,10 +489,13 @@ function update() {
   verdict.hidden=scouting||watching;
   if (!verdict.hidden) {
     verdict.dataset.tone=state.net>0?'win':state.net<0?'loss':'draw';
-    byId('verdict-title').textContent=state.busted?'全押失败':complete?'挑战结束':
-      state.winner<0?'平局':faction[state.winner]+'获胜';
-    byId('verdict-detail').textContent=(state.stake?(state.net===0?'退回本金 '+number.format(state.returned):'净收益 '+sign(state.net))+' · ':'')+
-      '剩余 '+number.format(state.chips)+' 筹码';
+    const outcome=state.winner<0?'平局':faction[state.winner]+'获胜';
+    byId('verdict-round').textContent='第 '+state.round+' 场';
+    byId('verdict-title').textContent=state.busted?'筹码用尽':complete?'挑战结束':outcome;
+    byId('verdict-battle').textContent=complete?outcome:'';
+    byId('verdict-battle').hidden=!complete;
+    byId('verdict-net').textContent=state.stake?(state.net===0?'退回 '+number.format(state.returned):'净收益 '+sign(state.net)):'仅观战';
+    byId('verdict-balance').textContent='余额 '+number.format(state.chips);
     if (!verdict.classList.contains('arriving')) verdict.classList.add('arriving');
   } else {
     verdict.classList.remove('arriving','leaving');
@@ -472,7 +505,7 @@ function update() {
 }
 
 function syncFight() {
-  fight.disabled = advancing || arena.marching || state.phase==='FIGHT' ||
+  fight.disabled = !!gate || advancing || arena.marching || state.phase==='FIGHT' ||
     (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
   if (state.phase==='SCOUT' && state.chips) {
     const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 筹码';
@@ -499,7 +532,7 @@ function paint() {
     alert.hidden = !zone;
     alert.textContent = zone==='ring'?'毒圈收缩 · 圈外持续伤害':zone==='frenzy'?'双方攻击提升':'';
   }
-  arena.draw(state,performance.now()/1000);
+  arena.draw(state,performance.now()/1000,gate?.opened===true);
   const casts = arena.casts;
   for (const [cast, row] of calloutRows) {
     if (!casts.includes(cast)) {
@@ -533,7 +566,7 @@ function paint() {
 
 function queue() {
   if (!frame && !dialog.open && !document.hidden && !byId('game').hidden &&
-      (state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
+      (gate || state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
     frame=requestAnimationFrame(step);
   }
 }
@@ -543,6 +576,28 @@ function step(now) {
   if (dialog.open || document.hidden || byId('game').hidden) { last=0; return; }
   const dt=last?Math.min(.08,(now-last)/1000):0;
   last=now;
+  if (gate) {
+    gate.time+=dt;
+    if (!gate.opened && (gate.time>=.47 || motion.matches)) {
+      gate.opened=true;
+      api.reset();
+      resetRoundSelection();
+      update();
+    }
+    if (gate.time>=1.06 || motion.matches) {
+      gate=null;
+      shutters.hidden=true;
+      arena.marchIn();
+      syncFight();
+      paint();
+    } else {
+      const closure=Math.max(0,Math.min(1,gate.time/.47,(1.06-gate.time)/.48));
+      const ease=closure*closure*(3-2*closure);
+      shutters.style.setProperty('--shutter-travel',((1-ease)*59)+'%');
+    }
+    queue();
+    return;
+  }
   const wasMarching=arena.marching;
   const wasStopped=arena.stopped;
   arena.tick(dt);
@@ -587,13 +642,34 @@ function resetBattleView() {
   arena.clear();
 }
 
-function nextMatch() {
-  if (state.phase==='FINAL') api.reset();
-  else api.advance();
+function resetRoundSelection() {
   selectedSide=-1;
   selectedStake=0;
   resetBattleView();
-  if (api.state().phase==='SCOUT') arena.marchIn();
+}
+
+function startNewChallenge() {
+  if (gate) return;
+  if (motion.matches) {
+    api.reset();
+    resetRoundSelection();
+    update();
+    return;
+  }
+  gate={time:0,opened:false};
+  shutters.style.setProperty('--shutter-travel','59%');
+  shutters.hidden=false;
+  verdict.classList.remove('arriving');
+  verdict.classList.add('leaving');
+  syncFight();
+  last=0;
+  queue();
+}
+
+function nextMatch() {
+  api.advance();
+  resetRoundSelection();
+  arena.marchIn();
   update();
 }
 
@@ -603,7 +679,9 @@ fight.onclick = () => {
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
     update();
-  } else if (!motion.matches && (state.phase==='FINAL' || state.round<10)) {
+  } else if (state.phase==='FINAL' || state.round===10) {
+    startNewChallenge();
+  } else if (!motion.matches) {
     advancing=true;
     syncFight();
     verdict.classList.remove('arriving');
@@ -644,7 +722,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=unit-stats'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=battlefields'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),

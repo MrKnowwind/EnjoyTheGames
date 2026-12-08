@@ -1,9 +1,10 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=arena-flow';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=battlefields';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
+import {paintTerrain, paintLandmarks} from './battlefield.mjs?v=battlefields';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -182,9 +183,17 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
   flat.imageSmoothingEnabled=false;
   const scale = Math.max(canvas.width/background.width, canvas.height/background.height);
   const w = background.width*scale, h = background.height*scale;
-  flat.drawImage(background,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
-  flat.fillStyle='#24182b32';
-  flat.fillRect(0,0,canvas.width,canvas.height);
+  let terrainName;
+  function prepareTerrain(name) {
+    if (terrainName===name) return;
+    terrainName=name;
+    if (name && name!=='COURTYARD') paintTerrain(flat,name);
+    else {
+      flat.drawImage(background,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+      flat.fillStyle='#24182b32';
+      flat.fillRect(0,0,canvas.width,canvas.height);
+    }
+  }
   const effects=[];
   const stages=new Map();
   const actionStages=new Map();
@@ -201,6 +210,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
   };
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
+    if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
@@ -227,7 +237,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -376,6 +386,12 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0 && !takeoff) {
+      if (unit.fogMarked) {
+        const markY=drawY-size-3;
+        fill(x-2,markY,4,1,'#ffb3a4');
+        fill(x-1,markY+1,2,1,'#ffb3a4');
+        fill(x,markY+2,1,1,'#ffb3a4');
+      }
       const width=unit.tier===2?28:unit.summoned?12:17;
       const origin=x-width/2;
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
@@ -452,7 +468,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       for (const {visible,waiting} of castQueues) { visible.length=0; waiting.length=0; }
       march=null; trauma=0; stop=0; impactCooldown=0;
     },
-    draw(state, animationTime = state.time) {
+    draw(state, animationTime = state.time, hideUnits = false) {
+      prepareTerrain(state.arena??'COURTYARD');
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);
       const dy=Math.round(Math.sin(effectTime*133)*amount*3);
@@ -462,6 +479,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       ctx.scale(canvas.width/320,canvas.height/156);
       ctx.save();
       ctx.translate(dx/2,dy/2);
+      paintLandmarks(ctx,state,animationTime,reducedMotion.matches);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);
@@ -486,7 +504,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true);
-      state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
+      if (!hideUnits) state.units.slice().sort((a,b)=>a.y-b.y).forEach(unit=>paintUnit(unit,animationTime));
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false);
       let settlement;
       for (const fx of effects) {
