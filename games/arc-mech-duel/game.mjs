@@ -1,10 +1,16 @@
-import { loadSprites, makeArena } from './arena.mjs?v=fog-retaliation';
-import { paintShutter } from './battlefield.mjs?v=harbor-night';
+import { loadSprites, makeArena } from './arena.mjs?v=seal-shop';
+import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
+import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
+const battleItems = {
+  AIRSTRIKE:['空袭','战场两侧各飞入两架轰炸机，随机投下八枚炸弹，双方都可能受伤。'],
+  SPOTLIGHT:['探照灯','移动照明持续 9 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
+  LIFE_MIST:['生命喷雾','双方存活单位每秒回复 8 点生命，持续 7 秒。'],
+};
 const skills = {
   FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。生命降到 45% 时狂暴。'],
@@ -222,6 +228,9 @@ paintShutter(shutters.querySelector('.arcane canvas'),true);
 const winStreak = byId('win-streak');
 const streakCount = byId('streak-count');
 const streakLabel = byId('streak-label');
+const sealShop = byId('seal-shop');
+const sealCount = byId('seals');
+const itemBar = byId('item-bar');
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
@@ -233,6 +242,9 @@ const sign = value => value > 0 ? '+'+number.format(value) : number.format(value
 let createChallenge, api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1;
 let gate=null;
+const progress=readProgress(Object.keys(battleItems));
+const recordDate=new Intl.DateTimeFormat('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+let challengePeak=0, recorded=false;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -261,6 +273,127 @@ function showConsent() {
     dialog.close();
     enter();
   };
+}
+
+function showShop() {
+  if (!state || gate) return;
+  const scouting=state.phase==='SCOUT';
+  const canBuy=scouting && state.seals>=state.itemCost;
+  popup('印章商店',
+    '<p class="shop-status"><i class="seal-icon" aria-hidden="true"></i><strong>'+state.seals+' 枚印章</strong><span>'+
+    (scouting?'战斗中点击道具使用':'开战前购买')+'</span></p>'+
+    '<div class="shop-items">'+Object.entries(battleItems).map(([key,[name,description]])=>
+      '<article><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><div><h3>'+name+'</h3><p>'+description+
+      '</p></div><button type="button" data-buy="'+key+'" aria-label="购买'+name+'"'+
+      (canBuy?'':' disabled')+'>'+state.itemCost+' 印章</button></article>').join('')+
+    '</div><div><button class="primary" data-close>关闭</button></div>','shop');
+  for (const button of content.querySelectorAll('[data-buy]')) {
+    const choice=button.dataset.buy;
+    button.onclick=()=>{
+      if (!api.buy(choice)) return;
+      update();
+      showShop();
+      content.querySelector('[data-close]').focus();
+    };
+  }
+}
+
+function updateItemBar() {
+  const canUse=state.phase==='FIGHT' && !state.support;
+  itemBar.hidden=state.items.length===0;
+  itemBar.replaceChildren(...state.items.map((key,index)=>{
+    const [name,description]=battleItems[key];
+    const button=document.createElement('button');
+    button.type='button';
+    button.title=description;
+    button.setAttribute('aria-label','使用'+name);
+    button.setAttribute('aria-disabled',String(!canUse));
+    const icon=document.createElement('i');
+    icon.className='shop-item-icon';
+    icon.dataset.item=key;
+    icon.setAttribute('aria-hidden','true');
+    const caption=document.createElement('span');
+    caption.textContent=name;
+    button.append(icon,caption);
+    button.onclick=()=>{
+      if (state.phase==='FIGHT' && api.useItem(index)) update();
+    };
+    return button;
+  }));
+}
+
+function historyRow(record,index,featured=false) {
+  const button=document.createElement('button');
+  button.type='button';
+  button.className=featured?'history-best':'history-row';
+  button.dataset.historyPick=featured?'best':String(index);
+  const title=document.createElement('strong');
+  title.textContent=featured?'最高金币':recordDate.format(record.when);
+  const score=document.createElement('span');
+  score.textContent=number.format(featured?record.peak:record.coins)+' 金币';
+  const info=document.createElement('small');
+  const wins=record.rounds.filter(([,winner,pick])=>winner>=0 && winner===pick).length;
+  info.textContent=(featured?recordDate.format(record.when)+' · ':'')+record.rounds.length+'/10 轮 · '+wins+' 胜';
+  button.append(title,score,info);
+  button.onclick=()=>showHistoryDetail(record,button.dataset.historyPick);
+  return button;
+}
+
+function showHistory(focus='') {
+  popup('历史战绩',
+    '<div id="history-featured"></div><ol id="history-list"></ol><p id="history-empty">暂无已结束的挑战</p>'+
+    '<div><button class="primary" data-close>关闭</button></div>','history');
+  const {history}=progress;
+  byId('history-empty').hidden=history.length>0;
+  if (history.length) {
+    const best=history.reduce((record,next)=>next.peak>record.peak?next:record);
+    byId('history-featured').append(historyRow(best,history.indexOf(best),true));
+    byId('history-list').append(...history.map((record,index)=>{
+      const row=document.createElement('li');
+      row.append(historyRow(record,index));
+      return row;
+    }));
+  }
+  (Array.from(content.querySelectorAll('[data-history-pick]')).find(button=>button.dataset.historyPick===focus) ??
+    content.querySelector('[data-close]')).focus();
+}
+
+function showHistoryDetail(record,returnTo) {
+  popup('对局详情',
+    '<p id="history-detail-date"></p><p class="history-detail-totals"><span id="history-final"></span><span id="history-peak"></span></p>'+
+    '<ol id="history-rounds"></ol><div><button id="history-back" class="primary">返回战绩</button></div>','history-detail');
+  byId('history-detail-date').textContent=recordDate.format(record.when)+' · '+record.rounds.length+'/10 轮';
+  byId('history-final').textContent='结束余额 '+number.format(record.coins);
+  byId('history-peak').textContent='最高金币 '+number.format(record.peak);
+  for (const [round,winner,pick,net] of record.rounds) {
+    const row=document.createElement('li');
+    const result=document.createElement('span');
+    const change=document.createElement('b');
+    result.textContent='第 '+round+' 轮 · '+(winner===-1?'平局':(faction[winner]??'')+'获胜');
+    change.textContent=pick<0?'观战':sign(net)+' 金币';
+    if (net) change.dataset.outcome=net>0?'win':'loss';
+    row.append(result,change);
+    byId('history-rounds').append(row);
+  }
+  const back=byId('history-back');
+  back.onclick=()=>showHistory(returnTo);
+  back.focus();
+}
+
+function saveChallengeProgress(complete) {
+  let changed=progress.seals!==state.seals || progress.items.length!==state.items.length ||
+    progress.items.some((item,i)=>item!==state.items[i]);
+  progress.seals=state.seals;
+  progress.items=state.items;
+  if (state.phase==='SCOUT' || state.phase==='SETTLED' || state.phase==='FINAL') {
+    challengePeak=Math.max(challengePeak,state.chips);
+  }
+  if (complete && !recorded) {
+    recorded=true;
+    progress.history.unshift({when:Date.now(),coins:state.chips,peak:challengePeak,rounds:state.results});
+    changed=true;
+  }
+  if (changed) writeProgress(progress);
 }
 
 function enter() {
@@ -414,6 +547,7 @@ function updateStreak(wins) {
   streakLabel.textContent=wins===1?'胜':'连胜';
   winStreak.hidden=wins===0;
   winStreak.toggleAttribute('data-hot',wins>=3);
+  game.toggleAttribute('data-streak-aura',wins>=3);
   winStreak.classList.toggle('celebrating',wins>previous&&!motion.matches);
 }
 
@@ -422,9 +556,16 @@ function update() {
   game.dataset.phase = state.phase.toLowerCase();
   byId('round').textContent = state.round+' / 10';
   updateStreak(state.streak);
+  const previousSeals=Number(sealCount.textContent);
+  sealCount.textContent=state.seals;
+  if (state.seals>previousSeals && !motion.matches) {
+    sealCount.animate([{transform:'scale(.8)'},{transform:'scale(1.38)'},{transform:'scale(1)'}],{duration:470});
+  }
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
+  updateItemBar();
   const complete = state.phase==='FINAL' || state.phase==='SETTLED' && state.round===10;
+  saveChallengeProgress(complete);
   document.querySelector('.choice').hidden = !scouting || !state.chips;
   syncFight();
   fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无金币 · 仅观战';
@@ -590,8 +731,7 @@ function step(now) {
     gate.time+=dt;
     if (!gate.opened && (gate.time>=.47 || motion.matches)) {
       gate.opened=true;
-      if (api) api.reset();
-      else api=createChallenge();
+      openNewChallenge();
       resetRoundSelection();
       update();
     }
@@ -634,12 +774,14 @@ function step(now) {
     pending-=1/60;
     if (arena.stopped) { pending=0; break; }
   }
+  const hadSupport=Boolean(state.support);
   state=api.state();
   if (state.phase!==previousPhase) {
     arena.celebrate(state.net);
     update();
     return;
   }
+  if (hadSupport && !state.support && state.items.length) updateItemBar();
   paint();
   if (state.phase!=='FIGHT' && !arena.active) last=0;
   queue();
@@ -660,11 +802,17 @@ function resetRoundSelection() {
   resetBattleView();
 }
 
+function openNewChallenge() {
+  challengePeak=0;
+  recorded=false;
+  if (api) api.reset();
+  else api=createChallenge();
+}
+
 function startNewChallenge() {
   if (gate) return;
   if (motion.matches) {
-    if (api) api.reset();
-    else api=createChallenge();
+    openNewChallenge();
     resetRoundSelection();
     update();
     return;
@@ -708,6 +856,13 @@ fight.onclick = () => {
   }
 };
 byId('pause').onclick=showPause;
+sealShop.onclick=showShop;
+itemBar.addEventListener('wheel',event=>{
+  if (!event.deltaY || event.deltaX || itemBar.scrollWidth<=itemBar.clientWidth) return;
+  const previous=itemBar.scrollLeft;
+  itemBar.scrollLeft+=Math.sign(event.deltaY)*64;
+  if (itemBar.scrollLeft!==previous) event.preventDefault();
+},{passive:false});
 speedButton.onclick=()=>{
   battleSpeed=battleSpeed===1?2:1;
   speedButton.textContent=battleSpeed+'×';
@@ -715,9 +870,14 @@ speedButton.onclick=()=>{
 };
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
+byId('open-history').onclick=()=>showHistory();
 byId('retry').onclick=()=>location.reload();
 dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if (gate || state) queue(); });
 dialog.addEventListener('cancel',event=>{
+  if (dialog.dataset.view==='history-detail') {
+    event.preventDefault();
+    byId('history-back').click();
+  }
   if (dialog.dataset.view==='restart') {
     event.preventDefault();
     showPause();
@@ -736,13 +896,13 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=win-streak'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=item-tray'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/logo-pixel.webp'),
   ]);
-  createChallenge=setup;
+  createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion);
   const showcase=byId('showcase');

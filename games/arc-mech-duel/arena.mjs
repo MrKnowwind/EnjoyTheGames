@@ -4,7 +4,8 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=harbor-night';
+import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=seal-shop';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=seal-shop';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -383,6 +384,11 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0 && !takeoff) {
+      if (unit.spotlit) {
+        fill(x-4,y+1,8,1,'#ffe0a7');
+        fill(x-3,y,1,2,'#fff1bc');
+        fill(x+2,y,1,2,'#fff1bc');
+      }
       if (unit.fogRevealedTo?.length) {
         const markY=drawY-size-3;
         fill(x-2,markY,4,1,'#ffb3a4');
@@ -489,7 +495,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       ctx.save();
       ctx.translate(dx/2,dy/2);
       paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
-      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX);
+      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support);
+      paintSupportGround(ctx,state.support,reducedMotion.matches);
       if (state.phase==='FIGHT') {
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);
@@ -527,6 +534,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         if (fx.kind==='RESULT') settlement=fx;
         else if (fx.prominent) paintEffect(fx,false);
       }
+      paintSupportSky(ctx,state.support,reducedMotion.matches);
       ctx.restore();
       if (settlement) visuals.drawEffect(settlement,false);
     },

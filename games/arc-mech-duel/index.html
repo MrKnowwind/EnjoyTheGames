@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=win-streak">
+  <link rel="stylesheet" href="./game.css?v=item-tray">
 </head>
 <body>
 <main>
@@ -18,10 +18,11 @@
   <section id="home" class="entry" hidden>
     <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
     <div class="showcase" id="showcase" aria-hidden="true"><b>VS</b></div>
-    <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button></div>
+    <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button><button id="open-history" type="button" aria-haspopup="dialog">历史战绩</button></div>
   </section>
   <section id="game" hidden>
     <div class="all-in-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="streak-frame" aria-hidden="true"><i></i><i></i></div>
     <canvas id="coin-effects" aria-hidden="true" hidden></canvas>
     <header class="hud">
       <div><span>回合</span> <strong id="round"></strong></div>
@@ -30,9 +31,11 @@
         <i class="streak-flame" aria-hidden="true"></i><strong id="streak-count">0</strong><span id="streak-label">连胜</span>
         <span class="streak-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       </div>
+      <button id="seal-shop" type="button" aria-haspopup="dialog"><i class="seal-icon" aria-hidden="true"></i><span>印章 <strong id="seals">0</strong></span><span class="shop-label">商店</span></button>
       <button id="battle-speed" type="button" aria-label="二倍观战速度" aria-pressed="false" title="切换观战速度">1×</button>
       <button id="pause" type="button" aria-label="暂停" aria-haspopup="dialog"><span class="pixel-icon icon-pause" aria-hidden="true"></span></button>
     </header>
+    <div class="battle-panel">
     <div class="arena">
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
       <div class="battle-hud">
@@ -58,6 +61,8 @@
         <div class="shutter arcane"><canvas width="320" height="156"></canvas></div>
       </div>
     </div>
+      <section id="item-bar" aria-label="道具栏" hidden></section>
+    </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
       <div id="teams"></div>
       <section id="controls">
@@ -77,6 +82,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=win-streak"></script>
+<script type="module" src="./game.mjs?v=item-tray"></script>
 </body>
 </html>

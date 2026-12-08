@@ -152,7 +152,7 @@ export function makeFogSight(ctx) {
   lamp.fillStyle=falloff;
   lamp.fillRect(0,0,96,96);
 
-  return function paintSight(radius, units, positionX) {
+  return function paintSight(radius, units, positionX, support) {
     const height=radius*.73;
     shade.clearRect(0,0,320,156);
     shade.save();
@@ -160,6 +160,10 @@ export function makeFogSight(ctx) {
       if(unit.hp<=0) continue;
       const x=positionX(unit), y=floorY(unit.y);
       shade.drawImage(light,x-radius,y-height,radius*2,height*2);
+    }
+    if (support?.item==='SPOTLIGHT') {
+      const beam=support.radius*1.27, rise=beam*.73;
+      shade.drawImage(light,support.x-beam,floorY(support.y)-rise,beam*2,rise*2);
     }
     shade.clearRect(0,0,320,52); // The harbor floor starts at row 104 of the 640 × 312 backdrop.
 
