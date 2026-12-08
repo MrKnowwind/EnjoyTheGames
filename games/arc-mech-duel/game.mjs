@@ -1,10 +1,10 @@
-import { loadSprites, makeArena } from './arena.mjs?v=prayer-pulse';
+import { loadSprites, makeArena } from './arena.mjs?v=unit-cards';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const skills = {
-  FROST: ['磁脉冲', '磁脉冲击退敌人，伤害并减速目标附近的敌人。'],
+  FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '撞锤横扫并击退主目标。生命降到 45% 后狂暴。'],
   QUAKE: ['重力震荡', '冲击波伤害、减速并击退周围敌人。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
@@ -15,13 +15,13 @@ const skills = {
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默。对低血量敌人造成更高伤害。'],
   MENDER: ['纳米修复', '普攻向敌人发射能量弹。技力满时为一名友军大量回血，并修复附近另一名伤员。主目标解除减速和沉默。'],
-  DUSK_SHOT: ['磁轨穿刺', '优先朝射程内生命比例最低的敌方远程单位瞄准。锁定射线，蓄力 0.76 秒后贯穿蓝色直线内的所有敌人。'],
+  DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒，发射宽 34、长约 406 场地单位的蓝色射线，穿过战场边缘并伤害路径上的全部敌人。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   MATRIX_WAVE: ['扩散矩阵', '普攻积攒技力。以自己为中心连续释放三道伤害波，并推开波及的敌人。最后一道蓝色波纹的半径接近半场。'],
   ORBITAL_BOMB: ['轨道轰炸', '技力随时间回复。锁定四个随机敌方位置并短暂吟唱，随后依次轰炸蓝圈。可以走位闪避，同一敌人每次最多承受两发。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次，后续弹射伤害逐步降低。'],
-  RIME_GUARD: ['霜晶壁垒', '攻击后补充护盾。护盾抵挡伤害时，降低攻击者的移动速度。'],
-  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤。阵亡后留下短时毒雾。'],
+  RIME_GUARD: ['霜晶壁垒', '受到的战斗伤害降低 18%。开场获得最大生命 16% 的护盾，技力满时通过攻击把护盾补至 20%。护盾吸收伤害时使攻击者减速 1.2 秒。'],
+  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤，每隔 0.67 秒造成一次伤害。阵亡后留下持续 6.2 秒的毒雾。'],
   BLOODAXE: ['血月突袭', '向敌人突进并横扫，伤害主目标周围的敌人并击退主目标。'],
   BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
   EXECUTE: ['晨辉裁决', '普攻积攒技力。蓄力后横扫前方紫色扇形，对低于 40% 生命的敌人造成额外伤害。'],
@@ -29,8 +29,8 @@ const skills = {
   WARD: ['护卫姿态', '为自己和附近一名友军补充护盾。'],
   RAM: ['撞击', '击退主目标并波及周围敌人。'],
   PIERCE: ['弹射', '强化射击，并向主目标附近另一名敌人弹射。'],
-  EMBER: ['灼痕', '在主目标脚下留下小范围持续伤害区。'],
-  AID: ['战地急救', '普攻向敌人发射法术。技力满时治疗一名友军，清除其减速和沉默。'],
+  EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。范围内的敌人会反复受伤。'],
+  AID: ['战地急救', '普攻发射法术。开场已有过半技力，技力满时治疗射程内一名伤员，或为友军清除减速和沉默。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '伤害并长时间减速周围敌人。'],
   SCAN: ['目标标记', '优先标记生命比例最低的后排单位，造成伤害并沉默 1.8 秒。'],
@@ -49,18 +49,18 @@ const skills = {
   BIND: ['锁足咒', '开场即可释放一次。命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光至多额外弹射两次，每跳伤害递减。每名被击中的敌人随后各承受一次落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
-  PRAYER: ['持灯祈祷', '开始时获得相当于自身最大生命 54% 的护盾。附近有队友时，原地祈祷 4.8 秒，每 0.5 秒为周围友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。祈祷护盾破碎时伤害持有者周围的敌人，每个持有者每 2 秒最多触发一次。独自存活时，获得护盾后立刻恢复行动。'],
+  PRAYER: ['持灯祈祷', '技力满后优先走向能覆盖更多非圣徒友军的位置。开始时获得自身最大生命 54% 的护盾，原地祈祷 4.8 秒，每 0.5 秒为附近友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。护盾破碎时伤害持有者周围的敌人，每位持有者各有 2 秒触发间隔。场上只剩圣徒时，只给自身护盾并继续行动。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
-  BUCKSHOT: ['近距霰弹', '向前方扇形喷射霰弹。敌人离枪口越近，承受的伤害越高。'],
+  BUCKSHOT: ['近距霰弹', '开场拥有最大生命 16% 的护盾。主动贴近敌人后喷射扇形霰弹，距离越近伤害越高。只要目标仍在 43 场地单位的射程内，枪械就绪约 1 秒后也会开火。'],
   ENGINEER: ['架设连射炮塔', '开场自带 50 技力，首座炮塔需要 100，之后每座需要 182。炮塔持续 10 秒，在场时也会积攒技力。工程师没有普攻，在敌人未贴身时会优先维修自己的炮塔。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以较长的近战距离斩击。技力充满后为自己提供 27% 最大生命护盾，并在 4.5 秒内缩短攻击间隔。'],
-  EXOSUIT: ['协同火力信标', '普攻在机炮单发和五发机枪扫射之间切换。信标持续 6 秒，站在信标范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
-  GARGOYLE: ['石化坠击', '在敌人附近盘旋，攻击时飞到目标正上方，短暂石化后垂直落下。悬浮时地面近战打不到它，落地后有 1.6 秒可以被近战攻击。'],
-  MAGIC_GLOVE: ['捏握把戏', '普攻拍击，技力满后抓住附近一名敌人并持续造成伤害。首领被抓住的时间更短。'],
-  GRIFFIN: ['掠阵俯冲', '开局垂直升空，在最高点锁定远程敌人最密集的区域，再斜向俯冲。落地后用爪击牵制敌人。'],
+  EXOSUIT: ['协同火力信标', '普攻随机选用机炮单发或五连发机枪。信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
+  GARGOYLE: ['石化坠击', '盘旋接近目标，从正上方石化落下。滞空时地面近战无法攻击它，所受远程伤害降低 28%。落地后有至少 1.6 秒可被近战攻击，然后用 0.58 秒垂直升空。'],
+  MAGIC_GLOVE: ['捏握把戏', '身板结实，普攻拍击。开场带有技力，蓄满后抓住附近敌人，让其暂时无法行动并持续受伤。普通敌人或精英会被抓住 1.58 秒，首领只会被抓住 0.76 秒。'],
+  GRIFFIN: ['掠阵俯冲', '开局用 0.48 秒垂直升空，在最高点锁定远程敌人最密集的区域，再斜向俯冲 0.57 秒，伤害落点半径 29 场地单位内的敌人。落地后用爪击牵制敌人。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
-  DEVOUR: ['吞食与消化', '扎根原地，藤蔓可延伸到全场，反复刺击尖端附近的敌人。清空后继续追击，或缩回换方向。技力满时秒杀身边一个非首领，或重创首领。随后消化 15 秒，期间停止攻击和回技力，缓慢回血。'],
+  DEVOUR: ['吞食与消化', '扎根原地，藤蔓能延伸到全场并反复刺击尖端附近的敌人。回撤途中遇到敌人时，停在当前位置继续刺击。技力满时吞掉身边的非首领，或对首领造成约 6.5 倍自身攻击力加其 7% 最大生命的伤害。消化从 5 秒起，按实际扣除的生命和护盾延长，最多 18 秒。消化期间缓慢回血，暂停攻击和回技力。'],
   VOID_JELLY: ['虚空潮汐', '触须能伸到普通近战够不到的位置，受击目标会短暂随机移动。施放后随身携带大范围伤害光环，持续 5.4 秒。'],
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
@@ -75,30 +75,132 @@ const traits={
   BLOODAXE:['血月狂暴','生命降到 45% 时狂暴，攻击加快、伤害提高并补充技力。狂暴后的攻击会回复生命。'],
   EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
+const summaries = {
+  FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
+  ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人，受重伤后{impact|狂暴}。',
+  QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
+  VOLLEY: '向多名敌人射击，在主目标脚下留下{impact|持续伤害区}。',
+  ECLIPSE: '在命中位置扩散月蚀，{control|沉默并削弱}附近的敌人。',
+  ROSE_GUARD: '{care|治疗并保护}队友。祭司与受治疗的友军获得{impact|环绕花苞}，触碰敌人时造成伤害。',
+  WILDFIRE: '以目标附近为中心，沿十字方向依次升起{impact|日焰火柱}。',
+  SOLAR_FIREBALL: '发射日焰火球，对目标附近的敌人造成{impact|溅射伤害}。',
+  SOLAR_WILDFIRE: '转入第二阶段时{impact|点燃全场}，持续灼烧敌人。',
+  NIGHTFALL: '{mobility|闪到敌人身后}斩击并{control|沉默}，对残血敌人更致命。',
+  MENDER: '{care|治疗多名伤员}，优先解除主要目标的减速与沉默。',
+  DUSK_SHOT: '优先瞄准受伤的远程敌人，蓄力射出{impact|贯穿战场的宽轨炮}。',
+  BULWARK: '{impact|撞退}敌人，同时给自己和附近友军补充{ward|护盾}。',
+  MATRIX_WAVE: '连续释放逐圈扩大的{impact|矩阵冲击波}，把敌人向外推开。',
+  ORBITAL_BOMB: '预先标记敌人的位置，再依次{impact|从轨道轰炸}。敌人可以走位躲开。',
+  RAGE: '释放{impact|连锁电弧}，弹射到邻近敌人，后续伤害逐渐降低。',
+  RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时{control|减速}攻击者。',
+  VENOM: '给敌人施加{impact|持续毒伤}，阵亡时留下毒雾。',
+  BLOODAXE: '{mobility|突进}后横扫敌群，并{impact|击退}主目标。',
+  BLOOD_RAM: '{mobility|蓄力冲撞}，击飞沿途敌人并打断行动。',
+  EXECUTE: '横扫面前的扇形区域，对残血敌人造成{impact|额外伤害}。',
+  DAWN_LEAP: '朝敌群{mobility|跃起}，升空后无法被选中，再重击预警圈内的敌人。',
+  WARD: '给自己和身边的友军补充{ward|护盾}。',
+  RAM: '冲撞并{impact|击退}主目标，波及附近敌人。',
+  PIERCE: '强化射击，并向主目标附近的敌人{impact|弹射}。',
+  EMBER: '在目标脚下留下{impact|灼烧区}。',
+  AID: '开局带有技力，蓄满时{care|救治伤员}，并为友军清除减速和沉默。',
+  JAM: '{control|沉默}敌人，打断正在蓄力的技能。',
+  ANCHOR: '展开力场，伤害并{control|减速}附近敌人。',
+  SCAN: '优先锁定受伤的后排，造成伤害并{control|沉默}目标。',
+  MISSILE_SALVO: '蓄力时获得{ward|挡伤护盾}，随后分批发射范围导弹。',
+  BULKHEAD: '给附近缺少护盾且伤势较重的友军补充{ward|护盾}。',
+  OVERLOAD: '在敌人脚下留下{impact|持续放电区}。',
+  PYRE: '点燃敌人脚下的大范围区域，第二阶段的{impact|灼烧}持续更久。',
+  SHROUD: '优先{control|沉默}敌方后排，能移动时{mobility|闪到}目标身侧。',
+  BLOOD_MOON: '把附近敌人{control|拉向自己}并造成伤害。',
+  DAWN: '{care|治疗并净化}目标，给目标套上{ward|护盾}。',
+  FUSE: '重伤后加速并开始倒数，{impact|自爆}时先清空敌人的护盾，再炸伤并击退敌人。',
+  SAWBLADE: '重伤后进入{impact|过载}，攻击更快并持续消耗自身生命。',
+  CLOAK: '开场{mobility|隐身}。技力满时受击会闪离并再次隐身，立即准备一发{impact|强化射击}。',
+  GALE: '用短突进追打后排，遇近战时{mobility|走位拉扯}。技力满时旋斩一圈。',
+  DRONE: '{mobility|放出巡猎小械}追击敌人，后续部署需要积攒更多技力。',
+  BIND: '开场可施放{control|禁锢}，限制敌人移动。',
+  CHAIN: '雷光在邻近敌人之间{impact|弹射}，随后向每名受击者单独降下落雷。',
+  METEOR: '缓慢发射威力强劲的星弹，落地时{impact|波及敌群}。',
+  PRAYER: '靠近友军后祈祷，立刻保护自己，并为周围队友{ward|逐步叠加护盾}。护盾破碎会{impact|反击周围敌人}。',
+  CARBINE: '普攻以{impact|连续点射}打击同一目标。',
+  BUCKSHOT: '带{ward|护盾}入场，{mobility|主动贴近}敌人喷射霰弹，{impact|距离越近伤害越高}。',
+  ENGINEER: '架设并{care|维修自己的连射炮塔}。后续部署需要积攒更多技力。',
+  GRAPPLE: '向侧后方{mobility|翻滚躲避直射}，同时扔出范围手雷。',
+  LASER_BLADE: '用长剑从近战距离外挥斩，过载时获得{ward|护盾}并加快攻击。',
+  EXOSUIT: '用机炮或机枪攻击。信标内的队友开火时，以{impact|导弹协同}。',
+  GARGOYLE: '盘旋后从敌人正上方落下。滞空时有{ward|远程减伤}，地面近战打不到它，落地后才会暴露。',
+  MAGIC_GLOVE: '用厚实的手掌迎战，技力满时{control|抓住}敌人并持续造成伤害。',
+  GRIFFIN: '开场升空，朝远程敌人最密集的位置{mobility|俯冲}，落地后缠住敌人。',
+  HORN_RABBIT: '成群出战。攻击叠加{impact|角痕}，所有独角兔对被标记的目标伤害提高。',
+  DEVOUR: '伸出藤蔓持续刺击，{mobility|回撤遇敌时就地再打}。可{impact|吞掉非首领或重创首领}，伤害越高，消化越久。',
+  VOID_JELLY: '用长触须{control|扰乱敌人走位}，并展开随身的伤害光环。',
+  FIELD_TURRET: '架在原地的{impact|自动连射炮塔}。',
+};
+const traitSummaries = {
+  PHASE_GUARD: '初次折跃时获得{ward|挡伤护幕}，受击时消耗护幕来抵消伤害。',
+  QUAKE: '开场获得{ward|护盾}，进入第二阶段后，近战普攻会连击。',
+  VOLLEY: '普通攻击也会向另一名敌人发射{impact|副弹}。',
+  BULWARK: '开场带{ward|护盾}，厚重装甲会降低受到的战斗伤害。',
+  RAGE: '重伤后{impact|狂暴}并补充技力，阵亡时留下电场。',
+  WILDFIRE: summaries.SOLAR_WILDFIRE,
+  NIGHTFALL: '可在开场{mobility|绕到敌人背后}，进入第二阶段时刷新次数。',
+  BLOODAXE: '重伤后{impact|狂暴}，攻击加快并{care|回复生命}。',
+  EXECUTE: '开场带{ward|护盾}，打击残血敌人时更有威胁。',
+};
+const basicAttacks = ['近身守住战线并攻击敌人。','冲到敌人身边打击附近目标。',
+  '从远处射击单个敌人。','向敌人发射能量弹。','从远处以法术攻击敌人。','快速接近敌人，从近处出击。'];
 const backgrounds = [
   {
     0:'盾卫机兵原本守在工坊闸门口，后来跟随军团保护远征队。',
     1:'脉冲无人机是从矿区巡检机改装来的，擅长在障碍物间寻找射击窗口。',
+    2:'磁暴哨兵的磁力线圈曾用来拦截工坊上空的飞行碎片。',
+    3:'钨钢破阵手来自矿井抢险队，手中的破拆锤可以推开整块塌落的岩板。',
+    4:'泰坦要塞曾是一座移动工事。外装损毁时，舰载系统会接管武器。',
+    5:'轨道主控负责把一支地面巡逻队的目标坐标分发给轨道阵列。',
     6:'这名受雇的边境佣兵换上了轻型外骨骼，负责近身护送。',
     7:'液压工兵平时切割废旧装甲，上战场时沿用那套履带和锯具。',
     8:'电弧步兵背着便携电容，专门穿过狭窄工事开辟路线。',
     9:'潜跃斥候总在巡逻队之前出发，靠轻型装甲快速穿过战线。',
+    10:'纳米维修机从远征急救舱走上战场，也会把修复弹送进冒烟的装甲。',
+    11:'磁轨狙击机曾试验过用高速弹丸为舰船清理陨石航道。',
+    12:'矩阵壁垒的隔舱阵列出自城市防灾工程，曾扛住整个街区的坍塌。',
+    13:'四足雷霆原是深山中转站的供能平台，断电时仍能释放储备电流。',
     14:'旧矿场把这种爆破车派去清除坍方，军团只更换了它的调速器。',
     15:'赤芯锯兵的锯盘原是拆船工具，过载时会连自身的冷却液一起烧掉。',
     16:'幽频狙击手靠低热装甲维持伪装，常在敌人发现它之前就射出第一发子弹。',
     17:'蜂巢机师背着巡猎小械的收纳舱，平日靠它们寻找受损管线。',
+    19:'突击特种兵用干练的短点射掩护队友穿过狭道。',
+    20:'装甲掩护兵穿着开路部队的重甲，经常抵近敌人后才开枪。',
+    21:'战场工程师能在交火间隙拼起一座炮塔，再跟着它转移阵地。',
+    22:'轨索步兵以空港高架为训练场，擅长在掩体之间快速换位。',
+    23:'激光剑士把轨道切割器改成细长剑刃，贴身交锋时仍要留出挥斩空间。',
+    24:'重装外骨骼兵负责维持小队火力网，信标一落地就开始接收友军坐标。',
   },
   {
     0:'符文侍卫守过许多旧法塔，盾面记着他们巡守过的道路。',
     1:'星火弓手在暮色山道巡逻，习惯从移动的火把间辨认目标。',
+    2:'寒月术士把旧月历上的纹样刻进法杖，借月蚀压住施法声。',
+    3:'花冠祭司带着休眠的花苞巡游，在需要照顾的人身边唤醒它们。',
+    4:'日蚀大祭司守着落日神殿，祭台上的火会随他的咒文沿阵线奔行。',
+    5:'影界君王曾从影门撤走整支守军，自己留在了门后。',
     6:'这名受雇的边境佣兵带着磨旧的皮盾，替议会护送学徒。',
     7:'烈焰学徒从炉房学习控火，出战时仍带着那根旧木杖。',
     8:'林语医士沿林缘村落行医，战袍里缝着从故乡带出的草药。',
     9:'疾风剑客曾在峡谷驿道送信，过招时仍像避开迎面乱石那样灵巧。',
+    10:'霜盾守卫把北关冰层封进盾里，来犯者撞上盾面便会染上霜。',
+    11:'翠蛇刺客用沼泽里的蛇毒淬刃，连随身的药瓶也散着毒雾。',
+    12:'血月战将随部族守了许多个满月，战斧的缺口记录着每一次交锋。',
+    13:'破晓审判官来自山巅的晨光议席，惯于从高处落入战阵。',
     14:'缚纹法师看守过旧塔的咒锁，擅长把符文链钉进地面。',
     15:'风暴导灵者曾在高塔引雷，知道怎样让一道闪电越过多枚导石。',
     16:'落星咒师把陨石碎片装进匣石，只有法阵稳定后才敢释放。',
     17:'守祷圣徒在关隘为行旅守夜，祈祷时会把一道庇护分给身边的人。',
+    19:'石像鬼平时蹲守在塔檐上，听见入侵者的脚步才张开石翼。',
+    20:'魔术手套从游艺法师的箱子里逃走，仍把每一次抓取当作压轴把戏。',
+    21:'风羽狮鹫在悬崖顶筑巢，习惯先升空观察远处的猎物。',
+    22:'独角兔会循着同伴留下的角痕追猎，越是成群，越难甩开。',
+    23:'食人花扎根在断墙下，藤蔓却能沿石缝探过整座庭院。',
+    24:'虚空水母漂出裂隙后，总能让靠近它的敌人迷失方向。',
   },
 ];
 const dialog = document.querySelector('dialog');
@@ -195,53 +297,79 @@ function showRestart() {
   };
 }
 
+function describeMechanic(element, phrase) {
+  const parts = phrase.split(/\{(\w+)\|([^}]+)\}/g);
+  element.replaceChildren(parts[0]);
+  for (let i=1; i<parts.length; i+=3) {
+    const emphasis = document.createElement('strong');
+    emphasis.dataset.effect = parts[i];
+    emphasis.textContent = parts[i+1];
+    element.append(emphasis,parts[i+2]);
+  }
+}
+
 function showUnit(unit, side) {
   const [name, detail] = skills[unit.talent] ?? (unit.passive
     ? ['开场护盾','入场时获得相当于最大生命 16% 的护盾。受伤时先扣护盾，再扣生命。']
-    : ['基础攻击',unit.role===2?'远距离射击单个敌人。':'用电弧攻击单个敌人。']);
+    : ['基础攻击',basicAttacks[unit.role]]);
+  const summary = summaries[unit.talent] ?? (unit.passive
+    ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
   popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3></div></div>'+
-    '<p class="unit-background" hidden></p><p class="skill-description"></p><p class="skill-timing" hidden></p>'+
+    '<div class="description-modes" role="group" aria-label="单位说明模式">'+
+    '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
+    '<p class="skill-description"></p><p class="skill-timing" hidden></p><p class="unit-background" hidden></p>'+
     '<div class="boss-details"></div>'+
     '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   card.querySelector('h3').textContent = name;
-  content.querySelector('.skill-description').textContent = detail;
   const bio = content.querySelector('.unit-background');
   const background = backgrounds[side][unit.art];
-  if (background) {
-    bio.hidden = false;
-    bio.textContent = background;
-  }
-  if (unit.phases>1) {
-    const timing = content.querySelector('.skill-timing');
-    timing.hidden = false;
-    timing.textContent = '第二阶段 · 首次生命归零时恢复 40% 最大生命，获得护盾并进入狂暴。'+
-      (unit.identity==='WILDFIRE'?'触发燎原。':'释放持续伤害领域。');
-  }
+  bio.textContent = background ?? '';
+  const timing = content.querySelector('.skill-timing');
+  timing.textContent = unit.charge!=='NONE' && unit.openingEnergy>0 ? '初始技力 '+unit.openingEnergy+' / 100' : '';
   const list = content.querySelector('.boss-details');
   const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.technique].filter(Boolean);
-  function addEntry(heading,detail,core=false) {
+  const entries=[];
+  function addEntry(heading,detail,summary,core=false) {
     const entry=document.createElement('section');
     entry.className='extra-skill';
     if(core) entry.dataset.core='';
     const title=document.createElement('h3'), description=document.createElement('p');
     title.textContent=heading;
-    description.textContent=detail;
     entry.append(title,description);
     list.append(entry);
+    entries.push({ description,detail,summary });
   }
   for (const move of extras) {
     const [name,detail] = skills[move.talent];
     const core=move.talent===unit.coreTalent;
     addEntry(name+(core?' · 核心技能':' · 独立冷却'),
-      '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,core);
+      '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,summaries[move.talent],core);
   }
   if (traits[unit.identity]) {
     const [heading,detail]=traits[unit.identity];
-    addEntry(heading+' · 被动',detail);
+    addEntry(heading+' · 被动',detail,traitSummaries[unit.identity]);
   }
+  if (unit.phases>1) {
+    const field = unit.identity==='WILDFIRE'?'触发燎原。':'释放持续伤害领域。';
+    addEntry('第二阶段','首次生命归零时恢复 40% 最大生命，获得护盾并进入狂暴。'+field,
+      '濒死时{care|恢复部分生命}，获得护盾、进入狂暴并'+field);
+  }
+  const [briefButton,detailButton] = content.querySelectorAll('.description-modes button');
+  const description = content.querySelector('.skill-description');
+  function showDescription(detailed) {
+    briefButton.setAttribute('aria-pressed',String(!detailed));
+    detailButton.setAttribute('aria-pressed',String(detailed));
+    describeMechanic(description,detailed?detail:summary);
+    timing.hidden = !detailed || !timing.textContent;
+    bio.hidden = !detailed || !background;
+    for (const entry of entries) describeMechanic(entry.description,detailed?entry.detail:entry.summary);
+  }
+  briefButton.onclick = () => showDescription(false);
+  detailButton.onclick = () => showDescription(true);
+  showDescription(false);
 }
 
 function update() {
@@ -491,7 +619,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas] = await Promise.all([
-    import('./engine.mjs?v=prayer-pulse'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=unit-cards'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/logo-pixel.webp'),

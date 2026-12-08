@@ -187,16 +187,19 @@ export function makeThreatEffects(ctx,reduced) {
     }
     if(talent==='DUSK_SHOT') {
       if(back) return;
-      const d=Math.sign(toX-x)||1, sx=x+d*11, sy=y-12;
+      const offset=11/Math.hypot(toX-x,toY-y);
+      const sx=mix(x,toX,offset), sy=mix(y,toY,offset)-12;
       const beamEnd=t<.15?ease(t/.15):1;
       const tx=mix(sx,toX,beamEnd),ty=mix(sy,toY-13,beamEnd);
-      line(sx,sy,tx,ty,'#174487',7*(1-t)+1);
-      line(sx,sy,tx,ty,color,3.4*(1-t)+.75);
-      if(t<.54) line(sx,sy,tx,ty,'#edffff',1.5);
-      for(let i=1;i<6;i++) {
-        const progress=beamEnd*i/6;
-        const px=mix(sx,toX,progress),py=mix(sy,toY-13,progress);
-        if(t<i*.057+.47) gem(px,py-5*p,1.8,color);
+      const fade=(1-t)**1.7;
+      line(sx,sy,tx,ty,'#174487bb',radius*1.35*fade+1);
+      line(sx,sy,tx,ty,color+'df',radius*.71*fade+.75);
+      if(t<.54) line(sx,sy,tx,ty,'#edffff',2.6*(1-t));
+      if (!reduced()) for(let i=1;i<19;i++) {
+        const step=beamEnd*i/19;
+        const px=mix(sx,toX,step),py=mix(sy,toY-13,step);
+        const edge=(i%2?1:-1)*(3+(i%4))*fade;
+        if(t<i*.021+.30) gem(px,py+edge-3*p,1.2+i%3*.24,color);
       }
       return;
     }

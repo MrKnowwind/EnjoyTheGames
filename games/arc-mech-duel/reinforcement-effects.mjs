@@ -327,7 +327,12 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       const phase=unit.flightHeight;
       ctx.save();
       ctx.globalAlpha=(1-phase)*.56;
-      ellipse(x,floor,6+phase*16,.56,violet[2],false);
+      if (unit.identity==='GARGOYLE') {
+        ellipse(x,floor,5+phase*12,.53,dust[1],false);
+        for (const offset of [-7,5,9]) {
+          line(x+offset,floor-6*phase,x+offset*1.12,floor-1,dust[2]);
+        }
+      } else ellipse(x,floor,6+phase*16,.56,violet[2],false);
       debris(x,floor,14,phase,dust,unit.id,7,10);
       ctx.restore();
     }

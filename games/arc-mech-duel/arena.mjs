@@ -1,9 +1,9 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=prayer-burst';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
-import {makeThreatEffects} from './threat-effects.mjs?v=countershot';
+import {makeThreatEffects} from './threat-effects.mjs?v=unit-cards';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=countershot';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -272,6 +272,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (unit.airborne && !takeoff || unit.fall>.38 || (march?.out && unit.hp<=0)) return;
     const [,,tint,white]=palette[unit.side];
     const drop=unit.talent==='GARGOYLE';
+    const rising=drop&&unit.flightStage==='RISE';
     const y=floorY(unit.y);
     const pose=sprites.lookup(unit.side,unit.art);
     const bounds=pose.bounds;
@@ -294,7 +295,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
     const choreography=chosen?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=chosen??(drop?(walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const art=chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -312,7 +313,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     const reach=grip?easeOut(clamp01(grip.progress/.20))*(1-easeOut(clamp01((grip.progress-.86)/.14))):0;
     const drawX=x+bump+lunge+(choreography?.[0]??0)*facing*power+(grip?(grip.x-x-facing*6)*reach:0);
     const floatHeight=takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
-      : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
+      : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!rising&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
       : unit.flightStage?Math.min(40,floorY(unit.flightOriginY)-31)*unit.flightHeight
       : unit.talent==='MAGIC_GLOVE'||unit.talent==='VOID_JELLY'?4+(!reduced?Math.sin(time*5+unit.id)*1.5:0):0;
     const lift=floatHeight+(!reduced&&unit.knockedUp>0?Math.sin(Math.PI*clamp01(unit.knockedUp/.58))*size*.40:0);
@@ -343,7 +344,8 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
-    ctx.beginPath(); ctx.ellipse(x,y,size*.3,Math.max(2,size*.09),0,0,Math.PI*2); ctx.fill();
+    const shadow=drop ? 1-.23*clamp01(floatHeight/18) : 1;
+    ctx.beginPath(); ctx.ellipse(x,y,size*.3*shadow,Math.max(2,size*.09*shadow),0,0,Math.PI*2); ctx.fill();
     if (takeoff) ctx.globalAlpha*=clamp01((.22-unit.swordProgress)/.05);
     ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
@@ -363,6 +365,7 @@ export function makeArena(canvas, background, sprites, reducedMotion) {
     if (unit.fall && !reduced) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
     else if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
+    else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();

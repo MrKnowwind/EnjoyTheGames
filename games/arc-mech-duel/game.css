@@ -170,6 +170,16 @@ dialog[data-view="pause"] h2, dialog[data-view="restart"] h2 { text-align: cente
 .skill-card h3 { margin: 0; color: #aef2df; }
 dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .skill-card small, .skill-timing { color: var(--muted); font-size: .82rem; }
+.description-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; padding:3px; background:#251c30; }
+#dialog-content .description-modes button { margin:0; color:var(--muted); font-size:.84rem; box-shadow:none; }
+#dialog-content .description-modes button[aria-pressed=true] { color:#ffe8b9; background:#55384a; border-color:#d39e6e; }
+.skill-description, .extra-skill p, .unit-background { line-height:1.65; }
+.skill-description [data-effect], .extra-skill [data-effect] { color:var(--gold); }
+#dialog-content [data-effect=ward] { color:#a8e4ff; }
+#dialog-content [data-effect=care] { color:#b1ebac; }
+#dialog-content [data-effect=mobility] { color:#8cf1db; }
+#dialog-content [data-effect=control] { color:#e6b9ff; }
+#dialog-content [data-effect=impact] { color:#ffbc98; }
 .unit-background { color:#ffe0b9; }
 .boss-details { display:grid; gap:6px; }
 .boss-details:empty { display:none; }

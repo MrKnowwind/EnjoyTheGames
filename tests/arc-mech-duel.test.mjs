@@ -15,6 +15,16 @@ function settle(duel, observe = () => {}) {
   return duel.state();
 }
 
+function openingAt(seed, round) {
+  const duel = setup(seed);
+  for (let previous = 1; previous < round; previous++) {
+    duel.start(0, 0);
+    settle(duel);
+    duel.advance();
+  }
+  return duel;
+}
+
 test("each army spends its own fluctuating budget on actual unit costs", () => {
   let techAdvantage = false;
   let magicAdvantage = false;
@@ -41,12 +51,15 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let repeated = false;
   let advanced = false;
   let rerouted = false;
-  for (let seed = 1; seed <= 120 && !(repeated && advanced && rerouted); seed++) {
-    const duel = setup(seed);
+  let struckDuringRetreat = false;
+  for (const [seed, round] of [[1, 1], [4, 1], [2, 6]]) {
+    const duel = openingAt(seed,round);
     if (!duel.state().units.some(unit => unit.identity === "DEVOUR")) continue;
     const swings = new Map();
+    const retreating = new Set();
+    const reusedTips = new Map();
     duel.start(0, 0);
-    for (let tick = 0; tick < 1440 && !(repeated && advanced && rerouted); tick++) {
+    for (let tick = 0; tick < 1440 && !(repeated && advanced && rerouted && struckDuringRetreat); tick++) {
       duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
         if (cue !== "REINFORCEMENT" || talent !== "VINE") return;
         const { time, units } = duel.state();
@@ -58,20 +71,53 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
         const previous = swings.get(id);
         if (previous && previous.x === tx && previous.y === ty && time - previous.time < 1.1) repeated = true;
         swings.set(id, { x: tx, y: ty, time });
+        const tip = reusedTips.get(id);
+        struckDuringRetreat ||= (retreating.has(id) || tip?.x===tx && tip.y===ty) && Math.hypot(tx-plant.x,ty-plant.y)>25;
       });
       const { phase, units } = duel.state();
       if (phase !== "FIGHT") break;
+      const retracted = new Set(retreating);
+      retreating.clear();
       for (const unit of units.filter(unit => unit.identity === "DEVOUR" && unit.vine)) {
         const { phase, points } = unit.vine;
         if (unit.digesting > 0) assert.fail("a digesting plant must have no active vine");
         advanced ||= phase === "EXTEND" && points.length > 2;
         rerouted ||= phase === "RETRACT";
+        if (phase === "RETRACT") retreating.add(unit.id);
+        if (phase === "STRIKE" && retracted.has(unit.id)) reusedTips.set(unit.id,unit.vine);
       }
     }
   }
   assert.ok(repeated, "the vine should hit again without retracting");
   assert.ok(advanced, "the vine should be able to extend past its first tip");
   assert.ok(rerouted, "the vine should withdraw when it needs a new direction");
+  assert.ok(struckDuringRetreat, "the vine should strike a new target on the way back without returning to its origin");
+});
+
+test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
+  const digestion = [];
+  for (const [seed,round,boss] of [[5,4,false],[11,5,true]]) {
+    const duel = openingAt(seed,round);
+    assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
+    duel.start(0,0);
+    let duration;
+    for (let tick = 0; tick<1200 && !duration && duel.state().phase==="FIGHT"; tick++) {
+      let hit;
+      duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+        if (cue==="HIT") hit={x,y,tx,ty,value};
+        if (cue!=="REINFORCEMENT" || talent!=="DEVOUR" || (value<0)!==boss) return;
+        if (boss && !(hit?.x===tx && hit.y===ty && hit.tx===x && hit.ty===y && hit.value>=135)) return;
+        const { units } = duel.state();
+        const plant=units.find(unit=>unit.id===id);
+        if (!boss) assert.equal(units.find(unit=>unit.id===value)?.hp,0);
+        assert.equal(plant.vine,undefined);
+        duration=plant.digesting;
+      });
+    }
+    assert.ok(duration>5 && duration<=18);
+    digestion.push(duration);
+  }
+  assert.ok(digestion[1]-digestion[0]>5);
 });
 
 test("a rooted plant can hit a distant enemy beyond its former vine range", () => {
@@ -194,6 +240,29 @@ test("a gargoyle moves away from enemies while recharging between drops", () => 
     }
   }
   assert.ok(circled);
+});
+
+test("a grounded gargoyle rises continuously before it resumes movement", () => {
+  const duel=openingAt(1,5);
+  const heights=new Map();
+  let complete=false;
+  duel.start(0,0);
+  for (let tick=0; tick<500 && !complete && duel.state().phase==="FIGHT"; tick++) {
+    duel.step(1/30,()=>{});
+    for (const unit of duel.state().units.filter(unit=>unit.identity==="GARGOYLE" && unit.hp>0)) {
+      if (unit.flightStage!=="RISE") {
+        complete ||= heights.get(unit.id)?.last>.97 && unit.hovering;
+        heights.delete(unit.id);
+        continue;
+      }
+      const current=heights.get(unit.id)??{x:unit.x,y:unit.y,last:0};
+      assert.deepEqual([unit.x,unit.y],[current.x,current.y]);
+      assert.ok(unit.flightHeight>=current.last && unit.flightHeight<=1);
+      assert.equal(unit.moving,false);
+      heights.set(unit.id,{...current,last:unit.flightHeight});
+    }
+  }
+  assert.ok(complete);
 });
 
 test("the engineer aims a new emplacement toward enemies approaching from another lane", () => {
@@ -425,7 +494,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
       if (before.phase !== "FIGHT") break;
       for (const keeper of before.units.filter(unit => unit.identity === "PRAYER" && unit.energy > .99 && unit.hp > 0 && unit.moving)) {
         if (regrouping.has(keeper.id)) continue;
-        const allies = before.units.filter(unit => unit.id !== keeper.id && unit.side === keeper.side && unit.hp > 0);
+        const allies = before.units.filter(unit => unit.identity !== "PRAYER" && unit.side === keeper.side && unit.hp > 0);
         const inRange = allies.filter(unit => Math.hypot(unit.x - keeper.x, unit.y - keeper.y) < 58).length;
         if (inRange > 0 && allies.some(anchor =>
           allies.filter(unit => Math.hypot(unit.x - anchor.x, unit.y - anchor.y) < 50).length > inRange)) {
@@ -435,13 +504,34 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
       duel.step(1 / 30, (cue, x, y, tx, ty, life, talent, value, side, art, radius, id) => {
         if (cue !== "PRAY" || radius !== 58 || !regrouping.has(id)) return;
         const covered = duel.state().units.filter(unit =>
-          unit.id !== id && unit.side === side && unit.hp > 0 && Math.hypot(unit.x - x, unit.y - y) < radius).length;
+          unit.identity !== "PRAYER" && unit.side === side && unit.hp > 0 && Math.hypot(unit.x - x, unit.y - y) < radius).length;
         regrouped ||= covered > regrouping.get(id);
         regrouping.delete(id);
       });
     }
   }
   assert.ok(regrouped);
+});
+
+test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
+  const duel=openingAt(1,6);
+  assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
+  duel.start(0,0);
+  let frontlineCast=false, onlyKeepers=false;
+  settle(duel,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+    if (cue!=="PRAY") return;
+    const team=duel.state().units.filter(unit=>unit.side===side && unit.hp>0);
+    if (radius>0) {
+      assert.ok(team.some(unit=>unit.identity!=="PRAYER" && Math.hypot(unit.x-x,unit.y-y)<radius));
+      frontlineCast=true;
+    } else if (team.length>1 && team.every(unit=>unit.identity==="PRAYER")) {
+      const caster=team.find(unit=>unit.id===id);
+      assert.equal(caster.praying,false);
+      assert.ok(caster.selfPrayerWard);
+      onlyKeepers=true;
+    }
+  });
+  assert.ok(frontlineCast && onlyKeepers);
 });
 
 test("the scout's first phase jump grants exactly one hit block", () => {
@@ -876,13 +966,8 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [11, 3]]) {
-    const duel = setup(seed);
-    for (let previous = 1; previous < round; previous++) {
-      duel.start(0, 0);
-      settle(duel);
-      duel.advance();
-    }
+  for (const [seed, round] of [[1, 2], [5, 9]]) {
+    const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
     duel.start(0, 0);
@@ -931,7 +1016,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [29]) {
+  for(const seed of [10]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -975,7 +1060,7 @@ test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shi
   assert.ok(verified);
 });
 
-test("magnetic rail fire warns on a fixed line and can pierce more than one enemy", () => {
+test("magnetic rail fire warns on a wide line beyond the arena and can pierce multiple enemies", () => {
   let pierced=false;
   for(let seed=1;seed<=20&&!pierced;seed++) {
     const duel=setup(seed);
@@ -987,7 +1072,8 @@ test("magnetic rail fire warns on a fixed line and can pierce more than one enem
         if(cue==="CAST") {
           const warning=duel.state().warnings.find(area=>area.talent===talent && area.x===x && area.y===y);
           assert.equal(warning?.shape,"LINE");
-          assert.ok(warning.radius>=8 && Math.hypot(warning.toX-warning.x,warning.toY-warning.y)>=135);
+          assert.ok(warning.radius>=16);
+          assert.ok(tx<0 || tx>320 || ty<0 || ty>156);
           warnings.set(`${x},${y}`,warning);
         }
         if(cue==="SIGNATURE") {
@@ -1384,16 +1470,18 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(4);
+  const duel=setup(2);
   let verified=false;
-  for(let round=1;round<=10&&!verified;round++) {
+  for(let round=1;round<=7&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
+      const before = round===7 ? duel.state().units : [];
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==8) return;
+        if(round!==7) return;
         if(cue==="FALL" && side===0) enemyFell=true;
-        if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0) {
+        if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0 &&
+            before.find(unit=>unit.id===id)?.barrier===0) {
           assert.equal(duel.state().units.find(u=>u.id===id).barrier,0);
           verified=true;
         }
@@ -1621,7 +1709,7 @@ test("the Flower Cleric charges its ward while waiting for a target", () => {
 test("boss cooldown casts wait for their opener and do not spend the small skill's energy", () => {
   const duel = setup(1);
   let verified = false;
-  for (let round = 1; round <= 5 && !verified; round++) {
+  for (let round = 1; round <= 10 && !verified; round++) {
     const { teams } = duel.state();
     duel.start(0, 0);
     if (!teams.some(team => team.roster.some(unit => unit.extra))) {
