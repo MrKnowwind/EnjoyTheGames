@@ -17,6 +17,32 @@ test("health bars share one width and divide it into proportional sixty-health c
   assert.equal(cells[0].width,2*cells[1].width);
   assert.deepEqual(healthSegments(160).map(cell=>cell.maxHp),[60,60,40]);
   assert.equal(cells[1].x+cells[1].width,healthSegments(56)[0].width);
+  const boss=healthSegments(90,true);
+  assert.equal(boss[0].width,2*boss[1].width);
+  assert.ok(boss[1].x+boss[1].width>cells[1].x+cells[1].width);
+});
+
+test("a fog plant scouts forward with a shorter sight circle at its vine tip", () => {
+  const duel=openChallenge(5,"FOG");
+  const { units, fogSight }=duel.state();
+  const plant=units.find(unit=>unit.identity==="DEVOUR");
+  assert.ok(plant && units.every(unit=>unit.side===plant.side ||
+    Math.hypot(unit.x-plant.x,unit.y-plant.y)>fogSight));
+  duel.start(0,0);
+  let scouting=false, distantStrike=false;
+  for (let tick=0;tick<340 && !distantStrike;tick++) {
+    duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+      if (talent!=="VINE" || id!==plant.id) return;
+      if (cue==="WINDUP" && !scouting) {
+        assert.ok((plant.x-tx)*(side===1?1:-1)>fogSight);
+        const vine=duel.state().units.find(unit=>unit.id===id).vine;
+        assert.ok(vine.sight>=vine.radius && vine.sight<fogSight);
+        scouting=true;
+      }
+      if (cue==="REINFORCEMENT") distantStrike ||= Math.hypot(tx-x,ty-y)>fogSight;
+    });
+  }
+  assert.ok(scouting && distantStrike);
 });
 
 test("rift mercenaries have faster base stats and no starting shield", () => {

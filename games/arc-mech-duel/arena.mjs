@@ -1,10 +1,10 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=boss-fx';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=ground-fields';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=seal-shop';
+import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=vine-sight';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 
 const palette = [
@@ -13,10 +13,11 @@ const palette = [
 const healthBarWidth=19;
 const healthPerSegment=60;
 
-export function healthSegments(maxHp) {
+export function healthSegments(maxHp,boss=false) {
+  const width=boss?25:healthBarWidth;
   const count=Math.ceil(maxHp/healthPerSegment);
-  const gap=count>1?Math.min(1,(healthBarWidth*.38)/(count-1)):0;
-  const pixelsPerHp=(healthBarWidth-gap*(count-1))/maxHp;
+  const gap=count>1?Math.min(1,(width*.38)/(count-1)):0;
+  const pixelsPerHp=(width-gap*(count-1))/maxHp;
   return Array.from({length:count},(_,index)=>{
     const start=index*healthPerSegment;
     const max=Math.min(healthPerSegment,maxHp-start);
@@ -409,21 +410,25 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         fill(x-1,markY+1,2,1,'#ffb3a4');
         fill(x,markY+2,1,1,'#ffb3a4');
       }
-      const width=healthBarWidth;
+      const boss=unit.tier===2;
+      const width=boss?25:healthBarWidth;
+      const healthHeight=boss?2.5:1.5;
+      const extraHeight=boss?1:0;
       const origin=Math.round(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      fill(origin-.5,y+3,width+1,hasEnergy?5:3,'#211525ed');
+      fill(origin-.5,y+3,width+1,(hasEnergy?5:3)+extraHeight,'#211525ed');
       const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
       const hp=unit.hp*unit.maxHp;
       const row=Math.round(y+4);
-      if (!healthLayouts.has(unit.maxHp)) healthLayouts.set(unit.maxHp,healthSegments(unit.maxHp));
-      for (const cell of healthLayouts.get(unit.maxHp)) {
+      const layoutKey=unit.maxHp*2+Number(boss);
+      if (!healthLayouts.has(layoutKey)) healthLayouts.set(layoutKey,healthSegments(unit.maxHp,boss));
+      for (const cell of healthLayouts.get(layoutKey)) {
         ctx.fillStyle='#573b51';
-        ctx.fillRect(origin+cell.x,row,cell.width,1.5);
+        ctx.fillRect(origin+cell.x,row,cell.width,healthHeight);
         const proportion=clamp01((hp-cell.start)/cell.maxHp);
         if (proportion>0) {
           ctx.fillStyle=healthTone;
-          ctx.fillRect(origin+cell.x,row,cell.width*proportion,1.5);
+          ctx.fillRect(origin+cell.x,row,cell.width*proportion,healthHeight);
         }
       }
       if (unit.barrier>0) {
@@ -432,14 +437,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       }
       for (let charge=0;charge<unit.blockCharges;charge++) {
         const scout=unit.identity==='PHASE_GUARD';
-        fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
+        fill(scout?x-1:x-5+charge*4,y+8+extraHeight,2,2,scout?'#9fedff':'#ffd398');
       }
       if (hasEnergy) {
-        fill(origin,y+6,width,1,'#392f53');
+        fill(origin,y+6+extraHeight,width,1,'#392f53');
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
           unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
-        fill(origin,y+6,width*progress,unit.coreTalent?1.5:1,energyTone);
+        fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {

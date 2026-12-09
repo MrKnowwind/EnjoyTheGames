@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=compact-bars';
+import { loadSprites, makeArena } from './arena.mjs?v=vine-sight';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
@@ -225,6 +225,7 @@ const backgrounds = [
 const dialog = document.querySelector('dialog');
 const statsDialog = byId('stats-dialog');
 byId('stats-back').onclick=()=>statsDialog.close();
+byId('stats-close').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
 const teams = byId('teams');
@@ -269,7 +270,8 @@ winStreak.addEventListener('animationend',event=>{
 
 function popup(title, body, view='') {
   dialog.dataset.view = view;
-  content.innerHTML = '<h2 id="dialog-title">'+title+'</h2>'+body;
+  const close=view==='shop'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
+  content.innerHTML = close+'<h2 id="dialog-title">'+title+'</h2>'+body;
   if (!dialog.open) dialog.showModal();
 }
 
@@ -388,8 +390,7 @@ function historyRow(record,index,featured=false) {
 
 function showHistory(focus='') {
   popup('历史战绩',
-    '<div id="history-featured"></div><ol id="history-list"></ol><p id="history-empty">暂无已结束的挑战</p>'+
-    '<div><button class="primary" data-close>关闭</button></div>','history');
+    '<div id="history-featured"></div><ol id="history-list"></ol><p id="history-empty">暂无已结束的挑战</p>','history');
   const {history}=progress;
   byId('history-empty').hidden=history.length>0;
   if (history.length) {
@@ -470,7 +471,7 @@ function showPause() {
       '<button data-close class="primary" autofocus><span class="pixel-icon icon-resume" aria-hidden="true"></span>继续</button>'+
       '<button id="restart"><span class="pixel-icon icon-restart" aria-hidden="true"></span>重新开局</button>'+
       '<button id="leave"><span class="pixel-icon icon-home" aria-hidden="true"></span>返回主页</button></div>', 'pause');
-  content.querySelector('[data-close]').focus();
+  content.querySelector('.pause-actions [data-close]').focus();
   byId('restart').onclick = showRestart;
   byId('leave').onclick = () => {
     byId('game').hidden = true;
@@ -514,8 +515,7 @@ function showUnit(unit, side) {
     '<button class="stats-help" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" aria-label="查看属性图标说明">?</button></div>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
-    '<div class="skill-entries"></div><p class="unit-background" hidden></p>'+
-    '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
+    '<div class="skill-entries"></div><p class="unit-background" hidden></p>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
@@ -970,7 +970,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=unit-panels'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=vine-sight'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

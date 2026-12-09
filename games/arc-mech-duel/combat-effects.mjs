@@ -768,6 +768,35 @@ export function makeCombatEffects(ctx,motion) {
     ctx.beginPath(); ctx.ellipse(x,y,radius,depth,0,0,TAU); ctx.fill();
     ctx.globalAlpha=.68*fade;
     oval(x,y,radius,depth,bright,1.30);
+    if (talent==='VOLLEY' || talent==='OVERLOAD' || talent==='RAGE') {
+      const orbital=talent==='VOLLEY';
+      const spin=reduced()?0:time*(orbital?.62:-.83);
+      ctx.save();
+      ctx.translate(x,y);ctx.scale(1,.73);
+      const light=ctx.createRadialGradient(0,0,0,0,0,radius);
+      light.addColorStop(0,orbital?'#76ddff43':'#b1a7ff55');
+      light.addColorStop(.65,orbital?'#3f8bcc29':'#6969dc33');
+      light.addColorStop(1,'#5cb7ff00');
+      ctx.fillStyle=light;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+      const count=orbital?4:6;
+      for (let i=0;i<count;i++) {
+        const angle=i*TAU/count+spin;
+        ctx.beginPath();ctx.arc(0,0,radius*(orbital?.78:.83),angle,angle+(orbital?.73:.43));
+        ctx.strokeStyle=orbital?'#b7f4ff':'#b8bdff';ctx.lineWidth=1.65;ctx.stroke();
+        const px=Math.cos(angle)*radius, py=Math.sin(angle)*radius;
+        line(px*.88,py*.88,px*.98,py*.98,'#d5efff',1);
+        if (!orbital) {
+          const bend=angle+.14;
+          const r=radius*(.56+.08*Math.sin(i*1.7+spin*3));
+          line(px*.81,py*.81,Math.cos(bend)*r,Math.sin(bend)*r,'#7d91fa',1.3);
+          line(Math.cos(bend)*r,Math.sin(bend)*r,px*.41,py*.41,'#d0ddff',.8);
+        }
+      }
+      oval(0,0,radius*.42,radius*.42,orbital?'#4698cc':'#7779d3',.8);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
     framePhase=(time*.34)%1;
     if(talent==='VENOM') {
       ctx.globalAlpha=.48*fade;
@@ -779,18 +808,6 @@ export function makeCombatEffects(ctx,motion) {
         stamp('mist',x+Math.cos(a)*r,y+Math.sin(a)*r*.73-3-p*7,radius*(.65+.18*p),depth*.82);
       }
     } else stamp(base,x,y,radius*1.85,depth*1.63);
-    if (talent==='OVERLOAD' || talent==='RAGE') {
-      const turn=reduced()?0:time*.85;
-      ctx.globalAlpha=.61*fade;
-      oval(x,y,radius*.70,depth*.70,'#609fe4',.95);
-      for (let i=0;i<5;i++) {
-        const a=turn+i*TAU/5;
-        const dx=Math.cos(a),dy=Math.sin(a);
-        const px=x+dx*radius*.88,py=y+dy*depth*.88;
-        line(px,py,px-dx*7-dy*3,py-dy*4+dx*3,'#9ddcff',1.2);
-        diamond(px,py,1.65,'#d8f5ff');
-      }
-    }
     if (!reduced()) for (let i=0;i<5;i++) {
       const p=(time*.71+i*.233)%1;
       const a=x*.12+i*2.39996;

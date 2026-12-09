@@ -160,6 +160,11 @@ export function makeFogSight(ctx) {
       if(unit.hp<=0) continue;
       const x=positionX(unit), y=floorY(unit.y);
       shade.drawImage(light,x-radius,y-height,radius*2,height*2);
+      const vine=unit.vine;
+      if (vine?.sight) {
+        const tipY=floorY(vine.y), tipHeight=vine.sight*.73;
+        shade.drawImage(light,vine.x-vine.sight,tipY-tipHeight,vine.sight*2,tipHeight*2);
+      }
     }
     if (support?.item==='SPOTLIGHT') {
       const beam=support.radius*1.27, rise=beam*.73;
