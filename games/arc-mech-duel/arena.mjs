@@ -6,7 +6,7 @@ import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=ruins-cover';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=motion';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-sprites';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -334,7 +334,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       if (fx.age>=fx.duration) effects.splice(i,1);
     }
     for (const [id,fx] of actionStages) {
-      const window=fx.kind==='MORTAR_SHELL'?.39:fx.kind==='SWING'?.22:fx.talent==='ENGINEER'&&fx.value===1?fx.duration:.26;
+      const window=fx.kind==='MORTAR_SHELL'?.39:fx.kind==='SWING'?.22:fx.kind==='BLOOD_CUT'?.17:
+        fx.talent==='ENGINEER'&&fx.value===1?fx.duration:.26;
       if (fx.age>=Math.min(fx.duration,window) || !effects.includes(fx)) actionStages.delete(id);
     }
     for (const [id,fx] of swallowed) {
@@ -375,7 +376,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       : attack ? strike : unit.recover>0 ? pose.recover
       : walking ? cycle
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
-    const direction=unit.grip?.x??unit.flightToX??(action?.talent==='DEVOUR'?action.toX:null);
+    const direction=unit.grip?.x??unit.flightToX??
+      (action?.kind==='BLOOD_CUT'?action.x:action?.talent==='DEVOUR'?action.toX:null);
     const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
@@ -486,7 +488,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       }
       if (unit.barrier>0) {
         const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
-        fill(origin,y+3,shieldWidth,1,'#ffffffb5');
+        fill(origin,row,shieldWidth,1.25,'#ffffffa6');
       }
       for (let charge=0;charge<unit.blockCharges;charge++) {
         const scout=unit.identity==='PHASE_GUARD';

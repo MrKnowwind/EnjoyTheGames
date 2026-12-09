@@ -35,6 +35,7 @@ test("reserve attacks choose distinct frames for windup, release and follow-thro
     reservePose({identity:"STORM",recruitPose},pose,null,false)),pose.reserveFrames);
   assert.equal(reservePose({identity:"BLOOD_SWORD",recruitPose:"SHEATHE"},pose,null,false),ready);
   assert.equal(reservePose({identity:"BLOOD_SWORD"},pose,{kind:"BLOOD_CUT",age:.04},false),release);
+  assert.equal(reservePose({identity:"BLOOD_SWORD"},pose,{kind:"BLOOD_CUT",age:.09},true),release);
   assert.equal(reservePose({identity:"BLOOD_SWORD"},pose,{kind:"SWING",age:.07},false),follow);
   assert.equal(reservePose({identity:"SPIDER",spiderFuse:.17},pose,null,false),follow);
 });
@@ -120,6 +121,7 @@ test("storm elementals use all three spells and blood warriors step, counter, an
     if (event.cue==="BLOOD_CUT") {
       counters.push(event);
       assert.ok(duel.state().units.some(unit=>unit.side===0 && Math.hypot(unit.x-event.x,unit.y-event.y)<.01));
+      assert.ok(duel.state().units.some(unit=>unit.id===event.id && Math.hypot(unit.x-event.toX,unit.y-event.toY)<.01));
     }
   });
   assert.ok(counters.length>0 && steps.length>3);

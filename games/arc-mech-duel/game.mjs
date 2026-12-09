@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=reserve-motion';
+import { loadSprites, makeArena } from './arena.mjs?v=blood-sprites';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -1278,12 +1278,12 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=reserve-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=blood-turn'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
-    decode('./assets/reserve-units.webp'),
-    decode('./assets/reserve-motion.webp'),
+    decode('./assets/reserve-units.webp?v=blood-sprites'),
+    decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
