@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=training">
+  <link rel="stylesheet" href="./game.css?v=tutorial-spotlight">
 </head>
 <body>
 <main>
@@ -72,17 +72,20 @@
       </section>
       <details id="ledger"><summary>回合记录</summary><ol></ol></details>
     </aside>
-    <aside id="tutorial-guide" aria-label="新手引导" hidden>
-      <span class="tutorial-pointer" aria-hidden="true">☛</span>
-      <div class="tutorial-copy" role="status">
-        <strong id="tutorial-progress"></strong>
-        <p id="tutorial-text"></p>
-      </div>
-      <div class="tutorial-units" hidden></div>
-      <button type="button" id="tutorial-dismiss" aria-label="收起本轮引导">收起</button>
-    </aside>
   </section>
 </main>
+<div id="tutorial-layer" hidden>
+  <div id="tutorial-mask" aria-hidden="true"></div>
+  <div id="tutorial-outlines" aria-hidden="true"></div>
+  <span id="tutorial-pointer" aria-hidden="true"><i></i></span>
+  <aside id="tutorial-guide" aria-label="新手引导">
+    <div class="tutorial-copy" role="status">
+      <strong id="tutorial-progress"></strong>
+      <p id="tutorial-text"></p>
+    </div>
+    <button type="button" id="tutorial-dismiss">跳过本轮引导</button>
+  </aside>
+</div>
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
 <dialog id="stats-dialog" aria-labelledby="stats-title">
   <button id="stats-close" class="dialog-close" type="button" aria-label="关闭">×</button>
@@ -97,6 +100,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=training"></script>
+<script type="module" src="./game.mjs?v=tutorial-spotlight"></script>
 </body>
 </html>
