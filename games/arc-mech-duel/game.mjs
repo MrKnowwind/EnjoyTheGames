@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=item-art';
+import { loadSprites, makeArena } from './arena.mjs?v=battle-hud';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
@@ -7,9 +7,9 @@ const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const battleItems = {
-  AIRSTRIKE:['空袭','战场两侧各飞入两架轰炸机，随机投下八枚炸弹，双方都可能受伤。'],
-  SPOTLIGHT:['探照灯','移动照明持续 9 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
-  LIFE_MIST:['生命喷雾','双方存活单位每秒回复 8 点生命，持续 7 秒。'],
+  AIRSTRIKE:['空袭','发起 3 轮空袭，每轮从两侧飞入轰炸机并随机投下 6 枚炸弹，双方都可能受伤。'],
+  SPOTLIGHT:['探照灯','快速随机移动，持续 30 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
+  LIFE_MIST:['生命喷雾','双方存活单位每秒回复 15 点生命，持续 7 秒。'],
 };
 const skills = {
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
@@ -295,15 +295,9 @@ function showShop(page=0) {
   const pages=Math.ceil(items.length/pageSize);
   const start=page*pageSize;
   popup('印章商店',
-    '<button type="button" class="shop-close" aria-label="关闭" data-close autofocus>×</button>'+
+    '<section class="shop-panel"><button type="button" class="shop-close" aria-label="关闭" data-close autofocus>×</button>'+
     '<p class="shop-status"><i class="seal-icon" aria-hidden="true"></i><strong>'+state.seals+' 枚印章</strong><span>'+
     (scouting?'战斗中点击道具使用':'开战前购买')+'</span></p>'+
-    '<section class="shop-inventory" aria-labelledby="shop-inventory-title"><h3 id="shop-inventory-title">持有道具</h3>'+
-    '<ul>'+items.map(([key,[name]])=>{
-      const count=state.items.filter(item=>item===key).length;
-      return '<li><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><span>'+name+
-        '</span><b>×'+count+'</b></li>';
-    }).join('')+'</ul></section>'+
     '<div class="shop-items">'+items.slice(start,start+pageSize).map(([key,[name,description]])=>
       '<article><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><div><h3>'+name+'</h3><p>'+description+
       '</p></div><button type="button" data-buy="'+key+'" aria-label="购买'+name+'"'+
@@ -311,7 +305,11 @@ function showShop(page=0) {
     '</div><nav class="shop-pages" aria-label="商店页码">'+
     '<button type="button" id="shop-prev" aria-label="上一页"'+(page===0?' disabled':'')+'>‹</button>'+
     '<span aria-live="polite">'+(page+1)+' / '+pages+'</span>'+
-    '<button type="button" id="shop-next" aria-label="下一页"'+(page+1===pages?' disabled':'')+'>›</button></nav>','shop');
+    '<button type="button" id="shop-next" aria-label="下一页"'+(page+1===pages?' disabled':'')+'>›</button></nav></section>'+
+    '<section class="shop-inventory" aria-labelledby="shop-inventory-title"><h3 id="shop-inventory-title">持有道具</h3>'+
+    '<div class="item-tray"></div></section>','shop');
+  content.querySelector('.shop-panel').prepend(byId('dialog-title'));
+  content.querySelector('.shop-inventory .item-tray').append(...items.map(([key,[name]])=>makeItemSlot(key,name)));
   byId('shop-prev').onclick=()=>showShop(page-1);
   byId('shop-next').onclick=()=>showShop(page+1);
   for (const button of content.querySelectorAll('[data-buy]')) {
@@ -328,6 +326,29 @@ function showShop(page=0) {
   }
 }
 
+function makeItemSlot(key,name,interactive=false) {
+  const quantity=state.items.filter(item=>item===key).length;
+  const slot=document.createElement(interactive?'button':'div');
+  slot.className='item-slot';
+  slot.toggleAttribute('data-empty',quantity===0);
+  const icon=document.createElement('i');
+  icon.className='shop-item-icon';
+  icon.dataset.item=key;
+  icon.setAttribute('aria-hidden','true');
+  const caption=document.createElement('span');
+  caption.textContent=name;
+  const count=document.createElement('b');
+  count.className='item-count';
+  count.textContent='×'+quantity;
+  slot.append(icon,caption,count);
+  if (interactive) {
+    slot.type='button';
+    slot.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
+    slot.disabled=quantity===0 || Boolean(state.support);
+  }
+  return slot;
+}
+
 function updateItemBar() {
   const fighting=state.phase==='FIGHT';
   itemBar.hidden=!fighting || !showBattleItems;
@@ -336,23 +357,8 @@ function updateItemBar() {
     return;
   }
   itemBar.replaceChildren(...Object.entries(battleItems).map(([key,[name,description]])=>{
-    const quantity=state.items.filter(item=>item===key).length;
-    const button=document.createElement('button');
-    button.type='button';
+    const button=makeItemSlot(key,name,true);
     button.title=description;
-    button.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
-    button.disabled=quantity===0 || Boolean(state.support);
-    button.toggleAttribute('data-empty',quantity===0);
-    const icon=document.createElement('i');
-    icon.className='shop-item-icon';
-    icon.dataset.item=key;
-    icon.setAttribute('aria-hidden','true');
-    const caption=document.createElement('span');
-    caption.textContent=name;
-    const count=document.createElement('b');
-    count.className='item-count';
-    count.textContent='×'+quantity;
-    button.append(icon,caption,count);
     button.onclick=()=>{
       const index=state.items.indexOf(key);
       if (index>=0 && api.useItem(index)) update();
@@ -610,6 +616,9 @@ function update() {
   }
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
+  for (const [side,{meter}] of healthMeters.entries()) {
+    meter.toggleAttribute('data-backed',watching && selectedSide===side);
+  }
   updateItemBar();
   const complete = state.phase==='FINAL' || state.phase==='SETTLED' && state.round===10;
   saveChallengeProgress(complete);
@@ -622,6 +631,7 @@ function update() {
   teams.replaceChildren(...state.teams.map((team,side) => {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
+    card.toggleAttribute('data-backed',watching && selectedSide===side);
     card.querySelector('header b').textContent = faction[side];
     const roster = card.querySelector('.roster');
     for (const unit of team.roster) {
@@ -944,7 +954,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=fog-area-effects'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=battle-hud'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

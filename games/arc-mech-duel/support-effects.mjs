@@ -95,12 +95,13 @@ export function paintSupportGround(ctx,effect,reduced) {
 
 export function paintSupportSky(ctx,effect,reduced) {
   if (reduced || effect?.item!=='AIRSTRIKE') return;
-  for (let plane=0;plane<4;plane++) {
+  for (let flyby=0;flyby<effect.waves*4;flyby++) {
+    const wave=Math.floor(flyby/4), plane=flyby%4;
     const direction=plane%2===0?1:-1;
-    const elapsed=(effect.time-.17-Math.floor(plane/2)*.54)/2.95;
+    const elapsed=(effect.time-wave*effect.waveInterval-.17-Math.floor(plane/2)*.54)/2.95;
     if (elapsed<0 || elapsed>1) continue;
     const x=direction===1?-38+396*elapsed:358-396*elapsed;
-    const y=41+plane*10+Math.sin(elapsed*Math.PI)*5;
+    const y=41+(plane+(wave%2)*.45)*10+Math.sin(elapsed*Math.PI)*5;
     ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(direction,1);
     for(let i=0;i<6;i++) {
       const color=i%2?'#c18dfa66':'#80e8ed73';

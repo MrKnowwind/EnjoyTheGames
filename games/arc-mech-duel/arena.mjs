@@ -5,7 +5,7 @@ import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=seal-shop';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=item-art';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=battle-hud';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -395,26 +395,34 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         fill(x-1,markY+1,2,1,'#ffb3a4');
         fill(x,markY+2,1,1,'#ffb3a4');
       }
-      const width=unit.tier===2?28:unit.summoned?12:17;
-      const origin=x-width/2;
+      const segments=Math.max(2,Math.min(11,Math.ceil(unit.maxHp/80)));
+      const segmentWidth=unit.summoned||unit.tier===2?3:Math.max(3,Math.floor(17/segments));
+      const width=(segmentWidth+1)*segments-1;
+      const origin=Math.round(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      fill(origin-1,y+3,width+2,hasEnergy?6:4,'#211525e8');
-      fill(origin,y+4,width,1,'#543649');
-      fill(origin,y+4,Math.max(1,width*unit.hp),unit.tier===2?1.5:1,unit.form===2?'#ffb377':unit.tier===2?white:tint);
+      fill(origin-1,y+3,width+2,hasEnergy?7:5,'#211525ed');
+      const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
+      const hpSegments=unit.hp*segments;
+      for (let segment=0;segment<segments;segment++) {
+        const left=origin+segment*(segmentWidth+1);
+        fill(left,y+4,segmentWidth,2,'#573b51');
+        const hp=clamp01(hpSegments-segment);
+        if (hp>0) fill(left,y+4,Math.max(1,Math.round(hp*segmentWidth)),2,healthTone);
+      }
       if (unit.barrier>0) {
         const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
-        fill(origin,y+4,shieldWidth,1.25,'#ffffffa6');
+        fill(origin,y+3,shieldWidth,1,'#ffffffb5');
       }
       for (let charge=0;charge<unit.blockCharges;charge++) {
         const scout=unit.identity==='PHASE_GUARD';
-        fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
+        fill(scout?x-1:x-5+charge*4,y+9,2,2,scout?'#9fedff':'#ffd398');
       }
       if (hasEnergy) {
-        fill(origin,y+6,width,1,'#392f53');
+        fill(origin,y+7,width,1,'#392f53');
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
           unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
-        fill(origin,y+6,width*progress,unit.coreTalent?1.5:1,energyTone);
+        fill(origin,y+7,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {

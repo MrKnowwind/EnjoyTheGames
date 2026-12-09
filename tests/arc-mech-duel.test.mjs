@@ -2022,9 +2022,9 @@ test("winning doubles the stake, losing forfeits it and a draw returns it", () =
   assert.ok(outcomes.has("win") && outcomes.has("loss"));
 });
 
-function earnSeals(arena = "COURTYARD") {
-  const probe = openChallenge(1, arena);
-  const duel = openChallenge(1, arena);
+function earnSeals(arena = "COURTYARD",seed=1) {
+  const probe = openChallenge(seed, arena);
+  const duel = openChallenge(seed, arena);
   assert.equal(duel.state().seals, 0);
   assert.equal(duel.buy("AIRSTRIKE"), false);
   for (let round = 1; round <= 5; round++) {
@@ -2058,19 +2058,24 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
   assert.deepEqual(duel.state().items, []);
   const impacts = [];
   const warned = new Set();
-  for (let tick=0; tick<144; tick++) {
+  for (let tick=0; tick<260; tick++) {
     duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side)=>{
       if (cue==="MINE_BLAST") {
         assert.equal(side,-1);
         assert.ok(warned.has(`${x},${y}`));
-        impacts.push(x);
+        impacts.push({x,time:duel.state().support.time});
       }
     });
     const { support } = duel.state();
     for (const bomb of support?.bombs ?? []) warned.add(`${bomb.x},${bomb.y}`);
   }
-  assert.equal(impacts.length,8);
-  assert.ok(impacts.some(x=>x<100) && impacts.some(x=>x>220));
+  assert.equal(impacts.length,18);
+  for (let wave=0;wave<3;wave++) {
+    const group=impacts.slice(wave*6,wave*6+6);
+    assert.ok(group.some(({x})=>x<100) && group.some(({x})=>x>220));
+    assert.ok(group.at(-1).time-group[0].time<1);
+    if (wave) assert.ok(group[0].time-impacts[wave*6-1].time>1);
+  }
   assert.equal(duel.state().support,undefined);
   const { seals } = settle(duel);
   duel.advance();
@@ -2078,45 +2083,54 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
   assert.equal(duel.state().seals, seals);
 });
 
-test("the spotlight moves, marks units in its radius, and expires after nine seconds", () => {
-  const duel = earnSeals("FOG");
+test("the spotlight sweeps across the arena, marks units in its radius, and expires after thirty seconds", () => {
+  const duel = earnSeals("FOG",2);
   assert.equal(duel.buy("SPOTLIGHT"),true);
   assert.ok(duel.start(0,0));
   assert.equal(duel.useItem(0),true);
   const first = duel.state().support;
   let lit = false;
-  for (let tick=0; tick<267; tick++) {
+  let fastest=0,minX=first.x,maxX=first.x;
+  let previous=first;
+  for (let tick=0; tick<897; tick++) {
     duel.step(1/30,()=>{});
     const { support, units } = duel.state();
     assert.equal(support.radius,49);
+    fastest=Math.max(fastest,Math.hypot(support.x-previous.x,support.y-previous.y)*30);
+    minX=Math.min(minX,support.x);
+    maxX=Math.max(maxX,support.x);
+    previous=support;
     for (const unit of units.filter(unit=>unit.hp>0)) {
       assert.equal(Boolean(unit.spotlit),Math.hypot(unit.x-support.x,unit.y-support.y)<=support.radius);
       if (unit.spotlit) assert.equal(unit.hidden,false);
       lit ||= Boolean(unit.spotlit);
     }
   }
-  assert.ok(lit && Math.hypot(first.x-duel.state().support.x,first.y-duel.state().support.y)>10);
+  assert.ok(lit && maxX-minX>160 && fastest>55);
   for(let tick=0;tick<7;tick++) duel.step(1/30,()=>{});
   assert.equal(duel.state().support,undefined);
 });
 
-test("life mist heals injured units from both sides up to eight per pulse and lasts seven seconds", () => {
+test("life mist heals injured units from both sides up to fifteen per pulse and lasts seven seconds", () => {
   const duel = earnSeals();
   assert.equal(duel.buy("LIFE_MIST"),true);
   assert.ok(duel.start(0,0));
   assert.equal(duel.useItem(0),true);
   const healedSides = new Set();
+  let fullPulse=false;
   for(let tick=0;tick<239;tick++) {
     duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side)=>{
       if (cue!=="HEAL" || talent!=="MENDER" || x!==tx || y!==ty) return;
       const { time } = duel.state();
       assert.ok(Math.abs(time-Math.round(time))<.035 && time<7.035);
-      assert.ok(value>0 && value<=8);
+      assert.ok(value>0 && value<=15);
+      fullPulse ||= value===15;
       healedSides.add(side);
     });
     if(tick<207) assert.equal(duel.state().support?.item,"LIFE_MIST");
   }
   assert.deepEqual(healedSides,new Set([0,1]));
+  assert.ok(fullPulse);
   assert.equal(duel.state().support,undefined);
 });
 
