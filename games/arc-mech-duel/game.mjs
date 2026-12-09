@@ -286,18 +286,34 @@ function showConsent() {
   };
 }
 
-function showShop() {
+function showShop(page=0) {
   if (!state || gate) return;
   const scouting=state.phase==='SCOUT';
   const canBuy=scouting && state.seals>=state.itemCost;
+  const items=Object.entries(battleItems);
+  const pageSize=3;
+  const pages=Math.ceil(items.length/pageSize);
+  const start=page*pageSize;
   popup('印章商店',
+    '<button type="button" class="shop-close" aria-label="关闭" data-close autofocus>×</button>'+
     '<p class="shop-status"><i class="seal-icon" aria-hidden="true"></i><strong>'+state.seals+' 枚印章</strong><span>'+
     (scouting?'战斗中点击道具使用':'开战前购买')+'</span></p>'+
-    '<div class="shop-items">'+Object.entries(battleItems).map(([key,[name,description]])=>
+    '<section class="shop-inventory" aria-labelledby="shop-inventory-title"><h3 id="shop-inventory-title">持有道具</h3>'+
+    '<ul>'+items.map(([key,[name]])=>{
+      const count=state.items.filter(item=>item===key).length;
+      return '<li><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><span>'+name+
+        '</span><b>×'+count+'</b></li>';
+    }).join('')+'</ul></section>'+
+    '<div class="shop-items">'+items.slice(start,start+pageSize).map(([key,[name,description]])=>
       '<article><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><div><h3>'+name+'</h3><p>'+description+
       '</p></div><button type="button" data-buy="'+key+'" aria-label="购买'+name+'"'+
       (canBuy?'':' disabled')+'>'+state.itemCost+' 印章</button></article>').join('')+
-    '</div><div><button class="primary" data-close>关闭</button></div>','shop');
+    '</div><nav class="shop-pages" aria-label="商店页码">'+
+    '<button type="button" id="shop-prev" aria-label="上一页"'+(page===0?' disabled':'')+'>‹</button>'+
+    '<span aria-live="polite">'+(page+1)+' / '+pages+'</span>'+
+    '<button type="button" id="shop-next" aria-label="下一页"'+(page+1===pages?' disabled':'')+'>›</button></nav>','shop');
+  byId('shop-prev').onclick=()=>showShop(page-1);
+  byId('shop-next').onclick=()=>showShop(page+1);
   for (const button of content.querySelectorAll('[data-buy]')) {
     const choice=button.dataset.buy;
     button.onclick=()=>{
@@ -306,7 +322,7 @@ function showShop() {
       sealCount.textContent=state.seals;
       updateItemBar();
       saveChallengeProgress(false);
-      showShop();
+      showShop(page);
       content.querySelector('[data-close]').focus({preventScroll:true});
     };
   }
@@ -888,7 +904,7 @@ fight.onclick = () => {
   }
 };
 byId('pause').onclick=showPause;
-sealShop.onclick=showShop;
+sealShop.onclick=()=>showShop();
 itemBar.addEventListener('wheel',event=>{
   if (!event.deltaY || event.deltaX || itemBar.scrollWidth<=itemBar.clientWidth) return;
   const previous=itemBar.scrollLeft;
