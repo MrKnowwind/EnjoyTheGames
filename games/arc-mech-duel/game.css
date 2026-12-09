@@ -505,6 +505,65 @@ dialog[data-view="shop"] {
 #dialog-content label { display: flex; gap: .6em; align-items: start; padding: .5em; border: 1px solid var(--border); background: #543854; }
 #dialog-content ul { padding-inline-start: 1.3rem; }
 #dialog-content button + button { margin-inline-start: .4rem; }
+dialog[data-view="help"] #dialog-title { padding:0; justify-content:center; text-align:center; }
+dialog[data-view="help"] ol { padding-inline-start:1.35rem; }
+#help-ok { justify-self:center; touch-action:none; user-select:none; -webkit-touch-callout:none; }
+.developer-balance {
+  display:flex; align-items:center; gap:.6em; padding:.55em .65em;
+  border:1px solid #a77ab1; background:#2c2037; color:#f0d3fa;
+}
+.developer-balance strong { margin-inline-start:auto; }
+#developer-grant { justify-self:start; }
+#tutorial-guide {
+  --bubble:#332639; --bubble-border:#c89865;
+  position:relative; min-width:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center; gap:4px 8px; padding:.45rem .5rem; margin-block:2px 4px; border:1px solid var(--bubble-border);
+  border-radius:7px; background:var(--bubble); box-shadow:inset 0 1px #ffe5b12a, 0 2px #16101f80;
+}
+#tutorial-guide[data-direction=up] { margin-block:4px 1px; }
+#tutorial-guide::after {
+  content:''; position:absolute; inset:auto auto -5px 24px; width:8px; height:8px;
+  transform:rotate(45deg); background:var(--bubble); border:solid var(--bubble-border); border-width:0 1px 1px 0;
+  pointer-events:none;
+}
+#tutorial-guide[data-direction=up]::after { inset:-5px auto auto var(--pointer-x,24px); border-width:1px 0 0 1px; }
+.tutorial-pointer {
+  color:#ffe4a7; text-shadow:0 1px #171021; font:800 1.5rem/1 system-ui,sans-serif;
+  rotate:90deg; animation:tutorial-point 1.15s ease-in-out infinite; pointer-events:none;
+}
+[data-direction=up] .tutorial-pointer { rotate:-90deg; }
+@keyframes tutorial-point { 50% { translate:0 3px; } }
+@keyframes tutorial-point-up { 50% { translate:0 -3px; } }
+#tutorial-guide[data-direction=up] .tutorial-pointer { animation-name:tutorial-point-up; }
+.tutorial-copy { font-size:.8rem; }
+#tutorial-progress { color:#ffce87; font-size:.7rem; }
+#tutorial-dismiss {
+  min-height:44px; padding:0 .42rem; border:0; background:none; box-shadow:none;
+  color:#e3c5d5; font-size:.75rem;
+}
+.tutorial-units {
+  grid-column:2 / -1; grid-row:2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;
+}
+.tutorial-units button { --faction:var(--mint); padding-inline:.32rem; font-size:.75rem; }
+.tutorial-units button:has(.boss-tier) { --faction:var(--rose); }
+.tutorial-units .inspect-unit { margin-inline-start:auto; }
+.tutorial-units canvas { flex:none; width:26px; height:25px; image-rendering:pixelated; }
+[data-tutorial=faction] .support:not([hidden]),
+[data-tutorial=stake] #stakes button:not(:disabled),
+[data-tutorial=start] #fight,
+[data-tutorial=next] #fight,
+[data-tutorial=speed] #battle-speed,
+[data-tutorial=roster] .roster li:first-child .unit-skill,
+[data-tutorial=shop] #seal-shop,
+[data-tutorial=item] #item-bar button:not([data-empty]) {
+  outline:2px solid #f8cc86; outline-offset:-3px;
+}
+@media (max-width:370px) {
+  .tutorial-units { grid-column:1 / -1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #tutorial-guide .tutorial-pointer { animation:none; }
+}
 dialog[data-view="pause"], dialog[data-view="restart"] { padding: clamp(.65rem,3vw,1.15rem); }
 dialog[data-view="pause"] h2, dialog[data-view="restart"] h2 { text-align: center; color: #ffdc98; }
 .pause-stats { display: flex; justify-content: center; gap: .95rem; background: #25192d; border-block: 1px solid #866079; padding: .62rem .45rem; color: var(--muted); font-size: .83rem; }

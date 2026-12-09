@@ -10,6 +10,16 @@ function positions(state) {
 
 const setup = seed => openChallenge(seed, "COURTYARD");
 
+test("tutorial seals use the live shop balance and survive a new challenge", () => {
+  const duel=openChallenge(1,"COURTYARD",2);
+  duel.grantSeals(10);
+  assert.equal(duel.state().seals,12);
+  assert.equal(duel.buy("SPOTLIGHT"),true);
+  duel.reset();
+  assert.equal(duel.state().seals,7);
+  assert.deepEqual(duel.state().items,["SPOTLIGHT"]);
+});
+
 test("health bars share one width and divide it into proportional sixty-health cells", () => {
   assert.deepEqual(healthSegments(56).map(cell=>cell.maxHp),[56]);
   const cells=healthSegments(90);

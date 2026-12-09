@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=dialog-close-right">
+  <link rel="stylesheet" href="./game.css?v=training">
 </head>
 <body>
 <main>
@@ -72,6 +72,15 @@
       </section>
       <details id="ledger"><summary>回合记录</summary><ol></ol></details>
     </aside>
+    <aside id="tutorial-guide" aria-label="新手引导" hidden>
+      <span class="tutorial-pointer" aria-hidden="true">☛</span>
+      <div class="tutorial-copy" role="status">
+        <strong id="tutorial-progress"></strong>
+        <p id="tutorial-text"></p>
+      </div>
+      <div class="tutorial-units" hidden></div>
+      <button type="button" id="tutorial-dismiss" aria-label="收起本轮引导">收起</button>
+    </aside>
   </section>
 </main>
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
@@ -88,6 +97,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=ruins-cover"></script>
+<script type="module" src="./game.mjs?v=training"></script>
 </body>
 </html>

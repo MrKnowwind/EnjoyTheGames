@@ -1,7 +1,7 @@
 import { loadSprites, makeArena } from './arena.mjs?v=ruins-cover';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
-import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
+import { readProgress, writeProgress } from './local-records.mjs?v=training';
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -257,6 +257,10 @@ let advancing=false, battleSpeed=1;
 let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
+const tutorialSeen=new Set();
+const tutorialSeals=10;
+const tutorialGuide=byId('tutorial-guide');
+let tutorial=null, cancelHelpHold=null;
 const recordDate=new Intl.DateTimeFormat('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 let challengePeak=0, recorded=false;
 let consent = false;
@@ -269,8 +273,10 @@ winStreak.addEventListener('animationend',event=>{
 });
 
 function popup(title, body, view='') {
+  cancelHelpHold?.();
+  cancelHelpHold=null;
   dialog.dataset.view = view;
-  const close=view==='shop'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
+  const close=view==='shop'||view==='help'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
   content.innerHTML = close+'<h2 id="dialog-title">'+title+'</h2>'+body;
   if (!dialog.open) dialog.showModal();
 }
@@ -365,7 +371,10 @@ function updateItemBar() {
     button.title=description;
     button.onclick=()=>{
       const index=state.items.indexOf(key);
-      if (index>=0 && api.useItem(index)) update();
+      if (index>=0 && api.useItem(index)) {
+        if (tutorial?.round===3) tutorial=null;
+        update();
+      }
     };
     return button;
   }));
@@ -449,7 +458,12 @@ function enter() {
   byId('home').hidden = true;
   byId('game').hidden = false;
   if (!state) { startNewChallenge(); return; }
+  if (progress.replayTutorial) tutorialSeen.clear();
   update();
+  if (progress.replayTutorial && !gate && (state.phase!=='SCOUT' || state.round>3)) {
+    tutorial={round:1,resumed:true};
+    renderTutorial();
+  }
 }
 
 function showHelp() {
@@ -460,7 +474,159 @@ function showHelp() {
     '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
     '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。第 4 场起可用 ALL IN，前两场都猜中则第 3 场可用。</li>'+
     '<li>每局最多十场，最后以剩余金币计分。</li></ol>'+
-    '<div><button class="primary" data-close>了解了</button></div>');
+    '<button id="help-ok" class="primary" autofocus>了解了</button>','help');
+  const button=byId('help-ok');
+  let timer, origin;
+  const cancel=()=>{
+    clearTimeout(timer);
+    timer=undefined;
+    origin=null;
+  };
+  const hold=()=>{
+    cancel();
+    timer=setTimeout(()=>{
+      if (dialog.open && dialog.dataset.view==='help' && !document.hidden) showDeveloper();
+    },10000);
+  };
+  cancelHelpHold=cancel;
+  button.onclick=()=>{ if (dialog.dataset.view==='help') dialog.close(); };
+  button.onpointerdown=event=>{
+    if (event.button!==0 || !event.isPrimary) return;
+    hold();
+    origin=event;
+    button.setPointerCapture(event.pointerId);
+  };
+  button.onpointermove=event=>{
+    if (origin && Math.hypot(event.clientX-origin.clientX,event.clientY-origin.clientY)>12) cancel();
+  };
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=button.onblur=cancel;
+  button.oncontextmenu=event=>event.preventDefault();
+  button.onkeydown=event=>{
+    if (event.key!=='Enter' && event.key!==' ') return;
+    event.preventDefault();
+    if (!event.repeat) hold();
+  };
+  button.onkeyup=event=>{
+    if ((event.key==='Enter' || event.key===' ') && timer!==undefined) button.click();
+  };
+}
+
+function showDeveloper() {
+  popup('开发者工具',
+    '<p class="developer-balance"><i class="seal-icon" aria-hidden="true"></i><span>持有印章</span><strong id="developer-seals" aria-live="polite"></strong></p>'+
+    '<button type="button" id="developer-grant" class="primary">增加 10 枚印章</button>'+
+    '<label><input id="developer-replay" type="checkbox">每次进入竞技场时重播新手引导</label>',
+    'developer');
+  const balance=byId('developer-seals');
+  const replay=byId('developer-replay');
+  balance.textContent=number.format(progress.seals);
+  replay.checked=progress.replayTutorial;
+  replay.onchange=()=>{
+    progress.replayTutorial=replay.checked;
+    writeProgress(progress);
+  };
+  byId('developer-grant').onclick=()=>{
+    if (api) {
+      api.grantSeals(10);
+      state=api.state();
+      progress.seals=state.seals;
+      sealCount.textContent=state.seals;
+    } else {
+      progress.seals=Math.min(2147483647,progress.seals+10);
+    }
+    balance.textContent=number.format(progress.seals);
+    writeProgress(progress);
+  };
+  content.querySelector('[data-close]').focus();
+}
+
+function maybeShowTutorial() {
+  if (dialog.open || gate || arena.marching || state.phase!=='SCOUT' || state.round>3) return;
+  const round=state.round;
+  if (progress.replayTutorial ? tutorialSeen.has(round) : progress.tutorialStage>=round) return;
+  tutorialSeen.add(round);
+  const reward=round===3 && progress.tutorialStage<3;
+  progress.tutorialStage=Math.max(progress.tutorialStage,round);
+  if (reward) {
+    api.grantSeals(tutorialSeals);
+    state=api.state();
+    refreshSeals();
+    progress.seals=state.seals;
+  }
+  writeProgress(progress);
+  tutorial={round,reward,stakeChosen:false,resumed:false};
+  renderTutorial();
+}
+
+function tutorialCue() {
+  if (!tutorial) return null;
+  if (state.phase==='FIGHT') {
+    if (tutorial.round===1) return ['speed','.arena','up','单位会自动交战。想加快观战速度，可以点上方的倍率按钮。'];
+    if (tutorial.round===3 && !itemBar.hidden) {
+      return ['item','#item-bar','down','点亮着的道具格即可使用，效果会立刻作用于战场。'];
+    }
+    return null;
+  }
+  if (state.phase!=='SCOUT') return tutorial.resumed
+    ? ['next','#fight','down','本场已结算。点下方按钮继续。'] : null;
+  if (tutorial.round===2) return ['roster','#teams','down','精英各有专长，首领通常有额外技能。点下方示例或本场的兵种卡，查看属性和技能。'];
+  if (tutorial.round===3) {
+    const reward=tutorial.reward?'已获得 '+tutorialSeals+' 枚印章。':'';
+    return ['shop','.arena','up',reward+'每猜中一场获得 1 枚。点上方「商店」买道具，开战后在道具栏使用。'];
+  }
+  if (selectedSide<0) return ['faction','#teams','down','上方显示回合、金币和双方战况。先点「支持科技」或「支持魔法」，选你看好的一方。'];
+  if (!tutorial.stakeChosen) return ['stake','#stakes','down','选一个投入比例，默认是 10%。猜中返还两倍投入（含本金），平局退回本金。'];
+  return ['start','#fight','down','已选好阵营和投入比例，点「锁定并开战」。'];
+}
+
+function renderTutorial() {
+  const cue=tutorialCue();
+  if (!cue) {
+    tutorialGuide.hidden=true;
+    delete game.dataset.tutorial;
+    return;
+  }
+  const [step,target,direction,text]=cue;
+  if (game.dataset.tutorial===step) return;
+  game.dataset.tutorial=step;
+  tutorialGuide.dataset.direction=direction;
+  byId('tutorial-progress').textContent='新手引导 · '+tutorial.round+' / 3';
+  byId('tutorial-text').textContent=text;
+  const examples=tutorialGuide.querySelector('.tutorial-units');
+  examples.hidden=step!=='roster';
+  if (!examples.hidden) {
+    examples.replaceChildren(...api.trainingUnits().map(unit=>{
+      const button=document.createElement('button'), label=document.createElement('span');
+      const tier=document.createElement('small'), inspect=document.createElement('i');
+      label.textContent=unit.name;
+      tier.textContent=rank[unit.tier];
+      tier.className=unit.tier===2?'boss-tier':'';
+      inspect.className='inspect-unit';
+      inspect.setAttribute('aria-hidden','true');
+      label.append(tier);
+      button.type='button';
+      button.className='unit-skill';
+      button.setAttribute('aria-haspopup','dialog');
+      button.append(sprites.portrait(unit.side,unit.art,unit.side===1),label,inspect);
+      button.onclick=()=>showUnit(unit,unit.side,true);
+      return button;
+    }));
+  }
+  game.querySelector(target).before(tutorialGuide);
+  tutorialGuide.hidden=false;
+  alignTutorialArrow();
+}
+
+function alignTutorialArrow() {
+  const step=game.dataset.tutorial;
+  const control=step==='shop'?sealShop:step==='speed'?speedButton:null;
+  if (!control || tutorialGuide.hidden) {
+    tutorialGuide.style.removeProperty('--pointer-x');
+    return;
+  }
+  const target=control.getBoundingClientRect(), bubble=tutorialGuide.getBoundingClientRect();
+  const offset=target.left+target.width/2-bubble.left-4;
+  tutorialGuide.style.setProperty('--pointer-x',Math.max(12,Math.min(bubble.width-20,offset))+'px');
 }
 
 function showPause() {
@@ -505,13 +671,13 @@ function describeMechanic(element, phrase) {
   }
 }
 
-function showUnit(unit, side) {
+function showUnit(unit, side, example=false) {
   const [name, detail] = skills[unit.talent] ?? (unit.passive
     ? ['开场护盾','入场时获得相当于最大生命 16% 的护盾。受伤时先扣护盾，再扣生命。']
     : ['基础攻击',basicAttacks[unit.role]]);
   const summary = summaries[unit.talent] ?? (unit.passive
     ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
-  popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="本轮开场面板"></ul></div>'+
+  popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="'+(example?'示例面板':'本轮开场面板')+'"></ul></div>'+
     '<button class="stats-help" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" aria-label="查看属性图标说明">?</button></div>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
@@ -620,16 +786,20 @@ function updateStreak(wins) {
   winStreak.classList.toggle('celebrating',wins>previous&&!motion.matches);
 }
 
-function update() {
-  state = api.state();
-  game.dataset.phase = state.phase.toLowerCase();
-  byId('round').textContent = state.round+' / 10';
-  updateStreak(state.streak);
+function refreshSeals() {
   const previousSeals=Number(sealCount.textContent);
   sealCount.textContent=state.seals;
   if (state.seals>previousSeals && !motion.matches) {
     sealCount.animate([{transform:'scale(.8)'},{transform:'scale(1.38)'},{transform:'scale(1)'}],{duration:470});
   }
+}
+
+function update() {
+  state = api.state();
+  game.dataset.phase = state.phase.toLowerCase();
+  byId('round').textContent = state.round+' / 10';
+  updateStreak(state.streak);
+  refreshSeals();
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
   for (const [side,{meter}] of healthMeters.entries()) {
@@ -685,6 +855,7 @@ function update() {
         button.setAttribute('aria-pressed',String(index===side));
       }
       syncFight();
+      renderTutorial();
     };
     return card;
   }));
@@ -699,6 +870,8 @@ function update() {
       selectedStake=index;
       for (const [i, control] of Array.from(stakes.children).entries()) control.setAttribute('aria-pressed',String(index===i));
       syncFight();
+      if (tutorial?.round===1) tutorial.stakeChosen=true;
+      renderTutorial();
     };
     return button;
   }));
@@ -724,6 +897,8 @@ function update() {
   }
   coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined});
   paint();
+  maybeShowTutorial();
+  renderTutorial();
   queue();
 }
 
@@ -829,6 +1004,7 @@ function step(now) {
     if (advancing) { nextMatch(); return; }
     syncFight();
     paint();
+    maybeShowTutorial();
   }
   if (state.phase==='SCOUT') {
     const tick=Math.floor(now/125);
@@ -872,12 +1048,14 @@ function resetBattleView() {
 function resetRoundSelection() {
   selectedSide=-1;
   selectedStake=0;
+  tutorial=null;
   resetBattleView();
 }
 
 function openNewChallenge() {
   challengePeak=0;
   recorded=false;
+  tutorialSeen.clear();
   if (api) api.reset();
   else api=createChallenge();
 }
@@ -941,12 +1119,17 @@ speedButton.onclick=()=>{
   battleSpeed=battleSpeed===1?2:1;
   speedButton.textContent=battleSpeed+'×';
   speedButton.setAttribute('aria-pressed',String(battleSpeed===2));
+  if (game.dataset.tutorial==='speed') byId('tutorial-dismiss').click();
+};
+byId('tutorial-dismiss').onclick=()=>{
+  tutorial=null;
+  renderTutorial();
 };
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
 byId('open-history').onclick=()=>showHistory();
 byId('retry').onclick=()=>location.reload();
-dialog.addEventListener('close',()=>{ content.onchange=null; last=0; if (gate || state) queue(); });
+dialog.addEventListener('close',()=>{ cancelHelpHold?.(); content.onchange=null; last=0; if (gate || state) queue(); });
 dialog.addEventListener('cancel',event=>{
   if (dialog.dataset.view==='history-detail') {
     event.preventDefault();
@@ -959,6 +1142,7 @@ dialog.addEventListener('cancel',event=>{
 });
 content.addEventListener('click',e=>{ if(e.target.hasAttribute('data-close'))dialog.close(); });
 document.addEventListener('visibilitychange',()=>{ last=0; if (gate || state) queue(); });
+window.addEventListener('resize',alignTutorialArrow);
 motion.addEventListener('change',()=>{ if (gate || state) queue(); });
 
 async function decode(path) {
@@ -970,7 +1154,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=ruins-cover'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=training'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
