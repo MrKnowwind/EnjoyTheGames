@@ -1,15 +1,28 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=battlefields';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=boss-fx';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=seal-shop';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=battle-hud';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
 ];
+const healthBarWidth=34;
+const healthPerSegment=60;
+
+export function healthSegments(maxHp) {
+  const count=Math.ceil(maxHp/healthPerSegment);
+  const gap=count>1?Math.min(1,(healthBarWidth*.38)/(count-1)):0;
+  const pixelsPerHp=(healthBarWidth-gap*(count-1))/maxHp;
+  return Array.from({length:count},(_,index)=>{
+    const start=index*healthPerSegment;
+    const max=Math.min(healthPerSegment,maxHp-start);
+    return {start,maxHp:max,x:start*pixelsPerHp+index*gap,width:max*pixelsPerHp};
+  });
+}
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
 const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE','DAWN_LEAP']);
 const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动',EVADE:'闪避'};
@@ -194,6 +207,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     }
   }
   const effects=[];
+  const healthLayouts=new Map();
   const stages=new Map();
   const actionStages=new Map();
   const swallowed=new Map();
@@ -395,19 +409,22 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         fill(x-1,markY+1,2,1,'#ffb3a4');
         fill(x,markY+2,1,1,'#ffb3a4');
       }
-      const segments=Math.max(2,Math.min(11,Math.ceil(unit.maxHp/80)));
-      const segmentWidth=unit.summoned||unit.tier===2?3:Math.max(3,Math.floor(17/segments));
-      const width=(segmentWidth+1)*segments-1;
+      const width=healthBarWidth;
       const origin=Math.round(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
       fill(origin-1,y+3,width+2,hasEnergy?7:5,'#211525ed');
       const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
-      const hpSegments=unit.hp*segments;
-      for (let segment=0;segment<segments;segment++) {
-        const left=origin+segment*(segmentWidth+1);
-        fill(left,y+4,segmentWidth,2,'#573b51');
-        const hp=clamp01(hpSegments-segment);
-        if (hp>0) fill(left,y+4,Math.max(1,Math.round(hp*segmentWidth)),2,healthTone);
+      const hp=unit.hp*unit.maxHp;
+      const row=Math.round(y+4);
+      if (!healthLayouts.has(unit.maxHp)) healthLayouts.set(unit.maxHp,healthSegments(unit.maxHp));
+      for (const cell of healthLayouts.get(unit.maxHp)) {
+        ctx.fillStyle='#573b51';
+        ctx.fillRect(origin+cell.x,row,cell.width,2);
+        const proportion=clamp01((hp-cell.start)/cell.maxHp);
+        if (proportion>0) {
+          ctx.fillStyle=healthTone;
+          ctx.fillRect(origin+cell.x,row,cell.width*proportion,2);
+        }
       }
       if (unit.barrier>0) {
         const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));

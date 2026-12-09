@@ -138,6 +138,19 @@ export function makeCombatEffects(ctx,motion) {
     ctx.lineWidth=5; ctx.strokeStyle=magic?'#4f3062':'#143551'; ctx.stroke();
     ctx.lineWidth=2.5; ctx.strokeStyle=tone; ctx.stroke();
     ctx.lineWidth=1; ctx.strokeStyle=magic?'#ffe6bc':'#f0ffff'; ctx.stroke();
+    if (!magic) {
+      const forkCount=reduced()?1:3;
+      for (let i=0;i<forkCount;i++) {
+        const p=.26+i*.20;
+        const sx=toX+dx*p, sy=toY-15+dy*p;
+        const spread=(i%2?1:-1)*(6+Math.sin(seed+i)*2.5)*(1-t*.48);
+        const tx=sx+dx*.13-dy/length*spread;
+        const ty=sy+dy*.13+dx/length*spread;
+        line(sx,sy,tx,ty,'#5c9cf1a4',1.6);
+        line(tx,ty,tx+dx*.065,ty+dy*.065,'#c0f5ffbc',.72);
+      }
+      oval(x,y,4+9*out(t),2.8+5*out(t),'#a0e6ff',.9);
+    }
     burst(magic?'holy':'arc',x,y-14,21+9*out(t),tone,0,value%2===1);
     motes(x,y-11,t,seed,tone,7,24);
   }
@@ -236,8 +249,12 @@ export function makeCombatEffects(ctx,motion) {
           const phase=clamp((t-i*.10)*1.5);
           if (!phase || phase>=1) continue;
           const px=x+(i-1)*width*.38, py=y-[0,6,2][i];
-          line(px+3,py-31*(1-phase),px,py,color,3);
-          burst(art,px,py-3,26*(1-phase)+16,color,-1.2);
+          const height=29*(1-phase);
+          line(px+8,py-height-4,px,py,'#2878ba85',4.6);
+          line(px+8,py-height-4,px,py,'#88eaff',2);
+          line(px+8,py-height-4,px,py,'#e0fbff',.8);
+          oval(px,py,3+8*phase,2+4*phase,'#8edcfa',1);
+          burst(art,px,py-3,14+9*(1-phase),color,-1.2);
         }
         break;
       case 'storm':
@@ -527,13 +544,22 @@ export function makeCombatEffects(ctx,motion) {
       }
       const [vx,vy]=path(Math.max(0,t-.045));
       const [prevX,prevY]=path(Math.max(0,t-.115));
+      line(prevX,prevY,vx,vy,'#713f3d',4);
       line(prevX,prevY,vx,vy,'#ed9d57',2.4);
       line(vx,vy,px,py,'#fff2bc',1.6);
+      const angle=Math.atan2(py-vy,px-vx);
+      ctx.save();ctx.translate(px,py);ctx.rotate(angle);
+      ctx.fillStyle='#28334c';ctx.fillRect(-4,-2,7,4);
+      ctx.fillStyle='#98c8d9';ctx.fillRect(-3,-1,5,2);
+      ctx.fillStyle='#ffb574';ctx.fillRect(-5,-1,2,2);
+      ctx.fillStyle='#e6fcff';ctx.fillRect(2,-1,2,2);
+      ctx.restore();
       if(t<.14) burst('muzzle',x,y-23,15,gold,side===0?-.69:-2.45);
     } else if(kind==='MISSILE_IMPACT') {
       oval(x,y,radius*(.32+rise*.68),radius*(.25+rise*.46),'#e8a666',1.2);
-      if(t<.63) burst('impact',x,y-4,15+rise*7,'#ffbe76');
-      motes(x,y-4,t,seed,'#e7b08a',4,17);
+      oval(x,y,radius*(.22+rise*.51),radius*(.16+rise*.37),'#72bfe8',.85);
+      if(t<.63) burst('impact',x,y-4,15+rise*7,'#ffd093');
+      motes(x,y-4,t,seed,'#e7b08a',6,19);
     } else if(talent==='MISSILE_SALVO') {
       const p=out(t);
       ctx.globalAlpha=(.3+.6*t)*(1-out((t-.88)/.12));
@@ -753,6 +779,18 @@ export function makeCombatEffects(ctx,motion) {
         stamp('mist',x+Math.cos(a)*r,y+Math.sin(a)*r*.73-3-p*7,radius*(.65+.18*p),depth*.82);
       }
     } else stamp(base,x,y,radius*1.85,depth*1.63);
+    if (talent==='OVERLOAD' || talent==='RAGE') {
+      const turn=reduced()?0:time*.85;
+      ctx.globalAlpha=.61*fade;
+      oval(x,y,radius*.70,depth*.70,'#609fe4',.95);
+      for (let i=0;i<5;i++) {
+        const a=turn+i*TAU/5;
+        const dx=Math.cos(a),dy=Math.sin(a);
+        const px=x+dx*radius*.88,py=y+dy*depth*.88;
+        line(px,py,px-dx*7-dy*3,py-dy*4+dx*3,'#9ddcff',1.2);
+        diamond(px,py,1.65,'#d8f5ff');
+      }
+    }
     if (!reduced()) for (let i=0;i<5;i++) {
       const p=(time*.71+i*.233)%1;
       const a=x*.12+i*2.39996;

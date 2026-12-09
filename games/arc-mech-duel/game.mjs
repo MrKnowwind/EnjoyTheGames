@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=battle-hud';
+import { loadSprites, makeArena } from './arena.mjs?v=unit-panels';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
@@ -508,7 +508,9 @@ function showUnit(unit, side) {
     : ['基础攻击',basicAttacks[unit.role]]);
   const summary = summaries[unit.talent] ?? (unit.passive
     ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
-  popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="本轮开场面板"></ul></div></div>'+
+  popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="本轮开场面板"></ul></div>'+
+    '<button class="stats-help" type="button" aria-controls="stat-guide" aria-expanded="false" aria-label="查看属性图标说明">?</button></div>'+
+    '<ul id="stat-guide" class="unit-stats stat-guide" aria-label="属性图标说明" hidden></ul>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
     '<div class="skill-entries"></div><p class="unit-background" hidden></p>'+
@@ -518,13 +520,15 @@ function showUnit(unit, side) {
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   const engineer = unit.identity==='ENGINEER';
   const stats = [
-    ['health','最大生命',number.format(unit.maxHp)],
-    ['attack','攻击',engineer?'—':statNumber.format(unit.attack)],
-    ['interval','攻击间隔',engineer?'—':unit.attackInterval.toFixed(2)+'秒'],
-    ['reach','基础射程',engineer?'—':unit.identity==='DEVOUR'?'全场':statNumber.format(unit.attackReach)],
-    ['speed','移速',statNumber.format(unit.moveSpeed)],
+    ['health','最大生命',number.format(unit.maxHp),'单位满血时的生命值。战场血条按 60 点生命一格划分。'],
+    ['attack','攻击',engineer?'—':statNumber.format(unit.attack),'普通攻击和技能倍率使用的基础攻击力。'],
+    ['interval','攻击间隔',engineer?'—':unit.attackInterval.toFixed(2)+'秒','普通攻击之间的时间，数值越小，攻击越快。'],
+    ['reach','基础射程',engineer?'—':unit.identity==='DEVOUR'?'全场':statNumber.format(unit.attackReach),'普通攻击可触及的距离，以场地单位计。'],
+    ['speed','移速',statNumber.format(unit.moveSpeed),'每秒可移动的场地距离。'],
   ];
-  for (const [icon,label,value] of stats) {
+  const guide=byId('stat-guide');
+  const help=card.querySelector('.stats-help');
+  for (const [icon,label,value,meaning] of stats) {
     const item=document.createElement('li');
     const symbol=document.createElement('i');
     symbol.dataset.stat=icon;
@@ -533,7 +537,20 @@ function showUnit(unit, side) {
     item.append(symbol,value);
     item.setAttribute('aria-label',label+' '+value);
     card.querySelector('.unit-stats').append(item);
+    const row=document.createElement('li');
+    const details=document.createElement('div');
+    const heading=document.createElement('strong');
+    heading.textContent=label;
+    const caption=document.createElement('p');
+    caption.textContent=meaning;
+    details.append(heading,caption);
+    row.append(symbol.cloneNode(),details);
+    guide.append(row);
   }
+  help.onclick=()=>{
+    guide.hidden=!guide.hidden;
+    help.setAttribute('aria-expanded',String(!guide.hidden));
+  };
   const bio = content.querySelector('.unit-background');
   bio.textContent = backgrounds[side][unit.art] ?? '';
   bio.hidden = !bio.textContent;
@@ -954,7 +971,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=battle-hud'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=unit-panels'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

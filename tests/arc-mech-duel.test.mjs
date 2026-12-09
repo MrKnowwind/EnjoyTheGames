@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setup as openChallenge } from "../games/arc-mech-duel/engine.mjs";
+import { healthSegments } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
 function positions(state) {
@@ -8,6 +9,36 @@ function positions(state) {
 }
 
 const setup = seed => openChallenge(seed, "COURTYARD");
+
+test("health bars share one width and divide it into proportional sixty-health cells", () => {
+  assert.deepEqual(healthSegments(56).map(cell=>cell.maxHp),[56]);
+  const cells=healthSegments(90);
+  assert.deepEqual(cells.map(cell=>cell.maxHp),[60,30]);
+  assert.equal(cells[0].width,2*cells[1].width);
+  assert.deepEqual(healthSegments(160).map(cell=>cell.maxHp),[60,60,40]);
+  assert.equal(cells[1].x+cells[1].width,healthSegments(56)[0].width);
+});
+
+test("rift mercenaries have faster base stats and no starting shield", () => {
+  const seen=new Set();
+  for (let seed=1;seed<=12 && seen.size<2;seed++) {
+    const duel=setup(seed);
+    for (let round=1;round<=8 && seen.size<2;round++) {
+      const {units,teams}=duel.state();
+      for (const unit of units.filter(unit=>unit.name==="界隙佣兵")) {
+        const roster=teams[unit.side].roster.find(card=>card.name===unit.name);
+        assert.equal(unit.barrier,0);
+        assert.equal(roster.passive,false);
+        assert.ok(roster.attackInterval<1.4 && roster.moveSpeed>34 && roster.maxHp>62 && roster.attack>9);
+        seen.add(unit.side);
+      }
+      duel.start(0,0);
+      settle(duel);
+      duel.advance();
+    }
+  }
+  assert.deepEqual(seen,new Set([0,1]));
+});
 function goToFog(duel) {
   for (const arena of ["MINES", "RUINS", "FOG"]) duel.reset(arena);
 }
@@ -828,7 +859,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(8,7);
+  const duel=openingAt(16,7);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=battle-hud">
+  <link rel="stylesheet" href="./game.css?v=unit-panels">
 </head>
 <body>
 <main>
@@ -40,12 +40,12 @@
       <canvas width="640" height="312" aria-label="自动战斗画面"></canvas>
       <div class="battle-hud">
         <div class="army-health" role="meter" aria-label="科技军团剩余生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-          <div class="army-caption"><span>科技军团</span><strong>100%</strong></div>
+          <div class="army-caption"><span>科技军团</span><strong>100%</strong></div><span class="backed-label">已支持</span>
           <div class="health-track" aria-hidden="true"><i></i><i></i></div>
         </div>
         <b id="clock">VS</b>
         <div class="army-health magic" role="meter" aria-label="魔法议会剩余生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-          <div class="army-caption"><span>魔法议会</span><strong>100%</strong></div>
+          <div class="army-caption"><span>魔法议会</span><strong>100%</strong></div><span class="backed-label">已支持</span>
           <div class="health-track" aria-hidden="true"><i></i><i></i></div>
         </div>
       </div>
@@ -77,11 +77,11 @@
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
 <template id="team">
   <article class="team">
-    <header><b></b></header>
+    <header><b></b><span class="backed-label">已支持</span></header>
     <ul class="roster"></ul>
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=battle-hud"></script>
+<script type="module" src="./game.mjs?v=unit-panels"></script>
 </body>
 </html>

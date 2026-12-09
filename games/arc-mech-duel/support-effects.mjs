@@ -73,24 +73,47 @@ export function paintSupportGround(ctx,effect,reduced) {
     return;
   }
   const drift=reduced?0:time;
-  for(let i=0;i<6;i++) {
-    const x=(i*66+drift*(9+i%2*3))%414-47;
-    const y=63+i*16+Math.sin(i*2.2+drift)*4;
+  const fade=Math.min(1,Math.max(0,(7-time)/1.15));
+  ctx.save();
+  // Let the haze fall away above the floor without tinting the sky or HUD.
+  const floor=ctx.createLinearGradient(0,49,0,155);
+  const coverage=Math.min(1,Math.max(0,(time-.45)/1.45))*fade;
+  floor.addColorStop(0,'#81dcb400');
+  floor.addColorStop(.32,`rgba(123,225,170,${.16*coverage})`);
+  floor.addColorStop(1,`rgba(80,191,145,${.23*coverage})`);
+  ctx.fillStyle=floor;ctx.fillRect(0,49,320,107);
+  ctx.beginPath();ctx.rect(0,49,320,107);ctx.clip();
+  for (let i=0;i<12;i++) {
+    const col=i%4,row=Math.floor(i/4);
+    const growth=Math.min(1,Math.max(0,(time-(i*7%11)*.062)/1.55));
+    if (!growth) continue;
+    const spread=1-(1-growth)**2;
+    const x=12+col*97+Math.sin(drift*.58+i*2.1)*9;
+    const y=69+row*35+Math.sin(i*1.7+drift*.65)*6;
+    const radius=16+62*spread;
     ctx.save();ctx.translate(x,y);ctx.scale(1,.23);
-    const mist=ctx.createRadialGradient(0,0,0,0,0,83);
-    mist.addColorStop(0,'#91f4b771');mist.addColorStop(.53,'#64dba742');mist.addColorStop(1,'#64dba700');
-    ctx.fillStyle=mist;ctx.fillRect(-83,-83,166,166);
+    ctx.scale(1,1.65+row*.30);
+    ctx.globalAlpha=spread*fade;
+    const mist=ctx.createRadialGradient(0,0,0,0,0,radius);
+    mist.addColorStop(0,row===2?'#8cf5b458':'#a8f8d358');
+    mist.addColorStop(.55,'#6adcaa2b');
+    mist.addColorStop(1,'#64dba700');
+    ctx.fillStyle=mist;ctx.fillRect(-radius,-radius,radius*2,radius*2);
     ctx.restore();
   }
   for(let i=0;i<31;i++) {
+    const appear=Math.min(1,Math.max(0,(time-.22-(i%7)*.12)*2));
+    if (!appear) continue;
     const x=(i*53)%313;
     const y=61+(i*17-drift*(7+i%3)+1050)%86;
+    ctx.globalAlpha=appear*fade*(.55+.45*Math.sin(drift*2+i)**2);
     ctx.fillStyle=i%3?'#b4f5b683':'#edffd7ad';
     ctx.fillRect(x,Math.round(y),i%3?1:2,i%3?1:2);
     if (i%7===0) {
       ctx.fillStyle='#ceffdca8';ctx.fillRect(x-2,Math.round(y),5,1);ctx.fillRect(x,Math.round(y)-2,1,5);
     }
   }
+  ctx.restore();
 }
 
 export function paintSupportSky(ctx,effect,reduced) {
