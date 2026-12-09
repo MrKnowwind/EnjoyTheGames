@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=unit-panels';
+import { loadSprites, makeArena } from './arena.mjs?v=compact-bars';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
@@ -223,6 +223,8 @@ const backgrounds = [
   },
 ];
 const dialog = document.querySelector('dialog');
+const statsDialog = byId('stats-dialog');
+byId('stats-back').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
 const teams = byId('teams');
@@ -509,8 +511,7 @@ function showUnit(unit, side) {
   const summary = summaries[unit.talent] ?? (unit.passive
     ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
   popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="本轮开场面板"></ul></div>'+
-    '<button class="stats-help" type="button" aria-controls="stat-guide" aria-expanded="false" aria-label="查看属性图标说明">?</button></div>'+
-    '<ul id="stat-guide" class="unit-stats stat-guide" aria-label="属性图标说明" hidden></ul>'+
+    '<button class="stats-help" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" aria-label="查看属性图标说明">?</button></div>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
     '<div class="skill-entries"></div><p class="unit-background" hidden></p>'+
@@ -527,6 +528,7 @@ function showUnit(unit, side) {
     ['speed','移速',statNumber.format(unit.moveSpeed),'每秒可移动的场地距离。'],
   ];
   const guide=byId('stat-guide');
+  guide.replaceChildren();
   const help=card.querySelector('.stats-help');
   for (const [icon,label,value,meaning] of stats) {
     const item=document.createElement('li');
@@ -547,10 +549,7 @@ function showUnit(unit, side) {
     row.append(symbol.cloneNode(),details);
     guide.append(row);
   }
-  help.onclick=()=>{
-    guide.hidden=!guide.hidden;
-    help.setAttribute('aria-expanded',String(!guide.hidden));
-  };
+  help.onclick=()=>statsDialog.showModal();
   const bio = content.querySelector('.unit-background');
   bio.textContent = backgrounds[side][unit.art] ?? '';
   bio.hidden = !bio.textContent;

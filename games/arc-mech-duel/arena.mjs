@@ -10,7 +10,7 @@ import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=sprea
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
 ];
-const healthBarWidth=34;
+const healthBarWidth=19;
 const healthPerSegment=60;
 
 export function healthSegments(maxHp) {
@@ -412,18 +412,18 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       const width=healthBarWidth;
       const origin=Math.round(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      fill(origin-1,y+3,width+2,hasEnergy?7:5,'#211525ed');
+      fill(origin-.5,y+3,width+1,hasEnergy?5:3,'#211525ed');
       const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
       const hp=unit.hp*unit.maxHp;
       const row=Math.round(y+4);
       if (!healthLayouts.has(unit.maxHp)) healthLayouts.set(unit.maxHp,healthSegments(unit.maxHp));
       for (const cell of healthLayouts.get(unit.maxHp)) {
         ctx.fillStyle='#573b51';
-        ctx.fillRect(origin+cell.x,row,cell.width,2);
+        ctx.fillRect(origin+cell.x,row,cell.width,1.5);
         const proportion=clamp01((hp-cell.start)/cell.maxHp);
         if (proportion>0) {
           ctx.fillStyle=healthTone;
-          ctx.fillRect(origin+cell.x,row,cell.width*proportion,2);
+          ctx.fillRect(origin+cell.x,row,cell.width*proportion,1.5);
         }
       }
       if (unit.barrier>0) {
@@ -432,14 +432,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       }
       for (let charge=0;charge<unit.blockCharges;charge++) {
         const scout=unit.identity==='PHASE_GUARD';
-        fill(scout?x-1:x-5+charge*4,y+9,2,2,scout?'#9fedff':'#ffd398');
+        fill(scout?x-1:x-5+charge*4,y+8,2,2,scout?'#9fedff':'#ffd398');
       }
       if (hasEnergy) {
-        fill(origin,y+7,width,1,'#392f53');
+        fill(origin,y+6,width,1,'#392f53');
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
           unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
-        fill(origin,y+7,width*progress,unit.coreTalent?1.5:1,energyTone);
+        fill(origin,y+6,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {

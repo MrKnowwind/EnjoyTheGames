@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=unit-panels">
+  <link rel="stylesheet" href="./game.css?v=compact-bars">
 </head>
 <body>
 <main>
@@ -75,6 +75,11 @@
   </section>
 </main>
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+<dialog id="stats-dialog" aria-labelledby="stats-title">
+  <h2 id="stats-title">属性图标说明</h2>
+  <ul id="stat-guide" class="unit-stats stat-guide"></ul>
+  <button id="stats-back" class="primary" type="button" autofocus>返回单位详情</button>
+</dialog>
 <template id="team">
   <article class="team">
     <header><b></b><span class="backed-label">已支持</span></header>
@@ -82,6 +87,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=unit-panels"></script>
+<script type="module" src="./game.mjs?v=compact-bars"></script>
 </body>
 </html>

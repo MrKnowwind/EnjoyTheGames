@@ -517,8 +517,9 @@ dialog[data-view="pause"] h2, dialog[data-view="restart"] h2 { text-align: cente
   padding:0; width:32px; min-height:32px; border-radius:50%; clip-path:none; border-color:#ce9e79;
   color:#ffe2ab; background:#37253d; font:900 1rem/1 system-ui,sans-serif;
 }
-.stats-help[aria-expanded=true] { background:#ffe2ab; color:#2a1c33; }
-.unit-stats.stat-guide { display:grid; margin-top:0; gap:4px; }
+#stats-dialog { width:min(360px,calc(100% - 24px)); }
+#stats-dialog::backdrop { background:#171020b8; }
+.unit-stats.stat-guide { display:grid; margin:.75rem 0; gap:4px; }
 .unit-stats.stat-guide li { align-items:start; gap:.5rem; padding:.34rem .48rem; font-family:inherit; }
 .unit-stats.stat-guide i { flex:none; margin-top:.22rem; }
 .stat-guide strong { color:#ffe2ab; }
