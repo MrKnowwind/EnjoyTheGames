@@ -1,9 +1,9 @@
-import { loadSprites, makeArena } from './arena.mjs?v=blood-height';
+import { loadSprites, makeArena } from './arena.mjs?v=blood-slashes';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=reserve-units';
+import { makeGameAudio } from './game-audio.mjs?v=blood-slashes';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
@@ -25,7 +25,7 @@ const skills = {
   STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
   STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内落雷 4 次，优先瞄准不同的可见敌人，其余落点随机。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
   STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
-  BLOOD_SWORD:['纳刀反斩','后撤一段并纳刀，最多等待 2.2 秒。受到敌人攻击后，立刻在攻击者所在位置打出半径 29 的次元斩，对区内敌人造成 208% 攻击力伤害。'],
+  BLOOD_SWORD:['纳刀反斩','后撤一段并纳刀，最多等待 2.2 秒。受到敌人攻击后，以攻击者当时的位置为中心，在半径 29 内连续斩击 3 次，间隔 0.12 秒。前两段各造成 80% 攻击力伤害，终斩造成 120%。'],
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
@@ -119,7 +119,7 @@ const summaries = {
   STORM_TORNADO:'沿瞄准方向放出{control|会击飞敌人的龙卷}。',
   STORM_LIGHTNING:'优先在敌人脚下{impact|召唤落雷}。',
   STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
-  BLOOD_SWORD:'后撤纳刀，受击时围绕攻击者打出{impact|范围次元斩}。',
+  BLOOD_SWORD:'后撤纳刀，受击时在攻击者所在位置打出{impact|三段范围次元斩}。',
   FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
   ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
@@ -1130,7 +1130,7 @@ function step(now) {
 
 function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId) {
   arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
-  audio.combat(kind,x,talent,side);
+  audio.combat(kind,x,talent,side,value);
 }
 
 function resetBattleView() {
@@ -1278,7 +1278,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=blood-turn'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=blood-slashes'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

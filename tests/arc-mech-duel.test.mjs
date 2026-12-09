@@ -108,7 +108,7 @@ test("shredders charge for one second, then fire ten directional fans at quarter
 });
 
 test("storm elementals use all three spells and blood warriors step, counter, and gain blood stacks", () => {
-  const storm=new Set(), counters=[], steps=[];
+  const storm=new Set(), counters=[], slashes=[], steps=[];
   observeReserve(24,event=>{
     if (event.talent==="STORM") {
       assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
@@ -118,6 +118,7 @@ test("storm elementals use all three spells and blood warriors step, counter, an
   assert.ok(["TORNADO","STORM_BOLT","WIND_FIELD","WIND_PULL"].every(cue=>storm.has(cue)));
   const {final}=observeReserve(10,(event,duel)=>{
     if (event.cue==="BLOOD_STEP") steps.push(event);
+    if (event.cue==="BLOOD_SLASH") slashes.push(event);
     if (event.cue==="BLOOD_CUT") {
       counters.push(event);
       assert.ok(duel.state().units.some(unit=>unit.side===0 && Math.hypot(unit.x-event.x,unit.y-event.y)<.01));
@@ -125,6 +126,11 @@ test("storm elementals use all three spells and blood warriors step, counter, an
     }
   });
   assert.ok(counters.length>0 && steps.length>3);
+  const counter=counters[0];
+  const wave=slashes.filter(event=>event.id===counter.id && event.at>=counter.at && event.at<counter.at+.36);
+  assert.deepEqual(wave.map(event=>event.value),[0,1,2]);
+  assert.ok(wave.every((event,index)=>event.x===counter.x && event.y===counter.y &&
+    event.radius===29 && Math.abs(event.at-counter.at-(.05+index*.12))<.036));
   assert.ok(steps.every(event=>Math.hypot(event.toX-event.x,event.toY-event.y)<=12.01));
   assert.ok(final.units.some(unit=>unit.identity==="BLOOD_SWORD" && unit.bloodStacks>0));
 });

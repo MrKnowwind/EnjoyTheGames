@@ -17,7 +17,7 @@ const combatSounds={
   MORTAR_AIM:'mortarLock', MORTAR_SHELL:'mortarLaunch', MORTAR_BURST:'blast',
   SHREDDER_VOLLEY:'shrapnel', BOULDER_THROW:'stoneThrow', BOULDER_HIT:'stoneCrush',
   TORNADO:'gale', STORM_BOLT:'stormCrack', WIND_FIELD:'gale', WIND_PULL:'windPull',
-  BLOOD_STEP:'blink', BLOOD_CUT:'riftCut',
+  BLOOD_STEP:'blink', BLOOD_CUT:'sheathe', BLOOD_SLASH:'riftSlice',
 };
 
 const skillSounds={
@@ -35,7 +35,7 @@ const skillSounds={
 const limits={
   hit:.085, swipe:.09, shot:.09, rune:.10, blast:.155, heavy:.13, shock:.14,
   ringHit:.32, shadow:.26, heal:.19, shield:.16,
-  spiderFuse:.3, stormCrack:.15, shrapnel:.09, blink:.13, mortarLaunch:.21,
+  spiderFuse:.3, stormCrack:.15, shrapnel:.09, blink:.13, mortarLaunch:.21, riftSlice:.07,
 };
 const important=new Set(['opening','boss','ring','frenzy','win','loss','draw','coin','allIn','streak','airstrike','blast',
   'spiderBlast','stoneCrush','stormCrack','riftCut']);
@@ -148,6 +148,7 @@ function soundBank(ctx) {
   chime('sheathe',[779,350],.22,.094,.40);
   sweep('blink','pulse',.18,375,130,.20,.10);
   synth('riftCut',.46,[['noise',0,.24,0,0,.35],['metal',0,.32,744,146,.39],['sine',.08,.37,128,42,.45]]);
+  sweep('riftSlice','metal',.16,960,290,.47,.26);
   return samples;
 }
 
@@ -251,9 +252,9 @@ export function makeGameAudio() {
 
   return {
     unlock, play, volumes,
-    combat(cue,x,talent,side) {
+    combat(cue,x,talent,side,value) {
       const skill=['CAST','SIGNATURE','REINFORCEMENT'].includes(cue)?skillSounds[talent]:null;
-      const sound=skill??(cue==='ARROW' && side===1?'swipe':combatSounds[cue]);
+      const sound=skill??(cue==='BLOOD_SLASH'&&value===2?'riftCut':cue==='ARROW' && side===1?'swipe':combatSounds[cue]);
       if (sound) play(sound,{x,combat:true,level:important.has(sound)?.87:.65});
     },
     setVolume(channel,value) {

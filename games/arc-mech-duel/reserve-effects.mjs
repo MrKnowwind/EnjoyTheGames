@@ -7,9 +7,8 @@ const frost='#a4f3ff', amber='#ffd09a', ash='#b48a61', white='#fff2cf';
 const wind='#c8c5ff', lilac='#926bdb', blood='#fd658e';
 export const reserveTalents=new Set(['SPIDER','MORTAR','SHREDDER','GOLEM','STORM','BLOOD_SWORD']);
 const cues=new Set(['SPIDER_ARM','SPIDER_BLAST','MORTAR_AIM','MORTAR_SHELL','MORTAR_BURST','SHREDDER_VOLLEY',
-  'BOULDER_THROW','BOULDER_HIT','TORNADO','STORM_BOLT','WIND_FIELD','WIND_PULL','BLOOD_STEP','BLOOD_CUT']);
+  'BOULDER_THROW','BOULDER_HIT','TORNADO','STORM_BOLT','WIND_FIELD','WIND_PULL','BLOOD_STEP','BLOOD_CUT','BLOOD_SLASH']);
 export const reserveCue=(kind,talent)=>cues.has(kind)||kind==='CAST'&&reserveTalents.has(talent);
-const bloodRiftDelay=.048;
 
 export function makeReserveEffects(ctx,reduced) {
   const box=(x,y,w,h,fill)=>{
@@ -92,42 +91,36 @@ export function makeReserveEffects(ctx,reduced) {
   function bloodCut(fx,back) {
     const {x,y,toX,toY,age,duration,radius:r,seed,value}=fx;
     const still=reduced();
-    const p=clamp((age-bloodRiftDelay)/(duration-bloodRiftDelay));
+    const p=clamp(age/duration);
+    const impact=fx.kind==='BLOOD_SLASH';
+    if (!impact && (back || still || age>=.13)) return true;
     ctx.save();
-    if (back) {
-      if (age>=bloodRiftDelay || still) {
-        ctx.globalAlpha=.43*(1-p)**1.5;
-        arc(x,y,r,r*.73,'#c94874',2.7,5.97,1);
-        arc(x,y,r*.75,r*.48,'#ec6798',-.3,1.3,.8);
-      }
+    if (!impact) {
+      const swing=clamp(age/.13), facing=Math.sign(x-toX)||value||1;
+      ctx.globalAlpha=(1-swing)**.62;
+      ctx.translate(toX,toY-10);
+      ctx.scale(facing,1);
+      ctx.rotate(-.37);
+      arc(4,1,19,8,blood,2.85,5.62,3.1*(1-swing)+.8);
+      arc(4,0,18,7,white,3.2,5.5,1.1);
+    } else if (back) {
+      ctx.globalAlpha=(value===2?.65:.28)*(1-p)**1.5;
+      arc(x,y,r*(.82+.18*p),r*.73,'#c94874',2.7,5.97,value===2?1.6:.75);
     } else {
-      if (age<.13 && !still) {
-        const swing=clamp(age/.13), facing=Math.sign(x-toX)||value||1;
-        ctx.save();
-        ctx.globalAlpha=(1-swing)**.62;
-        ctx.translate(toX,toY-10);
-        ctx.scale(facing,1);
-        ctx.rotate(-.37);
-        arc(4,1,19,8,blood,2.85,5.62,3.1*(1-swing)+.8);
-        arc(4,0,18,7,white,3.2,5.5,1.1);
-        box(14,-5,3,1,white);
-        ctx.restore();
-      }
-      if (age>=bloodRiftDelay || still) {
-        const open=still?1:Math.min(1,.35+p*7);
-        ctx.translate(x,y-6);
-        ctx.rotate(-.55);
-        ctx.globalAlpha=Math.min(1,(1-p)*1.45);
-        const length=r*1.15*open;
-        const crack=[[-length,1],[-length*.42,0],[-length*.12,-1],[0,1],
-          [length*.22,-2],[length*.49,-1],[length,0]];
-        line(crack,'#531e43',4.8*(1-p)+1.6);
-        line(crack,blood,1.9*(1-p)+.75);
-        if (p<.42) line([[-length*.89,0],[-length*.34,-.5],[length*.22,-2],
-          [length*.79,-.55]],white,1.15);
-        ctx.globalAlpha*=.60;
-        arc(0,0,r*open,r*.35,'#f05f9b',.15,2.15,1.0);
-        if (!still) dirt(0,0,r,p,seed,blood,8);
+      const final=value===2;
+      const open=still?1:Math.min(1,.55+p*5);
+      ctx.translate(x,y-6);
+      ctx.rotate([-.72,.48,-.19][value]??0);
+      ctx.globalAlpha=(still?.72:1)*Math.min(1,(1-p)*1.45);
+      const length=r*(final?1.18:.93)*open;
+      const crack=[[-length,1],[-length*.44,1],[-length*.14,-1],[0,1],
+        [length*.22,-2],[length*.56,-1],[length,0]];
+      line(crack,'#531e43',(final?5.8:3.7)*(1-p)+1);
+      line(crack,value===1?'#f1a0d9':blood,(final?2.7:1.5)*(1-p)+.65);
+      if (p<.43) line(crack.slice(1,-1),white,final?1.6:.9);
+      if (!still) {
+        ctx.globalAlpha*=.62;
+        dirt(0,0,r,p,seed,blood,final?11:5);
       }
     }
     ctx.restore();
@@ -135,7 +128,7 @@ export function makeReserveEffects(ctx,reduced) {
   }
   function draw(fx,back) {
     if (!reserveCue(fx.kind,fx.talent)) return false;
-    if (fx.kind==='BLOOD_CUT') return bloodCut(fx,back);
+    if (fx.kind==='BLOOD_CUT'||fx.kind==='BLOOD_SLASH') return bloodCut(fx,back);
     const p=clamp(fx.age/fx.duration);
     const {x,y,toX,toY,kind,seed,value}=fx;
     const r=fx.radius||20;
@@ -217,9 +210,8 @@ export function makeReserveEffects(ctx,reduced) {
         line([[px,py],[mix(px,x,.21),mix(py,y,.21)-2]],wind,.9);
       }
     } else if (kind==='BLOOD_STEP') {
-      const px=mix(x,toX,Math.min(1,p*2));
-      line([[x,y-9],[px,mix(y,toY,p)-12]],blood,1.7);
-      line([[x,y-14],[mix(x,toX,.78),mix(y,toY,.78)-17]],'#a4386b',.8);
+      line([[x,y-9],[toX,toY-9]],blood,1.4);
+      line([[x,y-14],[toX,toY-14]],'#a4386b',.75);
     } else if (kind==='CAST'&&fx.talent==='SHREDDER') {
       const radius=8+10*p;
       arc(x,y-12,radius,radius*.63,amber,0,TAU,1);

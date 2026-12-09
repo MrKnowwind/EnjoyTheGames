@@ -6,7 +6,7 @@ import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=ruins-cover';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-sprites';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-slashes';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -510,6 +510,20 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   }
 
   function paintEffect(fx,back) {
+    if (back && fx.kind==='BLOOD_STEP' && !reducedMotion.matches) {
+      const pose=sprites.lookup(fx.side,fx.actor);
+      const fit=characterHeights[fx.side][fx.actor]/(pose.bounds.bottom-pose.bounds.top+1);
+      const facing=Math.sign(fx.toX-fx.x)||(fx.side===0?1:-1);
+      const fade=1-clamp01(fx.age/fx.duration);
+      for (const fraction of [0,.42,.8]) {
+        ctx.save();
+        ctx.globalAlpha=(.22+fraction*.16)*fade;
+        ctx.translate(Math.round(fx.x+(fx.toX-fx.x)*fraction),Math.round(fx.y+(fx.toY-fx.y)*fraction));
+        ctx.scale(facing,1);
+        ctx.drawImage(pose.ready,-ANCHOR_X*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+        ctx.restore();
+      }
+    }
     if (!reserve.draw(fx,back) && !reinforcements.drawEffect(fx,back) && !solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
   }
 
