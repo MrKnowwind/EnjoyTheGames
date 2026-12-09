@@ -261,6 +261,7 @@ const progress=readProgress(Object.keys(battleItems));
 const tutorialSeen=new Set();
 const tutorialSeals=10;
 const tutorialItem='AIRSTRIKE';
+const airstrikeTutorialAt=1.5;
 let tutorial=null, cancelHelpHold=null;
 const tutorialOverlay=makeTutorialOverlay(byId('tutorial-layer'),()=>{
   tutorial=null;
@@ -342,10 +343,7 @@ function showShop(page=0) {
       content.querySelector('[data-close]').focus({preventScroll:true});
     };
   }
-  if (tutorial?.round===3) {
-    tutorial.openedShop=true;
-    renderTutorial();
-  }
+  if (tutorial?.round===3) renderTutorial();
 }
 
 function makeItemSlot(key,name,interactive=false) {
@@ -385,7 +383,7 @@ function updateItemBar() {
     button.onclick=()=>{
       const index=state.items.indexOf(key);
       if (index>=0 && api.useItem(index)) {
-        if (tutorial?.round===3) tutorial=null;
+        if (tutorial?.round===3 && key===tutorialItem) tutorial=null;
         update();
       }
     };
@@ -575,7 +573,7 @@ function tutorialCue() {
   if (!tutorial) return null;
   const controls=(selector,root=game)=>Array.from(root.querySelectorAll(selector));
   if (dialog.open) {
-    if (dialog.dataset.view!=='shop' || tutorial.round!==3) return null;
+    if (dialog.dataset.view!=='shop' || state.phase!=='SCOUT' || tutorial.round!==3 || tutorial.openedShop) return null;
     const flightReady=state.items.includes(tutorialItem);
     const buy=content.querySelector('[data-buy="'+tutorialItem+'"]:not(:disabled)');
     if (!flightReady && buy) {
@@ -586,7 +584,8 @@ function tutorialCue() {
     return ['close-shop',[content.querySelector('.shop-close')],text,dialog];
   }
   if (state.phase==='FIGHT') {
-    const airstrike=tutorial.round===3 && itemBar.querySelector('button[data-item="'+tutorialItem+'"]:not(:disabled)');
+    const airstrike=tutorial.round===3 && state.time>=airstrikeTutorialAt &&
+      itemBar.querySelector('button[data-item="'+tutorialItem+'"]:not(:disabled)');
     if (airstrike) {
       return ['item',[airstrike],'战斗已暂缓。点亮着的「空袭」道具格，召来轰炸机。'];
     }
@@ -601,14 +600,13 @@ function tutorialCue() {
       cards.find(card=>card.querySelector('small')) ?? cards[0];
     return ['roster',[unit],'点这张本场的单位卡，查看阵营、属性和技能。'];
   }
-  if (tutorial.round===3 && !tutorial.openedShop) {
+  if (tutorial.round===3) {
+    if (tutorial.openedShop) return null;
     const reward=tutorial.reward?'已获得 '+tutorialSeals+' 枚印章。':'';
     return ['shop',[sealShop],reward+'每猜中一场获得 1 枚。打开「商店」，试着购买空袭。'];
   }
   if (state.chips && selectedSide<0) {
-    const text=tutorial.round===3?'选择支持的阵营，准备开战。':
-      '上方显示回合、金币和战况。选择你看好的一方。';
-    return ['faction',controls('.support:not([hidden])'),text];
+    return ['faction',controls('.support:not([hidden])'),'上方显示回合、金币和战况。选择你看好的一方。'];
   }
   if (state.chips && !tutorial.stakeChosen) {
     return ['stake',controls('#stakes button:not(:disabled)'),'选择投入比例。猜中返还两倍投入（含本金），平局退回本金。'];
@@ -1018,7 +1016,7 @@ function step(now) {
     queue();
     return;
   }
-  const previousPhase=state.phase;
+  const previousPhase=state.phase, previousTime=state.time;
   if (!wasStopped) pending+=dt*(previousPhase==='FIGHT'?battleSpeed:1);
   while(pending>=1/60) {
     arena.tickCombat(1/60);
@@ -1033,8 +1031,11 @@ function step(now) {
     update();
     return;
   }
-  if (hadSupport && !state.support && state.items.length) updateItemBar();
+  const supportEnded=hadSupport && !state.support;
+  if (supportEnded && state.items.length) updateItemBar();
   paint();
+  if (tutorial?.round===3 && state.time>=airstrikeTutorialAt &&
+      (previousTime<airstrikeTutorialAt || supportEnded)) renderTutorial();
   if (state.phase!=='FIGHT' && !arena.active) last=0;
   queue();
 }
@@ -1132,6 +1133,7 @@ dialog.addEventListener('close',()=>{
   cancelHelpHold?.();
   content.onchange=null;
   last=0;
+  if (dialog.dataset.view==='shop' && tutorial?.round===3) tutorial.openedShop=true;
   if (state) renderTutorial();
   if (gate || state) queue();
 });
