@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setup as openChallenge } from "../games/arc-mech-duel/engine.mjs";
-import { healthSegments } from "../games/arc-mech-duel/arena.mjs";
+import { setup as openFullChallenge } from "../games/arc-mech-duel/engine.mjs";
+import { healthSegments, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
 function positions(state) {
   return state.units.map(({ name, side, x, y, facing }) => ({ name, side, x, y, facing }));
 }
 
+// Keep the original seeded lineups stable for the focused combat regressions.
+const openChallenge = (seed, arena, seals, inventory) => openFullChallenge(seed, arena, seals, inventory, false);
 const setup = seed => openChallenge(seed, "COURTYARD");
 
 test("tutorial seals use the live shop balance and survive a new challenge", () => {
@@ -18,6 +20,111 @@ test("tutorial seals use the live shop balance and survive a new challenge", () 
   duel.reset();
   assert.equal(duel.state().seals,7);
   assert.deepEqual(duel.state().items,["SPOTLIGHT"]);
+});
+
+test("reserve attacks choose distinct frames for windup, release and follow-through", () => {
+  const pose={ready:{},reserveFrames:[{},{},{}]};
+  const [ready,release,follow]=pose.reserveFrames;
+  assert.equal(reservePose({identity:"MORTAR",recruitPose:"MORTAR"},pose,null,false),ready);
+  assert.equal(reservePose({identity:"MORTAR"},pose,{kind:"MORTAR_SHELL",age:.1},false),release);
+  assert.equal(reservePose({identity:"MORTAR"},pose,{kind:"MORTAR_SHELL",age:.24},false),follow);
+  assert.equal(reservePose({identity:"SHREDDER",recruitPose:"SHREDDER"},pose,{kind:"SHREDDER_VOLLEY",age:.03},false),release);
+  assert.equal(reservePose({identity:"GOLEM",recruitPose:"BOULDER"},pose,null,false),ready);
+  assert.equal(reservePose({identity:"GOLEM"},pose,{kind:"SWING",age:.1},false),follow);
+  assert.deepEqual(["TORNADO","LIGHTNING","WIND"].map(recruitPose=>
+    reservePose({identity:"STORM",recruitPose},pose,null,false)),pose.reserveFrames);
+  assert.equal(reservePose({identity:"BLOOD_SWORD",recruitPose:"SHEATHE"},pose,null,false),ready);
+  assert.equal(reservePose({identity:"BLOOD_SWORD"},pose,{kind:"BLOOD_CUT",age:.04},false),release);
+  assert.equal(reservePose({identity:"BLOOD_SWORD"},pose,{kind:"SWING",age:.07},false),follow);
+  assert.equal(reservePose({identity:"SPIDER",spiderFuse:.17},pose,null,false),follow);
+});
+
+function observeReserve(seed, onCue, seconds=22) {
+  const duel=openFullChallenge(seed,"COURTYARD");
+  const lineup=duel.state();
+  duel.start(0,0);
+  for (let tick=0;tick<seconds*60 && duel.state().phase==="FIGHT";tick++) {
+    duel.step(1/60,(cue,x,y,toX,toY,life,talent,value,side,art,radius,id)=>{
+      onCue({cue,x,y,toX,toY,life,talent,value,side,art,radius,id,at:tick/60},duel);
+    });
+  }
+  return {lineup,final:duel.state()};
+}
+
+test("mechanical spiders arm once and explode after one second beside a golem lineup", () => {
+  const armed=new Map();
+  let spiderBlasts=0, boulderStuns=0;
+  const {lineup}=observeReserve(6,(event,duel)=>{
+    if (event.cue==="SPIDER_ARM") {
+      assert.equal(armed.has(event.id),false);
+      armed.set(event.id,event);
+      assert.equal(event.life,1);
+    }
+    if (event.cue==="SPIDER_BLAST") {
+      const arm=armed.get(event.id);
+      assert.ok(arm && Math.abs(event.at-arm.at-1)<.04);
+      assert.deepEqual([event.x,event.y,event.radius],[arm.x,arm.y,32]);
+      spiderBlasts++;
+    }
+    if (event.cue==="BOULDER_HIT" && duel.state().units.some(unit=>unit.side===0 && unit.stunned)) boulderStuns++;
+  });
+  assert.ok(lineup.teams[0].roster.some(unit=>unit.talent==="SPIDER" && unit.charge==="NONE"));
+  assert.ok(lineup.teams[1].roster.some(unit=>unit.talent==="GOLEM" && unit.charge==="FLOW"));
+  assert.ok(spiderBlasts>0 && boulderStuns>0);
+});
+
+test("mortar turrets stay fixed and bombard a cluster with five spaced impacts", () => {
+  const aim=[], impacts=[];
+  const {lineup}=observeReserve(20,(event,duel)=>{
+    if (event.cue==="MORTAR_AIM") {
+      const enemies=duel.state().units.filter(unit=>unit.side===1 && unit.hp>0 && !unit.airborne && !unit.hidden);
+      const nearby=(x,y)=>enemies.filter(unit=>Math.hypot(unit.x-x,unit.y-y)<=27).length;
+      assert.ok(nearby(event.toX,event.toY)>=Math.max(...enemies.map(unit=>nearby(unit.x,unit.y))));
+      aim.push(event);
+    }
+    if (event.cue==="MORTAR_BURST") impacts.push(event);
+  });
+  const mortar=lineup.units.find(unit=>unit.identity==="MORTAR");
+  assert.ok(mortar && aim.length>=1 && impacts.length>=5);
+  assert.ok(aim.every(event=>event.x===mortar.x && event.y===mortar.y));
+  assert.deepEqual(impacts.slice(0,5).map(event=>event.value),[0,1,2,3,4]);
+  for (let i=1;i<5;i++) assert.ok(Math.abs(impacts[i].at-impacts[i-1].at-.48)<.035);
+});
+
+test("shredders charge for one second, then fire ten directional fans at quarter-second intervals", () => {
+  let charged;
+  const volleys=[];
+  observeReserve(49,event=>{
+    if (event.talent!=="SHREDDER") return;
+    assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
+    if (event.cue==="CAST" && !charged) charged=event;
+    if (event.cue==="SHREDDER_VOLLEY" && charged?.id===event.id && volleys.length<10) volleys.push(event);
+  },14);
+  assert.equal(volleys.length,10);
+  assert.ok(Math.abs(volleys[0].at-charged.at-1)<.035);
+  for (let i=1;i<10;i++) assert.ok(Math.abs(volleys[i].at-volleys[i-1].at-.25)<.035);
+  assert.equal(new Set(volleys.map(event=>Math.atan2(event.toY-event.y,event.toX-event.x))).size,10);
+});
+
+test("storm elementals use all three spells and blood warriors step, counter, and gain blood stacks", () => {
+  const storm=new Set(), counters=[], steps=[];
+  observeReserve(24,event=>{
+    if (event.talent==="STORM") {
+      assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
+      storm.add(event.cue);
+    }
+  });
+  assert.ok(["TORNADO","STORM_BOLT","WIND_FIELD","WIND_PULL"].every(cue=>storm.has(cue)));
+  const {final}=observeReserve(10,(event,duel)=>{
+    if (event.cue==="BLOOD_STEP") steps.push(event);
+    if (event.cue==="BLOOD_CUT") {
+      counters.push(event);
+      assert.ok(duel.state().units.some(unit=>unit.side===0 && Math.hypot(unit.x-event.x,unit.y-event.y)<.01));
+    }
+  });
+  assert.ok(counters.length>0 && steps.length>3);
+  assert.ok(steps.every(event=>Math.hypot(event.toX-event.x,event.toY-event.y)<=12.01));
+  assert.ok(final.units.some(unit=>unit.identity==="BLOOD_SWORD" && unit.bloodStacks>0));
 });
 
 test("health bars share one width and divide it into proportional sixty-health cells", () => {

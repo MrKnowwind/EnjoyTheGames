@@ -13,6 +13,11 @@ const combatSounds={
   ROOT:'root', PRAY:'prayer', BARRIER:'shield', MISSILE:'missile',
   MISSILE_IMPACT:'blast', BUD_HIT:'root', LIGHTNING:'shock', GROUND_IMPACT:'heavy',
   COMBO:'swipe', CHARGE_HIT:'critical', SHIELD_BREAK:'shieldBreak', REINFORCEMENT:'special',
+  SPIDER_ARM:'spiderFuse', SPIDER_BLAST:'spiderBlast',
+  MORTAR_AIM:'mortarLock', MORTAR_SHELL:'mortarLaunch', MORTAR_BURST:'blast',
+  SHREDDER_VOLLEY:'shrapnel', BOULDER_THROW:'stoneThrow', BOULDER_HIT:'stoneCrush',
+  TORNADO:'gale', STORM_BOLT:'stormCrack', WIND_FIELD:'gale', WIND_PULL:'windPull',
+  BLOOD_STEP:'blink', BLOOD_CUT:'riftCut',
 };
 
 const skillSounds={
@@ -25,12 +30,15 @@ const skillSounds={
   CLOAK:'shadow', SHROUD:'shadow', NIGHTFALL:'dash', PHASE_GUARD:'dash',
   CARBINE:'shot', BUCKSHOT:'shot', FIELD_TURRET:'shot', LASER_BLADE:'rail',
   GARGOYLE:'stone', GRIFFIN:'swipe', EXOSUIT:'missile', ENGINEER:'summon', DRONE:'summon',
+  SHREDDER:'gyro', GOLEM:'stoneLift', STORM:'stormCharge', BLOOD_SWORD:'sheathe',
 };
 const limits={
   hit:.085, swipe:.09, shot:.09, rune:.10, blast:.155, heavy:.13, shock:.14,
   ringHit:.32, shadow:.26, heal:.19, shield:.16,
+  spiderFuse:.3, stormCrack:.15, shrapnel:.09, blink:.13, mortarLaunch:.21,
 };
-const important=new Set(['opening','boss','ring','frenzy','win','loss','draw','coin','allIn','streak','airstrike','blast']);
+const important=new Set(['opening','boss','ring','frenzy','win','loss','draw','coin','allIn','streak','airstrike','blast',
+  'spiderBlast','stoneCrush','stormCrack','riftCut']);
 
 function readVolumes() {
   const volumes={...defaults};
@@ -124,6 +132,22 @@ function soundBank(ctx) {
   synth('airstrike',.80,[['pulse',0,.76,180,87,.31,.16],['rumble',0,.76,0,0,.62,.18],['metal',.22,.40,375,190,.22,.08]]);
   synth('spotlight',.60,[['pulse',0,.47,120,403,.28],['metal',.17,.39,526,814,.26,.04]]);
   synth('mist',.64,[['noise',0,.52,0,0,.23,.046],['metal',.09,.53,466,602,.25,.04]]);
+  chime('spiderFuse',[657,875,1130,1320],.12,.245,.45);
+  synth('spiderBlast',.35,[['pulse',0,.18,145,69,.52],['noise',0,.24,0,0,.47],['metal',.07,.24,460,240,.32]]);
+  chime('mortarLock',[333,535,635],.16,.16,.30);
+  synth('mortarLaunch',.29,[['sine',0,.18,155,48,.63],['noise',0,.16,0,0,.33],['pulse',.09,.19,441,801,.18]]);
+  synth('gyro',.81,[['pulse',0,.72,122,559,.32,.13],['metal',.18,.58,243,838,.21,.11]]);
+  synth('shrapnel',.22,[['pulse',0,.13,316,94,.59],['noise',0,.15,0,0,.43],['noise',.07,.13,0,0,.26]]);
+  synth('stoneLift',.44,[['rumble',0,.43,0,0,.52,.05],['metal',.19,.20,241,85,.17]]);
+  sweep('stoneThrow','rumble',.29,0,0,.42,.27);
+  synth('stoneCrush',.39,[['sine',0,.28,132,35,.62],['rumble',0,.39,0,0,.61],['metal',.021,.18,290,70,.26]]);
+  synth('gale',.83,[['noise',0,.82,0,0,.32,.11],['rumble',0,.79,0,0,.45,.17],['sine',.15,.56,490,145,.23,.16]]);
+  synth('stormCrack',.49,[['noise',0,.28,0,0,.62],['pulse',.017,.22,771,91,.43],['rumble',.065,.41,0,0,.46]]);
+  sweep('windPull','sine',.27,285,175,.28,.19);
+  chime('stormCharge',[465,611,930],.23,.085,.25);
+  chime('sheathe',[779,350],.22,.094,.40);
+  sweep('blink','pulse',.18,375,130,.20,.10);
+  synth('riftCut',.46,[['noise',0,.24,0,0,.35],['metal',0,.32,744,146,.39],['sine',.08,.37,128,42,.45]]);
   return samples;
 }
 

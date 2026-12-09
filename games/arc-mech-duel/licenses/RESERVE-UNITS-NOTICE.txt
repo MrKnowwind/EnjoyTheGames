@@ -1,0 +1,5 @@
+reserve-units.webp and reserve-motion.webp contain original sprite artwork generated with OpenAI ImageGen
+for 械术对决, then cropped, palette-reduced and assembled onto the game's sprite grid.
+The technology silhouettes and palette take visual cues from the game's existing
+sprite sheets. The hovering fragmentation archetype references the Shredder from
+ARC Raiders by Embark Studios. No ARC Raiders source art ships in this atlas.

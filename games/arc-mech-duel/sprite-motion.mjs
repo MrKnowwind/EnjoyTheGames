@@ -33,8 +33,9 @@ const bipeds = new Map([
   [18,[43,57,6]],[19,[43,59,6]],[23,[44,61,8]],[24,[42,62,5]],[25,[45,59,8]],
   [26,[45,59,7]],[27,[43,62,6]],[29,[42,53,8]],[30,[41,48,8]],[31,[44,56,7]],
   [37,[40,58,7]],[38,[38,59,6]],[39,[46,58,7]],[40,[42,59,7]],[41,[34,57,8]],[42,[40,60,6]],
+  [53,[42,60,6]],[55,[42,61,9]],
 ]);
-const hover = new Set([1,5,43,44,48]);
+const hover = new Set([1,5,43,44,48,52,54]);
 const wheels = new Set([3,14,28]);
 const stride = [-1,-.66,0,.66,1,.66,0,-.66];
 
@@ -53,6 +54,13 @@ function walkPose(sprite,id,index) {
         ctx.fillStyle=c;
         ctx.fillRect(x+Math.round(Math.cos(a)*4),y+Math.round(Math.sin(a)*5),2,3);
       }
+      return;
+    }
+    if (id===50) {
+      const low=[[0,52],[88,52],[88,88],[0,88]];
+      const body=[[0,0],[88,0],[88,62],[0,62]];
+      part(ctx,sprite,low,23,61,0,-Math.round(lift*3),swing*5);
+      part(ctx,sprite,body,42,61,0,0,swing*2);
       return;
     }
     if (id===20 || id===36 || id===45 || id===46) {

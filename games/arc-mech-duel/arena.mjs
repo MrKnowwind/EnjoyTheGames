@@ -1,11 +1,12 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=ground-fields';
-import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=vine-dive';
+import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=ruins-cover';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=motion';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -26,7 +27,8 @@ export function healthSegments(maxHp,boss=false) {
 }
 const tech = new Set(['FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK','RAGE']);
 const bosses = new Set(['QUAKE','VOLLEY','WILDFIRE','NIGHTFALL','BULWARK','RAGE','BLOODAXE','EXECUTE','DAWN_LEAP']);
-const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动',EVADE:'闪避'};
+const castLabels = {REBIRTH:'二阶段',DEATHRATTLE:'亡语',RAGE:'狂暴',BOSS_SKILL:'首领技',ARM:'启动',EVADE:'闪避',
+  SPIDER_ARM:'启动',MORTAR_AIM:'锁定'};
 const bossMotion={
   ANCHOR:[-1,4,.13,.97], SCAN:[-2,-1,-.06,1.03], BULKHEAD:[0,1,-.10,1.07],
   OVERLOAD:[-2,-3,-.13,1.06], PYRE:[1,-4,-.08,1.03], SHROUD:[3,-3,.17,.92],
@@ -44,8 +46,8 @@ const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 // Visible height above the feet for each coat. The two arrays follow the faction rosters.
 const characterHeights=[
-  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17],
-  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32],
+  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,29,23,28],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 const animationCells=new Map([[44,[0,0,4]],[45,[1,0,4]],[47,[2,0,4]],[39,[3,0,2]],[40,[3,2,1]]]);
@@ -79,16 +81,16 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion) {
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
     swordFrames.set(27,Array.from({length:6},(_,index)=>spriteCell(swordAtlas,index%3,1+Math.floor(index/3))));
   }
-  const fighters = Array.from({length:reinforcements?50:37},(_,i) => {
-    const source=i<28?atlas:i<37?specialists:reinforcements;
-    const columns=i<28?8:i<37?3:5;
-    const keys = (i<28?[i*2,i*2+1]:[i-(i<37?28:37)])
+  const fighters = Array.from({length:reserveAtlas?56:reinforcements?50:37},(_,i) => {
+    const source=i<28?atlas:i<37?specialists:i<50?reinforcements:reserveAtlas;
+    const columns=i<28?8:i<37||i>=50?3:5;
+    const keys = (i<28?[i*2,i*2+1]:[i-(i<37?28:i<50?37:50)])
       .map(index=>spriteCell(source,index%columns,Math.floor(index/columns)));
     const [ready] = keys;
     const compose = (x,y,angle) => {
@@ -104,13 +106,16 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     const [row,column,count]=animationCells.get(i)??[];
     const actionFrames=motionAtlas&&count&&motionAtlas.height>=(row+1)*CELL?
       Array.from({length:count},(_,frame)=>spriteCell(motionAtlas,column+frame,row)):null;
+    const reserveFrames=i>=50&&reserveMotion?
+      Array.from({length:3},(_,frame)=>spriteCell(reserveMotion,frame,i-50)):null;
     const impact=keys[1]??motion.strikes?.[2]??ready;
     const registration=motion.flying||motion.strikes?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
-    return {ready,impact,registration,actionFrames,sword:swordFrames.get(i),idle:compose(0,-1,0),...motion,bounds:measureSprite(ready),
+    return {ready,impact,registration,actionFrames,reserveFrames,sword:swordFrames.get(i),idle:compose(0,-1,0),...motion,bounds:measureSprite(ready),
       windup:motion.strikes?.[0]??compose(-2,1,-4),charge:motion.strikes?.[0]??compose(-5,2,-8),
       recover:motion.strikes?.[3]??compose(1,0,3)};
   });
   const lookup = (side, art) => {
+    if (art>=26) return fighters[50+side*3+art-26];
     if (art===25) return fighters[49];
     if (art>=19) return fighters[37+side*6+art-19];
     if (art===18) return fighters[36];
@@ -130,7 +135,48 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
   };
   return {lookup, portrait, beacon};
 }
+export function reservePose(unit,pose,stage,reduced) {
+  const frames=pose.reserveFrames;
+  if (!frames) return null;
+  const active=unit.recruitPose;
+  switch (unit.identity) {
+    case 'SPIDER':
+      if (unit.spiderFuse>0) return frames[unit.spiderFuse>.28?1:2];
+      if (!reduced && unit.moving && Math.floor(unit.distanceWalked*.6)%2===0) return frames[0];
+      break;
+    case 'MORTAR':
+      if (active==='MORTAR') return frames[0];
+      if (stage?.kind==='MORTAR_SHELL') return frames[stage.age<.135?1:2];
+      return pose.ready;
+    case 'SHREDDER':
+      if (stage?.kind==='SHREDDER_VOLLEY' && stage.age<.22) return frames[stage.age<.115?1:2];
+      if (active==='SHREDDER') return frames[0];
+      break;
+    case 'GOLEM':
+      if (active==='BOULDER') return frames[0];
+      if (stage?.kind==='BOULDER_THROW') return frames[1];
+      if (stage?.kind==='SWING' || unit.windup>0 && unit.windup<.085) return frames[2];
+      break;
+    case 'STORM':
+      if (active==='TORNADO') return frames[0];
+      if (active==='LIGHTNING') return frames[1];
+      if (active==='WIND') return frames[2];
+      if (stage?.kind==='TORNADO' || stage?.kind==='STORM_BOLT' || stage?.kind==='WIND_PULL') {
+        return frames[stage.kind==='TORNADO'?0:stage.kind==='STORM_BOLT'?1:2];
+      }
+      break;
+    case 'BLOOD_SWORD':
+      if (active==='SHEATHE') return frames[0];
+      if (stage?.kind==='BLOOD_CUT') return frames[1];
+      if (stage?.kind==='SWING' || unit.windup>0 && unit.windup<.085) return frames[2];
+      break;
+  }
+  return null;
+}
+
 function actionFrame(unit,pose,stage,bossStage,time,reduced) {
+  const recruit=reservePose(unit,pose,stage,reduced);
+  if (recruit) return recruit;
   if (unit.identity==='LASER_BLADE' && pose.sword) {
     const [raise,swing,follow,recenter]=pose.sword;
     if (unit.windup>0 || stage?.kind==='CAST') return raise;
@@ -190,6 +236,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   const wards=makeWardEffects(ctx,()=>reducedMotion.matches);
   const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
   const solar=makeSolarEffects(ctx,()=>reducedMotion.matches);
+  const reserve=makeReserveEffects(ctx,()=>reducedMotion.matches);
   const reinforcements=makeReinforcementEffects(ctx,()=>reducedMotion.matches,sprites.beacon);
   const paintFogSight=makeFogSight(ctx);
   const terrain = document.createElement('canvas');
@@ -240,8 +287,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         if (waiting.length>3) waiting.shift();
       }
     }
+    const newFx=reserveCue(kind,talent);
     const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
-    if (kind==='CAST'&&!castFx) return;
+    if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
     const rail=kind==='SIGNATURE'&&talent==='DUSK_SHOT';
     if (!reducedMotion.matches && (heavy||rail||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
@@ -251,7 +299,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=newFx||heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
@@ -259,7 +307,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       effects.splice(Math.max(0,routine),1);
     }
     const duration=castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
-    const simulated=castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
+    const simulated=newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
@@ -269,6 +317,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       if (talent==='DEVOUR'&&value>=0) swallowed.set(value,fx);
     }
     if (actorId>=0 && castFx && talent==='LASER_BLADE') actionStages.set(actorId,fx);
+    if (actorId>=0 && ['MORTAR_SHELL','BOULDER_THROW','SHREDDER_VOLLEY','BLOOD_CUT','TORNADO','STORM_BOLT','WIND_PULL'].includes(kind)) actionStages.set(actorId,fx);
     const poseEvent=kind==='BOSS_SKILL'||kind==='SIGNATURE'||kind==='COMBO'||
       (kind==='GROUND_IMPACT'&&talent==='MATRIX_WAVE');
     if(poseEvent&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
@@ -285,7 +334,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       if (fx.age>=fx.duration) effects.splice(i,1);
     }
     for (const [id,fx] of actionStages) {
-      const window=fx.kind==='SWING'?.22:fx.talent==='ENGINEER'&&fx.value===1?fx.duration:.26;
+      const window=fx.kind==='MORTAR_SHELL'?.39:fx.kind==='SWING'?.22:fx.talent==='ENGINEER'&&fx.value===1?fx.duration:.26;
       if (fx.age>=Math.min(fx.duration,window) || !effects.includes(fx)) actionStages.delete(id);
     }
     for (const [id,fx] of swallowed) {
@@ -340,7 +389,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     const floatHeight=takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
       : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!rising&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
       : unit.flightStage?Math.min(40,floorY(unit.flightOriginY)-31)*unit.flightHeight
-      : unit.talent==='MAGIC_GLOVE'||unit.talent==='VOID_JELLY'?4+(!reduced?Math.sin(time*5+unit.id)*1.5:0):0;
+      : ['MAGIC_GLOVE','VOID_JELLY','SHREDDER','STORM'].includes(unit.talent)?
+        (unit.talent==='SHREDDER'?6:4)+(!reduced?Math.sin(time*5+unit.id)*1.5:0):0;
     const lift=floatHeight+(!reduced&&unit.knockedUp>0?Math.sin(Math.PI*clamp01(unit.knockedUp/.58))*size*.40:0);
     const drawY=y+(choreography?.[1]??0)*power-lift+(grip?(floorY(grip.y)-y-4)*reach:0);
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
@@ -394,7 +444,10 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
-    if(unit.hp>0 && formation>.92) reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
+    if(unit.hp>0 && formation>.92) {
+      reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
+      reserve.unitStatus(unit,x,drawY,size,effectTime);
+    }
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,false,effectTime);
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
     wards.drawBuds(unit,x,y,false);
@@ -455,7 +508,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   }
 
   function paintEffect(fx,back) {
-    if (!reinforcements.drawEffect(fx,back) && !solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
+    if (!reserve.draw(fx,back) && !reinforcements.drawEffect(fx,back) && !solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
   }
 
   function formationAt(unit) {
@@ -537,7 +590,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&
             (warning.shape==='CIRCLE'||other.talent===warning.talent)&&other.side===warning.side&&
             Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
-          if(!reinforcements.drawWarning(warning,overlap)) threats.drawWarning(warning,overlap);
+          if(!reserve.warning(warning) && !reinforcements.drawWarning(warning,overlap)) threats.drawWarning(warning,overlap);
         }
         for (const fx of effects) if (fx.kind==='MISSILE') {
           threats.drawWarning({shape:'CIRCLE',toX:fx.toX,toY:fx.worldToY,radius:19,side:fx.side,

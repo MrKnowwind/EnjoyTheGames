@@ -1,9 +1,9 @@
-import { loadSprites, makeArena } from './arena.mjs?v=ruins-cover';
+import { loadSprites, makeArena } from './arena.mjs?v=reserve-motion';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=1';
+import { makeGameAudio } from './game-audio.mjs?v=reserve-units';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
@@ -17,6 +17,15 @@ const battleItems = {
   LIFE_MIST:['生命喷雾','双方存活单位每秒回复 15 点生命，持续 7 秒。'],
 };
 const skills = {
+  SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
+  MORTAR:['区域炮击','固定在原地。优先锁定最密集的敌群，准星用 0.62 秒扫向目标，再每隔 0.48 秒落下一发炮弹，共 5 发。每发命中半径 15 内的敌人，造成 142% 攻击力伤害。同一敌人至多受 3 发影响。炮弹可越过障碍。'],
+  SHREDDER:['全向破片扫射','没有普攻。发现 79 场地单位内的敌人后，蓄力 1 秒，随后每隔 0.25 秒向随机方向射出一道扇形破片，共 10 轮。射程 86。伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
+  GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内敌人密集处投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 165% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
+  STORM:['三相风暴','没有普攻，按龙卷、落雷、吸附风场的顺序循环施法。'],
+  STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
+  STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内落雷 4 次，优先瞄准不同的可见敌人，其余落点随机。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
+  STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
+  BLOOD_SWORD:['纳刀反斩','后撤一段并纳刀，最多等待 2.2 秒。受到敌人攻击后，立刻在攻击者所在位置打出半径 29 的次元斩，对区内敌人造成 208% 攻击力伤害。'],
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
@@ -78,6 +87,8 @@ const skills = {
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
+  SHREDDER:['环绕机动','寻找目标后尽量保持约 51 场地单位的距离，侧向绕行，让出重叠位置并寻找射击窗口。'],
+  BLOOD_SWORD:['血印','每当有对方阵营的非召唤单位阵亡，自身伤害提高 6%，最多 10 层。移动时用一系列 12 场地单位的闪步接近敌人。'],
   FROST:['低温弹头','普攻命中会减速。'],
   ASH_WHEEL:['重伤狂暴','生命降到 45% 时进入狂暴。'],
   RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒。'],
@@ -100,6 +111,15 @@ const traits={
   EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const summaries = {
+  SPIDER:'高速贴近敌人，接触或阵亡后点燃引线，{impact|原地自爆}。',
+  MORTAR:'对最密集的敌群{impact|持续炮击}，炮弹从障碍上方越过。',
+  SHREDDER:'围绕敌群机动，蓄力后随机向四周{impact|连发扇形破片}，近处威力更强。',
+  GOLEM:'举起巨石向敌群投掷，{impact|砸伤}并{control|眩晕}落点周围的敌人。',
+  STORM:'依次释放{control|龙卷击飞}、{impact|随机落雷}和{control|吸附风场}。',
+  STORM_TORNADO:'沿瞄准方向放出{control|会击飞敌人的龙卷}。',
+  STORM_LIGHTNING:'优先在敌人脚下{impact|召唤落雷}。',
+  STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
+  BLOOD_SWORD:'后撤纳刀，受击时围绕攻击者打出{impact|范围次元斩}。',
   FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
   ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
@@ -199,6 +219,9 @@ const backgrounds = [
     22:'轨索步兵以空港高架为训练场，擅长在掩体之间快速换位。',
     23:'激光剑士把轨道切割器改成细长剑刃，贴身交锋时仍要留出挥斩空间。',
     24:'重装外骨骼兵负责维持小队火力网，信标一落地就开始接收友军坐标。',
+    26:'机械蜘蛛最初清理工坊底部的狭窄管线，军团给它换上了定时爆破核心。',
+    27:'迫击炮台沿用边境信标的瞄准系统，一座炮台就能覆盖整段狭道。',
+    28:'粉碎机靠一对侧翼推进器悬停，装甲夹层下藏着一整圈破片发射孔。',
   },
   {
     0:'符文侍卫守过许多旧法塔，盾面记着他们巡守过的道路。',
@@ -225,6 +248,9 @@ const backgrounds = [
     22:'独角兔会循着同伴留下的角痕追猎，越是成群，越难甩开。',
     23:'食人花扎根在断墙下，藤蔓却能沿石缝探过整座庭院。',
     24:'虚空水母漂出裂隙后，总能让靠近它的敌人迷失方向。',
+    26:'土石魔偶用断墙的基石重塑双臂，走到哪里都带着一截城垣。',
+    27:'风暴元素从山口聚起。它每次喘息，都能把云底压得更低。',
+    28:'血武士把军旗缠在刀鞘上，等对手出招时才露出锋刃。',
   },
 ];
 const dialog = document.querySelector('dialog');
@@ -725,11 +751,13 @@ function showUnit(unit, side) {
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   const engineer = unit.identity==='ENGINEER';
+  const noBasic = ['SPIDER','SHREDDER','STORM'].includes(unit.identity);
   const stats = [
     ['health','最大生命',number.format(unit.maxHp),'单位满血时的生命值。战场血条按 60 点生命一格划分。'],
     ['attack','攻击',engineer?'—':statNumber.format(unit.attack),'普通攻击和技能倍率使用的基础攻击力。'],
-    ['interval','攻击间隔',engineer?'—':unit.attackInterval.toFixed(2)+'秒','普通攻击之间的时间，数值越小，攻击越快。'],
-    ['reach','基础射程',engineer?'—':unit.identity==='DEVOUR'?'全场':statNumber.format(unit.attackReach),'普通攻击可触及的距离，以场地单位计。'],
+    ['interval','攻击间隔',engineer||noBasic?'—':unit.attackInterval.toFixed(2)+'秒','普通攻击之间的时间，数值越小，攻击越快。'],
+    ['reach',noBasic?'技能射程':'基础射程',engineer?'—':['DEVOUR','MORTAR'].includes(unit.identity)?'全场':statNumber.format(unit.attackReach),
+      noBasic?'攻击或触发技能的距离，以场地单位计。':'普通攻击可触及的距离，以场地单位计。'],
     ['speed','移速',statNumber.format(unit.moveSpeed),'每秒可移动的场地距离。'],
   ];
   const guide=byId('stat-guide');
@@ -785,7 +813,12 @@ function showUnit(unit, side) {
   const charge=usesCharge?{type:'charge',text:statNumber.format(unit.openingEnergy)+'/'+statNumber.format(unit.skillCost)+
     '（'+(unit.charge==='FLOW'?'自然回复':'攻击回复')+'）'}:null;
   addEntry(name,detail+(unit.talent==='DRONE'?'巡猎小械在场时，再次部署需要 60 点技力。':''),summary,
-    usesCharge?'主动技能':unit.talent==='CLASSIC'&&!unit.passive?'基础攻击':'被动技能',charge);
+    usesCharge?'主动技能':unit.talent==='MORTAR'||unit.talent==='CLASSIC'&&!unit.passive?'基础攻击':'被动技能',charge);
+  if (unit.identity==='STORM') {
+    for (const form of ['STORM_TORNADO','STORM_LIGHTNING','STORM_PULL']) {
+      addEntry(skills[form][0],skills[form][1],summaries[form],'主动技能');
+    }
+  }
   for (const move of extras) {
     const [name,detail] = skills[move.talent];
     const core=move.talent===unit.coreTalent;
@@ -796,7 +829,7 @@ function showUnit(unit, side) {
     const [heading,detail]=traits[unit.identity];
     addEntry(heading,detail,traitSummaries[unit.identity],'被动技能');
   }
-  if (unit.role===0 && usesCharge && !['QUAKE','BULWARK','RIME_GUARD','EXECUTE'].includes(unit.identity)) {
+  if (unit.role===0 && usesCharge && !['QUAKE','BULWARK','RIME_GUARD','EXECUTE','GOLEM'].includes(unit.identity)) {
     addEntry('开场护盾','入场时获得相当于最大生命 16% 的护盾。',null,'被动技能');
   }
   if (unit.phases>1) {
@@ -1244,15 +1277,17 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor] = await Promise.all([
-    import('./engine.mjs?v=tutorial-spotlight'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
+    import('./engine.mjs?v=reserve-motion'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
+    decode('./assets/reserve-units.webp'),
+    decode('./assets/reserve-motion.webp'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
