@@ -3,6 +3,10 @@ import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
+import { makeGameAudio } from './game-audio.mjs?v=1';
+
+const audio=makeGameAudio();
+const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -287,6 +291,7 @@ function popup(title, body, view='') {
   const close=view==='shop'||view==='help'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
   content.innerHTML = close+'<h2 id="dialog-title">'+title+'</h2>'+body;
   if (!dialog.open) dialog.showModal();
+  audio.setDucked(true);
   tutorialOverlay.hide();
 }
 
@@ -335,6 +340,7 @@ function showShop(page=0) {
     const choice=button.dataset.buy;
     button.onclick=()=>{
       if (!api.buy(choice)) return;
+      audio.play('purchase');
       state=api.state();
       sealCount.textContent=state.seals;
       updateItemBar();
@@ -383,6 +389,7 @@ function updateItemBar() {
     button.onclick=()=>{
       const index=state.items.indexOf(key);
       if (index>=0 && api.useItem(index)) {
+        audio.play(itemSounds[key]);
         if (tutorial?.round===3 && key===tutorialItem) tutorial=null;
         update();
       }
@@ -469,6 +476,7 @@ function enter() {
   byId('home').hidden = true;
   byId('game').hidden = false;
   if (!state) { startNewChallenge(); return; }
+  audio.setTheme(state.arena);
   if (progress.replayTutorial) tutorialSeen.clear();
   update();
   if (progress.replayTutorial && !gate && (state.phase!=='SCOUT' || state.round>3)) {
@@ -634,14 +642,46 @@ function showPause() {
     '<div class="pause-actions">'+
       '<button data-close class="primary" autofocus><span class="pixel-icon icon-resume" aria-hidden="true"></span>继续</button>'+
       '<button id="restart"><span class="pixel-icon icon-restart" aria-hidden="true"></span>重新开局</button>'+
+      '<button id="pause-settings"><span class="pixel-icon icon-settings" aria-hidden="true"></span>设置</button>'+
       '<button id="leave"><span class="pixel-icon icon-home" aria-hidden="true"></span>返回主页</button></div>', 'pause');
   content.querySelector('.pause-actions [data-close]').focus();
   byId('restart').onclick = showRestart;
+  byId('pause-settings').onclick = showSettings;
   byId('leave').onclick = () => {
     byId('game').hidden = true;
     byId('home').hidden = false;
+    audio.setTheme('home');
     dialog.close();
   };
+}
+
+function showSettings() {
+  const channels=[['music','音乐音量'],['effects','音效音量']];
+  popup('设置',channels.map(([channel,label])=>
+    '<label class="audio-setting"><span id="label-'+channel+'">'+label+'</span>'+
+    '<output id="volume-'+channel+'" for="audio-'+channel+'">'+audio.volumes[channel]+'%</output>'+
+    '<input id="audio-'+channel+'" type="range" min="0" max="100" value="'+audio.volumes[channel]+
+    '" aria-labelledby="label-'+channel+'"></label>').join(''),'settings');
+  for (const [channel] of channels) {
+    const slider=byId('audio-'+channel);
+    const output=byId('volume-'+channel);
+    slider.oninput=()=>{
+      audio.setVolume(channel,slider.valueAsNumber);
+      output.value=slider.value+'%';
+      slider.setAttribute('aria-valuetext',output.value);
+    };
+    slider.setAttribute('aria-valuetext',output.value);
+    if (channel==='effects') slider.onchange=()=>audio.play('select');
+  }
+  byId('audio-music').focus();
+}
+
+function closeSettings() {
+  if (game.hidden) dialog.close();
+  else {
+    showPause();
+    byId('pause-settings').focus();
+  }
 }
 
 function showRestart() {
@@ -779,6 +819,7 @@ function showUnit(unit, side) {
 function updateStreak(wins) {
   const previous=Number(streakCount.textContent);
   if (wins===previous) return;
+  if (wins>previous && wins>=3) audio.play('streak');
   streakCount.textContent=wins;
   winStreak.toggleAttribute('data-hot',wins>=3);
   game.toggleAttribute('data-streak-aura',wins>=3);
@@ -795,6 +836,7 @@ function refreshSeals() {
 
 function update() {
   state = api.state();
+  audio.setTheme(state.arena);
   game.dataset.phase = state.phase.toLowerCase();
   byId('round').textContent = state.round+' / 10';
   updateStreak(state.streak);
@@ -850,6 +892,7 @@ function update() {
     support.setAttribute('aria-pressed',String(side===selectedSide));
     support.onclick = () => {
       selectedSide=side;
+      audio.play('select');
       for (const [index, button] of Array.from(teams.querySelectorAll('.support')).entries()) {
         button.setAttribute('aria-pressed',String(index===side));
       }
@@ -867,6 +910,7 @@ function update() {
     button.setAttribute('aria-pressed',String(selectedStake===index));
     button.onclick=()=>{
       selectedStake=index;
+      audio.play(index===3?'allIn':'select');
       for (const [i, control] of Array.from(stakes.children).entries()) control.setAttribute('aria-pressed',String(index===i));
       syncFight();
       if (tutorial) tutorial.stakeChosen=true;
@@ -883,6 +927,10 @@ function update() {
   const settling=verdict.hidden && !scouting && !watching;
   verdict.hidden=scouting||watching;
   const tone=state.net>0?'win':state.net<0?'loss':'draw';
+  if (settling) {
+    audio.play(tone);
+    if (state.net>0) audio.play('coin',{level:.72});
+  }
   if (!verdict.hidden) {
     verdict.dataset.tone=tone;
     const outcome=state.winner<0?'平局':faction[state.winner]+'获胜';
@@ -1020,24 +1068,36 @@ function step(now) {
   if (!wasStopped) pending+=dt*(previousPhase==='FIGHT'?battleSpeed:1);
   while(pending>=1/60) {
     arena.tickCombat(1/60);
-    api.step(1/60, arena.emit);
+    api.step(1/60, combatCue);
     pending-=1/60;
     if (arena.stopped) { pending=0; break; }
   }
-  const hadSupport=Boolean(state.support);
+  const previousSupport=state.support;
   state=api.state();
   if (state.phase!==previousPhase) {
     arena.celebrate(state.net);
     update();
     return;
   }
-  const supportEnded=hadSupport && !state.support;
+  const supportEnded=previousSupport && !state.support;
   if (supportEnded && state.items.length) updateItemBar();
+  const support=state.support;
+  if (support?.item==='AIRSTRIKE') {
+    const wave=Math.floor(support.time/support.waveInterval);
+    if (wave<support.waves && wave>Math.floor((previousSupport?.time??0)/support.waveInterval)) {
+      audio.play('airstrike',{level:.72});
+    }
+  }
   paint();
   if (tutorial?.round===3 && state.time>=airstrikeTutorialAt &&
       (previousTime<airstrikeTutorialAt || supportEnded)) renderTutorial();
   if (state.phase!=='FIGHT' && !arena.active) last=0;
   queue();
+}
+
+function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId) {
+  arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
+  audio.combat(kind,x,talent,side);
 }
 
 function resetBattleView() {
@@ -1066,6 +1126,7 @@ function openNewChallenge() {
 
 function startNewChallenge() {
   if (gate) return;
+  audio.play('shutter');
   if (motion.matches) {
     openNewChallenge();
     resetRoundSelection();
@@ -1096,6 +1157,7 @@ fight.onclick = () => {
     showBattleItems=state.items.length>0;
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
+    audio.play('opening');
     update();
   } else if (state.phase==='FINAL' || state.round===10) {
     startNewChallenge();
@@ -1128,16 +1190,22 @@ speedButton.onclick=()=>{
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
 byId('open-history').onclick=()=>showHistory();
+byId('home-settings').onclick=showSettings;
 byId('retry').onclick=()=>location.reload();
 dialog.addEventListener('close',()=>{
   cancelHelpHold?.();
   content.onchange=null;
   last=0;
+  audio.setDucked(false);
   if (dialog.dataset.view==='shop' && tutorial?.round===3) tutorial.openedShop=true;
   if (state) renderTutorial();
   if (gate || state) queue();
 });
 dialog.addEventListener('cancel',event=>{
+  if (dialog.dataset.view==='settings') {
+    event.preventDefault();
+    closeSettings();
+  }
   if (dialog.dataset.view==='history-detail') {
     event.preventDefault();
     byId('history-back').click();
@@ -1147,8 +1215,25 @@ dialog.addEventListener('cancel',event=>{
     showPause();
   }
 });
-content.addEventListener('click',e=>{ if(e.target.hasAttribute('data-close'))dialog.close(); });
-document.addEventListener('visibilitychange',()=>{ last=0; if (gate || state) queue(); });
+content.addEventListener('click',event=>{
+  if (!event.target.hasAttribute('data-close')) return;
+  if (dialog.dataset.view==='settings') closeSettings();
+  else dialog.close();
+});
+document.addEventListener('click',event=>{
+  if (!event.isTrusted) return;
+  audio.unlock();
+  const button=event.target.closest('button:not(:disabled),summary');
+  if (button && !button.matches('.support,#stakes button,[data-buy],.item-slot,#fight')) audio.play('ui');
+},true);
+document.addEventListener('keydown',event=>{
+  if (event.isTrusted && !event.repeat) audio.unlock();
+},true);
+document.addEventListener('visibilitychange',()=>{
+  audio.setHidden(document.hidden);
+  last=0;
+  if (gate || state) queue();
+});
 motion.addEventListener('change',()=>{ if (gate || state) queue(); });
 
 async function decode(path) {

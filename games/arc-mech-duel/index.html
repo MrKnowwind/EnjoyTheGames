@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=tutorial-spotlight">
+  <link rel="stylesheet" href="./game.css?v=game-audio">
 </head>
 <body>
 <main>
@@ -16,9 +16,14 @@
     <button id="retry" hidden>重试</button>
   </section>
   <section id="home" class="entry" hidden>
+    <nav class="home-tools" aria-label="游戏选项">
+      <button id="help" type="button" aria-label="游戏规则" title="游戏规则" aria-haspopup="dialog"><span class="icon-help" aria-hidden="true">?</span></button>
+      <button id="open-history" type="button" aria-label="历史战绩" title="历史战绩" aria-haspopup="dialog"><span class="pixel-icon icon-trophy" aria-hidden="true"></span></button>
+      <button id="home-settings" type="button" aria-label="设置" title="设置" aria-haspopup="dialog"><span class="pixel-icon icon-settings" aria-hidden="true"></span></button>
+    </nav>
     <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
     <div class="showcase" id="showcase" aria-hidden="true"><b>VS</b></div>
-    <div class="home-actions"><button id="play" class="primary">进入竞技场</button><button id="help">玩法说明</button><button id="open-history" type="button" aria-haspopup="dialog">历史战绩</button></div>
+    <button id="play" class="primary">开始游戏</button>
   </section>
   <section id="game" hidden>
     <div class="all-in-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -100,6 +105,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=tutorial-airstrike-delay"></script>
+<script type="module" src="./game.mjs?v=game-audio"></script>
 </body>
 </html>
