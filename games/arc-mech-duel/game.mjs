@@ -251,6 +251,7 @@ const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let createChallenge, api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1;
+let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
 const recordDate=new Intl.DateTimeFormat('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -312,24 +313,33 @@ function showShop() {
 }
 
 function updateItemBar() {
-  const canUse=state.phase==='FIGHT' && !state.support;
-  itemBar.hidden=state.items.length===0;
-  itemBar.replaceChildren(...state.items.map((key,index)=>{
-    const [name,description]=battleItems[key];
+  const fighting=state.phase==='FIGHT';
+  itemBar.hidden=!fighting || !showBattleItems;
+  if (itemBar.hidden) {
+    itemBar.replaceChildren();
+    return;
+  }
+  itemBar.replaceChildren(...Object.entries(battleItems).map(([key,[name,description]])=>{
+    const quantity=state.items.filter(item=>item===key).length;
     const button=document.createElement('button');
     button.type='button';
     button.title=description;
-    button.setAttribute('aria-label','使用'+name);
-    button.setAttribute('aria-disabled',String(!canUse));
+    button.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
+    button.disabled=quantity===0 || Boolean(state.support);
+    button.toggleAttribute('data-empty',quantity===0);
     const icon=document.createElement('i');
     icon.className='shop-item-icon';
     icon.dataset.item=key;
     icon.setAttribute('aria-hidden','true');
     const caption=document.createElement('span');
     caption.textContent=name;
-    button.append(icon,caption);
+    const count=document.createElement('b');
+    count.className='item-count';
+    count.textContent='×'+quantity;
+    button.append(icon,caption,count);
     button.onclick=()=>{
-      if (state.phase==='FIGHT' && api.useItem(index)) update();
+      const index=state.items.indexOf(key);
+      if (index>=0 && api.useItem(index)) update();
     };
     return button;
   }));
@@ -859,6 +869,7 @@ fight.onclick = () => {
   if (!state || gate) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
+    showBattleItems=state.items.length>0;
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
     update();
