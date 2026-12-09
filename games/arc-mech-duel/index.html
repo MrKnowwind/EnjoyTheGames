@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=item-tray">
+  <link rel="stylesheet" href="./game.css?v=streak-flow">
 </head>
 <body>
 <main>
@@ -22,13 +22,13 @@
   </section>
   <section id="game" hidden>
     <div class="all-in-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="streak-frame" aria-hidden="true"><i></i><i></i></div>
+    <div class="streak-frame" aria-hidden="true"></div>
     <canvas id="coin-effects" aria-hidden="true" hidden></canvas>
     <header class="hud">
       <div><span>回合</span> <strong id="round"></strong></div>
       <div id="wallet"><span class="coin-icon" aria-hidden="true"></span><span>金币</span><strong id="coins"></strong><b id="coin-delta" aria-hidden="true" hidden></b></div>
-      <div id="win-streak" role="status" aria-atomic="true" hidden>
-        <i class="streak-flame" aria-hidden="true"></i><strong id="streak-count">0</strong><span id="streak-label">连胜</span>
+      <div id="win-streak" role="status" aria-atomic="true">
+        <i class="streak-flame" aria-hidden="true"></i><strong id="streak-count">0</strong><span>连胜</span>
         <span class="streak-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       </div>
       <button id="seal-shop" type="button" aria-haspopup="dialog"><i class="seal-icon" aria-hidden="true"></i><span>印章 <strong id="seals">0</strong></span><span class="shop-label">商店</span></button>
@@ -82,6 +82,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=fog-area-effects"></script>
+<script type="module" src="./game.mjs?v=streak-flow"></script>
 </body>
 </html>

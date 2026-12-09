@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=seal-shop';
+import { loadSprites, makeArena } from './arena.mjs?v=item-art';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=item-tray';
@@ -12,8 +12,8 @@ const battleItems = {
   LIFE_MIST:['生命喷雾','双方存活单位每秒回复 8 点生命，持续 7 秒。'],
 };
 const skills = {
-  FROST: ['磁脉冲', '普攻命中后附带减速。技能将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
-  ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。生命降到 45% 时狂暴。'],
+  FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
+  ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
   ECLIPSE: ['月蚀印记', '主目标沉默 2.55 秒。半径 40 内的其他敌人承受主目标这一击 68% 的伤害，并沉默 1.6 秒。两者的攻击伤害均降低 21%，持续 3 秒。'],
@@ -28,8 +28,8 @@ const skills = {
   MATRIX_WAVE: ['扩散矩阵', '蓄力 0.52 秒后，以自己为中心每隔 0.34 秒放出一道伤害波。三道波的半径依次为 32、72、128，击退距离依次为 7、10、13 场地单位。'],
   ORBITAL_BOMB: ['轨道轰炸', '锁定四个敌方位置，蓄力 1.16 秒后每隔 0.11 秒轰炸一处。每发半径 16，造成 94% 攻击力伤害，同一敌人最多承受两发。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次，每跳范围为 56 场地单位，伤害依次为首击的 62%、49%、36%。'],
-  RIME_GUARD: ['霜晶壁垒', '受到的战斗伤害降低 18%。开场获得最大生命 16% 的护盾，技力满时通过攻击把护盾补至 20%。护盾吸收伤害时使攻击者减速 1.2 秒。'],
-  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤，每隔 0.67 秒造成一次伤害。阵亡后留下持续 6.2 秒的毒雾。'],
+  RIME_GUARD: ['霜晶壁垒', '技力满时通过攻击把护盾补至最大生命的 20%。'],
+  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤，每隔 0.67 秒造成一次伤害。'],
   BLOODAXE: ['血月突袭', '突进并击退主目标 10 场地单位，对命中点半径 45 内的其他敌人造成主目标这一击 42% 的伤害。'],
   BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
   EXECUTE: ['晨辉裁决', '蓄力 0.58 秒后横扫前方半径 48 的扇形，造成 155% 攻击力伤害。对生命低于 40% 的敌人额外造成 32% 伤害。'],
@@ -51,28 +51,39 @@ const skills = {
   DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆。先击碎范围内敌人的数值护盾和全部挡伤层，再造成伤害并击退。提前被击毁时会中断。'],
   SAWBLADE: ['赤芯过载', '生命低于 50% 时，攻击间隔缩短 36%，同时逐渐消耗生命。'],
-  CLOAK: ['幽频闪遁', '开场隐身 4.8 秒。技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。隐身时可以开火，仍会受到范围伤害。禁锢期间保留技力。'],
-  GALE: ['疾风圆斩', '优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。圆斩蓄力 0.37 秒，对半径 28 内的敌人造成 134% 攻击力伤害。'],
+  CLOAK: ['幽频闪遁', '技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。禁锢期间保留技力。'],
+  GALE: ['疾风圆斩', '蓄力 0.37 秒，对半径 28 内的敌人造成 134% 攻击力伤害。'],
   DRONE: ['放出巡猎小械', '部署一台会追击并近战的巡猎小械，最多持续 8.5 秒。小械在场时也会积攒技力。'],
   BIND: ['锁足咒', '命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光最多额外弹射两次，每跳范围为 56 场地单位，伤害依次为首击的 62% 和 49%。仍存活的受击者各承受一次落雷，造成 49% 攻击力伤害。首击后 0.22 秒落雷，两次弹射分别在首击后 0.30 秒和 0.38 秒落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
   PRAYER: ['持灯祈祷', '技力满后优先走向能覆盖更多非圣徒友军的位置。开始时获得自身最大生命 54% 的护盾，原地祈祷 4.8 秒，每 0.5 秒为附近友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。护盾破碎时伤害持有者周围的敌人，每位持有者各有 2 秒触发间隔。场上只剩圣徒时，只给自身护盾并继续行动。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
-  BUCKSHOT: ['近距霰弹', '开场拥有最大生命 16% 的护盾。主动贴近敌人后喷射扇形霰弹，距离越近伤害越高。只要目标仍在 43 场地单位的射程内，枪械就绪约 1 秒后也会开火。'],
-  ENGINEER: ['架设连射炮塔', '架设耗时 0.64 秒，炮塔最多持续 10 秒，同一时间至多存在一座。炮塔在场时也会恢复技力。工程师在距离炮塔 38 场地单位内、敌人未贴身时可维修，每次回复炮塔 18% 最大生命，间隔至少 0.72 秒。'],
+  BUCKSHOT: ['近距霰弹', '主动贴近敌人后喷射扇形霰弹，距离越近伤害越高。只要目标仍在 43 场地单位的射程内，枪械就绪约 1 秒后也会开火。'],
+  ENGINEER: ['架设连射炮塔', '架设耗时 0.64 秒，炮塔最多持续 10 秒，同一时间至多存在一座。炮塔在场时也会恢复技力。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以 43 场地单位的距离斩击。过载时获得相当于最大生命 27% 的护盾，攻击间隔缩短 36%，持续 4.5 秒。'],
-  EXOSUIT: ['协同火力信标', '普攻随机选用机炮单发或五连发机枪。信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
+  EXOSUIT: ['协同火力信标', '信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
   GARGOYLE: ['石化坠击', '盘旋接近目标，从正上方石化落下。滞空时地面近战无法攻击它，所受远程伤害降低 28%。落地后有至少 1.6 秒可被近战攻击，然后用 0.58 秒垂直升空。'],
   MAGIC_GLOVE: ['捏握把戏', '抓住附近敌人，使其暂时无法行动并持续受伤。士兵和精英被抓住 1.58 秒，首领被抓住 0.76 秒。'],
   GRIFFIN: ['掠阵俯冲', '首次发现敌人时，随机选一名可见敌人，与同伴错开目标。垂直升空 0.48 秒，再斜向俯冲 0.57 秒，伤害落点半径 29 内的敌人。落地后改用爪击。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
-  DEVOUR: ['吞食与消化', '扎根原地，藤蔓能延伸到全场并反复刺击尖端附近的敌人。回撤途中遇到敌人时，停在当前位置继续刺击。技力满时吞掉身边的非首领，或对首领造成约 6.5 倍自身攻击力加其 7% 最大生命的伤害。消化从 5 秒起，按实际扣除的生命和护盾延长，最多 18 秒。消化期间缓慢回血，暂停攻击和回技力。'],
-  VOID_JELLY: ['虚空潮汐', '触须可攻击 73 场地单位内的目标，使士兵和精英随机移动 1.04 秒，首领为 0.52 秒。伤害光环持续 5.4 秒，每隔 0.65 秒对半径 71 内的敌人造成 34% 攻击力伤害。'],
+  DEVOUR: ['吞食与消化', '吞掉身边的非首领，或对首领造成约 6.5 倍自身攻击力加其 7% 最大生命的伤害。消化从 5 秒起，按实际扣除的生命和护盾延长，最多 18 秒。消化期间缓慢回血，暂停攻击和回技力。'],
+  VOID_JELLY: ['虚空潮汐', '伤害光环持续 5.4 秒，每隔 0.65 秒对半径 71 内的敌人造成 34% 攻击力伤害。'],
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
+  FROST:['低温弹头','普攻命中会减速。'],
+  ASH_WHEEL:['重伤狂暴','生命降到 45% 时进入狂暴。'],
+  RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒。'],
+  VENOM:['遗毒','阵亡后留下持续 6.2 秒的毒雾。'],
+  CLOAK:['幽频伪装','开场隐身 4.8 秒。隐身时可以开火，仍会受到范围伤害。'],
+  EXOSUIT:['双模式武装','普攻随机使用机炮单发或五连发机枪。'],
+  BUCKSHOT:['开场护盾','入场获得相当于最大生命 16% 的护盾。'],
+  ENGINEER:['战地维修','炮塔在 38 场地单位内且敌人未贴身时，每次维修回复炮塔 18% 最大生命，间隔至少 0.72 秒。'],
+  GALE:['踏风步','优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。'],
+  DEVOUR:['扎根藤蔓','扎根原地，藤蔓能延伸到全场，反复刺击尖端附近的敌人。回撤途中遇敌时，会停在当前位置继续刺击。'],
+  VOID_JELLY:['虚空触须','触须攻击可使 73 场地单位内的士兵和精英随机移动 1.04 秒，首领为 0.52 秒。'],
   PHASE_GUARD:['折跃护幕','首次折跃时获得一层护幕，可抵挡下一次战斗伤害。'],
   QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
   VOLLEY:['协同火力','普攻可向另一名敌人发射一枚副弹。'],
@@ -85,7 +96,7 @@ const traits={
 };
 const summaries = {
   FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
-  ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人，受重伤后{impact|狂暴}。',
+  ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
   VOLLEY: '向多名敌人射击，在主目标脚下留下{impact|持续伤害区}。',
   ECLIPSE: '在命中位置扩散月蚀，{control|沉默并削弱}附近的敌人。',
@@ -227,7 +238,6 @@ paintShutter(shutters.querySelector('.mechanical canvas'),false);
 paintShutter(shutters.querySelector('.arcane canvas'),true);
 const winStreak = byId('win-streak');
 const streakCount = byId('streak-count');
-const streakLabel = byId('streak-label');
 const sealShop = byId('seal-shop');
 const sealCount = byId('seals');
 const itemBar = byId('item-bar');
@@ -291,9 +301,12 @@ function showShop() {
     const choice=button.dataset.buy;
     button.onclick=()=>{
       if (!api.buy(choice)) return;
-      update();
+      state=api.state();
+      sealCount.textContent=state.seals;
+      updateItemBar();
+      saveChallengeProgress(false);
       showShop();
-      content.querySelector('[data-close]').focus();
+      content.querySelector('[data-close]').focus({preventScroll:true});
     };
   }
 }
@@ -463,16 +476,14 @@ function showUnit(unit, side) {
     : ['基础攻击',basicAttacks[unit.role]]);
   const summary = summaries[unit.talent] ?? (unit.passive
     ? '开场获得{ward|护盾}，随后在前排抵挡敌人。' : basicAttacks[unit.role]);
-  popup(unit.name, '<div class="skill-card"><div><small></small><h3></h3><ul class="unit-stats" aria-label="本轮开场面板"></ul></div></div>'+
+  popup(unit.name, '<div class="skill-card"><div><small></small><ul class="unit-stats" aria-label="本轮开场面板"></ul></div></div>'+
     '<div class="description-modes" role="group" aria-label="单位说明模式">'+
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
-    '<p class="skill-description"></p><p class="skill-timing" hidden></p><p class="unit-background" hidden></p>'+
-    '<div class="boss-details"></div>'+
+    '<div class="skill-entries"></div><p class="unit-background" hidden></p>'+
     '<div><button class="primary" data-close>关闭</button></div>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
-  card.querySelector('h3').textContent = name;
   const engineer = unit.identity==='ENGINEER';
   const stats = [
     ['health','最大生命',number.format(unit.maxHp)],
@@ -494,46 +505,58 @@ function showUnit(unit, side) {
   const bio = content.querySelector('.unit-background');
   bio.textContent = backgrounds[side][unit.art] ?? '';
   bio.hidden = !bio.textContent;
-  const timing = content.querySelector('.skill-timing');
-  const list = content.querySelector('.boss-details');
+  const list = content.querySelector('.skill-entries');
   const extras = [unit.leap,unit.salvo,unit.extra && {talent:unit.extra,initial:unit.initial,cooldown:unit.cooldown},unit.technique].filter(Boolean);
-  const chargeCost = '开启技能需求 '+unit.skillCost+' 点'+(unit.talent==='DRONE'?'，后续部署 60 点':'');
-  const openingCharge = '初动 '+unit.openingEnergy+' 点';
   const entries=[];
-  function addEntry(heading,detail,summary,core=false) {
+  function addEntry(heading,detail,summary,kind,metadata=null,core=false) {
     const entry=document.createElement('section');
     entry.className='extra-skill';
     if(core) entry.dataset.core='';
     const title=document.createElement('h3'), description=document.createElement('p');
-    title.textContent=heading;
-    entry.append(title,description);
+    const badge=document.createElement('span');
+    badge.className='skill-kind';
+    badge.textContent=kind;
+    title.append(heading,badge);
+    entry.append(title);
+    if (metadata) {
+      const timing=document.createElement('div');
+      timing.className=metadata.type==='charge'?'skill-timing skill-charge':'skill-timing';
+      timing.textContent=metadata.text;
+      entry.append(timing);
+    }
+    entry.append(description);
     list.append(entry);
     entries.push({ description,detail,summary });
   }
+  const usesCharge=unit.charge!=='NONE';
+  const charge=usesCharge?{type:'charge',text:statNumber.format(unit.openingEnergy)+'/'+statNumber.format(unit.skillCost)+
+    '（'+(unit.charge==='FLOW'?'自然回复':'攻击回复')+'）'}:null;
+  addEntry(name,detail+(unit.talent==='DRONE'?'巡猎小械在场时，再次部署需要 60 点技力。':''),summary,
+    usesCharge?'主动技能':unit.talent==='CLASSIC'&&!unit.passive?'基础攻击':'被动技能',charge);
   for (const move of extras) {
     const [name,detail] = skills[move.talent];
     const core=move.talent===unit.coreTalent;
-    addEntry(name+(core?' · 核心技能':' · 独立冷却'),
-      '初动 '+move.initial+' 秒，冷却 '+move.cooldown+' 秒。'+detail,summaries[move.talent],core);
+    addEntry(name,detail,summaries[move.talent],'主动技能',
+      {text:(core?'核心 · ':'')+'初动 '+move.initial+' 秒 · 冷却 '+move.cooldown+' 秒'},core);
   }
   if (traits[unit.identity]) {
     const [heading,detail]=traits[unit.identity];
-    addEntry(heading+' · 被动',detail,traitSummaries[unit.identity]);
+    addEntry(heading,detail,traitSummaries[unit.identity],'被动技能');
+  }
+  if (unit.role===0 && usesCharge && !['QUAKE','BULWARK','RIME_GUARD','EXECUTE'].includes(unit.identity)) {
+    addEntry('开场护盾','入场时获得相当于最大生命 16% 的护盾。',null,'被动技能');
   }
   if (unit.phases>1) {
     const field = unit.identity==='WILDFIRE'?'触发燎原。':'释放持续伤害领域。';
     addEntry('第二阶段','首次生命归零时恢复 40% 最大生命，获得护盾并进入狂暴。'+field,
-      '濒死时{care|恢复部分生命}，获得护盾、进入狂暴并'+field);
+      '濒死时{care|恢复部分生命}，获得护盾、进入狂暴并'+field,'被动技能');
   }
   const [briefButton,detailButton] = content.querySelectorAll('.description-modes button');
-  const description = content.querySelector('.skill-description');
   function showDescription(detailed) {
     briefButton.setAttribute('aria-pressed',String(!detailed));
     detailButton.setAttribute('aria-pressed',String(detailed));
-    describeMechanic(description,detailed?detail:summary);
-    timing.hidden = !detailed || unit.charge==='NONE';
-    timing.textContent = openingCharge+' · '+chargeCost+(unit.charge==='FLOW'?' · 每秒回复 5 点':'');
-    for (const entry of entries) describeMechanic(entry.description,detailed?entry.detail:entry.summary);
+    bio.hidden=detailed || !bio.textContent;
+    for (const entry of entries) describeMechanic(entry.description,detailed?entry.detail:entry.summary??entry.detail);
   }
   briefButton.onclick = () => showDescription(false);
   detailButton.onclick = () => showDescription(true);
@@ -544,8 +567,6 @@ function updateStreak(wins) {
   const previous=Number(streakCount.textContent);
   if (wins===previous) return;
   streakCount.textContent=wins;
-  streakLabel.textContent=wins===1?'胜':'连胜';
-  winStreak.hidden=wins===0;
   winStreak.toggleAttribute('data-hot',wins>=3);
   game.toggleAttribute('data-streak-aura',wins>=3);
   winStreak.classList.toggle('celebrating',wins>previous&&!motion.matches);
