@@ -470,15 +470,13 @@ dialog[data-view="shop"] {
   background:#38263e; box-shadow:inset 0 2px #efbd84; clip-path:var(--cut);
 }
 #dialog-title, #stats-title {
-  padding-inline-start:50px; min-height:44px; display:flex; align-items:center;
+  padding-inline-end:50px; min-height:44px; display:flex; align-items:center;
 }
 .shop-close, .dialog-close {
-  position:absolute; inset:7px auto auto 7px; width:44px; padding:0;
+  position:absolute; inset:7px 7px auto auto; width:44px; padding:0;
   font-size:1.56rem; line-height:1; color:#ffe4ad; background:#302339;
 }
-#dialog-content > .dialog-close { inset:0 auto auto 0; }
-dialog:is([data-view="tech-skill"],[data-view="magic-skill"]) #dialog-content > .dialog-close { inset-inline:auto 0; }
-dialog:is([data-view="tech-skill"],[data-view="magic-skill"]) #dialog-title { padding-inline:0 50px; }
+#dialog-content > .dialog-close { inset:0 0 auto auto; }
 .shop-inventory { padding:.42rem .48rem; border:2px solid #9a719e; background:#21182b; text-align:left; }
 .shop-inventory h3 { margin:0 0 .32rem; color:#e9cef0; font-size:.77rem; }
 .shop-inventory .item-tray { padding:0; border:0; background:none; }

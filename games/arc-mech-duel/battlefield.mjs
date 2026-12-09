@@ -79,7 +79,25 @@ const rockProfiles = [
   {foot:[[-.62,-.71],[.42,-.75],[.92,-.23],[.86,.51],[.22,.91],[-.64,.72],[-.96,.17]], height:.86, breaks:[0,.02,.04,0,.12,.10,.20]},
   {foot:[[-.55,-.75],[.43,-.8],[.92,-.30],[.85,.48],[.35,.86],[-.49,.86],[-.92,.37],[-.94,-.28]], height:1.10, breaks:[.15,.04,.25,.09,0,.04,.18,.31]},
   {foot:[[-.48,-.77],[.25,-.86],[.76,-.58],[.97,.01],[.54,.74],[-.17,.81],[-.89,.40],[-.91,-.24]], height:.61, breaks:[.03,.12,0,.06,.17,.10,.21,.26]},
+  {foot:[[-.79,-.27],[-.40,-.71],[.33,-.74],[.92,-.30],[.96,.36],[.24,.74],[-.59,.80],[-.96,.38]], height:.93, breaks:[.39,.18,0,.23,.37,.49,.45,.54]},
 ];
+
+function stoneTexture(ctx,points,seed,count,colors) {
+  const xs=points.map(point=>point[0]), ys=points.map(point=>point[1]);
+  const left=Math.min(...xs), top=Math.min(...ys);
+  const width=Math.max(...xs)-left, height=Math.max(...ys)-top;
+  ctx.save();
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.clip();
+  for (let i=0;i<count;i++) {
+    const x=left+((i*37+seed*19)%101)/101*width;
+    const y=top+((i*61+seed*23)%103)/103*height;
+    ctx.fillStyle=colors[i%colors.length];
+    ctx.fillRect(Math.floor(x),Math.floor(y),i%6===0?3:1,i%5===0?2:1);
+  }
+  ctx.restore();
+}
 
 function makeCoverArt(radius,shape) {
   const margin=Math.ceil(radius)+5;
@@ -93,15 +111,31 @@ function makeCoverArt(radius,shape) {
     Math.round(y+depth*radius*.73*.79-radius*(profile.height-profile.breaks[i])),
   ]);
   // Walkable ground uses a compressed depth axis; elevation stays vertical.
-  polygon(ctx,base.map(([x,dy])=>[x+3,dy+1]),'#171a18aa');
+  polygon(ctx,base.map(([x,dy])=>[x+4,dy+3]),'#24282069');
+  polygon(ctx,base.map(([x,dy])=>[x+2,dy+1]),'#28271eaa');
+  for(let i=0;i<5;i++){
+    const x=Math.round(margin+radius*(i<2?-.87-i*.11:.62+i*.10));
+    const py=Math.round(y+radius*(.34+(i*3%5)*.12));
+    polygon(ctx,[[x-2,py],[x,py-2],[x+2+i%2,py-1],[x+3,py+1],[x,py+2]],'#4a4938');
+    ctx.fillStyle=i%2?'#92917a':'#797c60';ctx.fillRect(x-1,py-1,2,1);
+  }
   polygon(ctx,base,'#3e3b32');
   for(let i=0;i<base.length;i++) {
     const next=(i+1)%base.length;
     if (base[next][0]>=base[i][0]) continue;
-    const face=['#726752','#645948','#544a3f'][(i+shape)%3];
-    polygon(ctx,[top[i],top[next],base[next],base[i]],face);
+    const face=['#7c7861','#625e4c','#555446'][(i+shape)%3];
+    const surface=[top[i],top[next],base[next],base[i]];
+    polygon(ctx,surface,face);
+    stoneTexture(ctx,surface,i+shape*7,Math.ceil(radius*1.45),['#d4c6a42d','#28271d42','#a3a18743','#434c3045']);
     const [ax,ay]=base[i], [bx,by]=base[next];
     polygon(ctx,[[ax,ay-2],[bx,by-2],[bx,by],[ax,ay]],'#494735');
+    const [tx,ty]=top[i],[ux,uy]=top[next];
+    const fracture=[[.05,.58],[.37,.63],[.55,.55],[.63,.68],[.97,.64]].map(([across,down])=>{
+      const x=tx+(ux-tx)*across, z=ty+(uy-ty)*across;
+      return [Math.round(x+(ax+(bx-ax)*across-x)*down),Math.round(z+(ay+(by-ay)*across-z)*down)];
+    });
+    ctx.beginPath();fracture.forEach(([x,z],j)=>j?ctx.lineTo(x,z):ctx.moveTo(x,z));
+    ctx.strokeStyle='#28291f7d';ctx.lineWidth=.85;ctx.stroke();
     if (ax-bx>5) {
       for(let fleck=0;fleck<5;fleck++) {
         const along=(fleck+1)/6, up=.24+(fleck*7+i)%6*.102;
@@ -118,6 +152,9 @@ function makeCoverArt(radius,shape) {
   polygon(ctx,[top.at(-1),top[0],top[1],split],'#b8ac8b');
   polygon(ctx,[top[1],top[2],top[3],split],'#a4977a');
   polygon(ctx,[split,top[3],top[4],top[5]],'#8d8269');
+  stoneTexture(ctx,top,shape*9+3,Math.ceil(radius*3),['#e7dbb46e','#59544358','#8a8f5a76','#c1b79868']);
+  const moss=[top[0],top[1],split,top.at(-1)];
+  stoneTexture(ctx,moss,shape+16,Math.ceil(radius*1.45),['#656d438f','#9093509b','#b0ac6b81']);
   ctx.fillStyle='#62644a';
   ctx.fillRect(split[0],split[1],2,1);ctx.fillRect(split[0]+2,split[1]+1,2,1);
   ctx.fillRect(split[0]+3,split[1]+2,1,2);ctx.fillRect(split[0]+4,split[1]+4,2,1);

@@ -203,7 +203,12 @@ test("ruins intercept a straight shot at the edge of cover", () => {
   const duel = setup(2);
   duel.reset("MINES");
   duel.reset("RUINS");
-  assert.ok(new Set(duel.state().cover.map(rock => rock.shape)).size > 1);
+  const {cover,units}=duel.state();
+  assert.equal(cover.length,8);
+  assert.equal(cover.filter(rock=>rock.x<124).length,2);
+  assert.equal(cover.filter(rock=>rock.x>202).length,2);
+  assert.equal(new Set(cover.map(rock=>rock.shape)).size,4);
+  assert.ok(cover.every(rock=>units.every(unit=>Math.hypot(unit.x-rock.x,unit.y-rock.y)>rock.radius)));
   duel.start(0, 0);
   let intercepted = false;
   for (let tick = 0; tick < 240 && !intercepted; tick++) {
