@@ -679,7 +679,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[5,2,false],[41,8,true]]) {
+  for (const [seed,round,boss] of [[5,2,false],[47,6,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -1505,6 +1505,28 @@ test("the cold moon damages groups and storm chains deal a separate delayed ligh
   assert.ok(group&&lightning);
 });
 
+test("field aid heals immediately and then once per second for three seconds", () => {
+  const duel=openFullChallenge(60,"COURTYARD");
+  const healer=duel.state().teams.flatMap(team=>team.roster).find(unit=>unit.talent==="AID");
+  const heals=[];
+  let cast;
+  duel.start(0,0);
+  for (let tick=0;tick<660 && duel.state().phase==="FIGHT";tick++) {
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side)=>{
+      if (talent!=="AID" || !["HEAL","SIGNATURE"].includes(cue)) return;
+      const target=duel.state().units.find(unit=>unit.side===side && unit.hp>0 && unit.x===x && unit.y===y);
+      if (!target) return;
+      if (cue==="HEAL") heals.push({id:target.id,tick,value});
+      else cast ??= {id:target.id,tick};
+    });
+  }
+  assert.ok(cast);
+  const pulses=heals.filter(heal=>heal.id===cast.id && heal.tick>=cast.tick && heal.tick<=cast.tick+181);
+  assert.deepEqual(pulses.map(heal=>Math.round((heal.tick-cast.tick)/60)),[0,1,2,3]);
+  assert.equal(pulses[0].value,Math.round(healer.attack*1.2));
+  assert.equal(pulses.reduce((total,heal)=>total+heal.value,0),Math.round(healer.attack*2.1));
+});
+
 test("healers attack between skills and the Flower Cleric closes in and shares damaging buds", () => {
   const normal=new Set(), healed=new Set();
   let budHit=false, giftedHit=false, advancedWithBuds=false;
@@ -1521,6 +1543,7 @@ test("healers attack between skills and the Flower Cleric closes in and shares d
       }
       const casts=new Set();
       let lastTime=-1;
+      const aidCasts=new Map();
       const observe=(cue,x,y,tx,ty,life,talent,value,side,art,radius,actorId)=>{
         const healer=healers.find(unit=>unit.side===side && unit.art===art);
         if (!healer) return;
@@ -1535,10 +1558,12 @@ test("healers attack between skills and the Flower Cleric closes in and shares d
           if(cue==="HEAL" && supports.has(talent)) {
             const linked = talent==="MENDER" && duel.state().units.some(unit =>
               unit.side===side && unit.x===tx && unit.y===ty && unit.nanoLinks?.length);
-            assert.ok(linked || casts.has(talent), `${talent} healed without casting a skill`);
+            const aidRecovery=talent==="AID" && time-(aidCasts.get(side+":"+art)??-Infinity)<=3.04;
+            assert.ok(linked || aidRecovery || casts.has(talent), `${talent} healed without casting a skill`);
             healed.add(talent);
           }
         }
+        if (cue==="SIGNATURE" && talent==="AID") aidCasts.set(side+":"+art,duel.state().time);
         if(cue==="SIGNATURE" && talent==="ROSE_GUARD" && Math.hypot(x-tx,y-ty)>0.1) {
           const ally=duel.state().units.find(unit=>unit.side===side && unit.x===x && unit.y===y);
           assert.ok(ally?.buds?.length>=1);

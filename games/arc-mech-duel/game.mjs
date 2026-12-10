@@ -52,7 +52,7 @@ const skills = {
   RAM: ['撞击', '击退主目标 10 场地单位，并对命中点半径 41 内的其他敌人造成主目标这一击 42% 的伤害。'],
   PIERCE: ['弹射', '强化射击，伤害提高 25%。在主目标周围 56 场地单位内额外弹射一次，造成主目标这一击 62% 的伤害。'],
   EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。范围内的敌人会反复受伤。'],
-  AID: ['战地急救', '治疗射程内一名友军，回复量为攻击力的 210%，并清除减速和沉默。45 秒后治疗量减半。'],
+  AID: ['战地急救', '立即为射程内一名友军回复相当于攻击力 120% 的生命，并清除减速和沉默。随后持续治疗 3 秒，每秒回复约 30%。战斗 45 秒后施放时，治疗量减半。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '蓄力 0.83 秒后，对自身周围半径 58 内的敌人造成 68% 攻击力伤害，并减速 3.2 秒。'],
   SCAN: ['目标标记', '优先标记生命比例最低的后排单位，造成伤害并沉默 1.8 秒。'],
@@ -146,7 +146,7 @@ const summaries = {
   RAM: '冲撞并{impact|击退}主目标，波及附近敌人。',
   PIERCE: '强化射击，并向主目标附近的敌人{impact|弹射}。',
   EMBER: '在目标脚下留下{impact|灼烧区}。',
-  AID: '{care|救治伤员}，并为友军清除减速和沉默。',
+  AID: '立即{care|救治伤员}并清除减速和沉默，随后持续治疗 3 秒。',
   JAM: '{control|沉默}敌人，打断正在蓄力的技能。',
   ANCHOR: '展开力场，伤害并{control|减速}附近敌人。',
   SCAN: '优先锁定受伤的后排，造成伤害并{control|沉默}目标。',
@@ -1285,7 +1285,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=fog-nano-areas'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=field-aid-recovery'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
