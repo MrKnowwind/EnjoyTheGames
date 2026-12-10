@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=blood-crescents';
+import { loadSprites, makeArena } from './arena.mjs?v=nano-links';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -36,7 +36,7 @@ const skills = {
   SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默 1.6 秒。对生命低于 40% 的敌人额外造成 32% 伤害。'],
-  MENDER: ['纳米修复', '为一名友军回复 250% 攻击力的生命，并为射程内另一名伤员回复 110% 攻击力的生命。主目标解除减速和沉默，另一名伤员解除减速。45 秒后主目标的治疗量减半。'],
+  MENDER: ['纳米修复', '优先链接射程内生命比例最低的友军，最多 5 名，持续 7 秒。每秒为每名链接目标回复相当于自身攻击力 36% 的生命，并替其承担护盾结算后 25% 的非环境伤害。45 秒后治疗减半，链接结束后才恢复技力。'],
   DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒后发射宽 34 的射线，对路径上的敌人造成 275% 攻击力伤害。射线可穿过单位，碰到场景障碍时停止。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   MATRIX_WAVE: ['扩散矩阵', '蓄力 0.52 秒后，以自己为中心每隔 0.34 秒放出一道伤害波。三道波的半径依次为 32、72、128，击退距离依次为 7、10、13 场地单位。'],
@@ -52,7 +52,7 @@ const skills = {
   RAM: ['撞击', '击退主目标 10 场地单位，并对命中点半径 41 内的其他敌人造成主目标这一击 42% 的伤害。'],
   PIERCE: ['弹射', '强化射击，伤害提高 25%。在主目标周围 56 场地单位内额外弹射一次，造成主目标这一击 62% 的伤害。'],
   EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。范围内的敌人会反复受伤。'],
-  AID: ['战地急救', '治疗射程内一名友军，回复量为攻击力的 190%，并清除减速和沉默。45 秒后治疗量减半。'],
+  AID: ['战地急救', '治疗射程内一名友军，回复量为攻击力的 210%，并清除减速和沉默。45 秒后治疗量减半。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '蓄力 0.83 秒后，对自身周围半径 58 内的敌人造成 68% 攻击力伤害，并减速 3.2 秒。'],
   SCAN: ['目标标记', '优先标记生命比例最低的后排单位，造成伤害并沉默 1.8 秒。'],
@@ -130,7 +130,7 @@ const summaries = {
   SOLAR_FIREBALL: '发射日焰火球，对目标附近的敌人造成{impact|溅射伤害}。',
   SOLAR_WILDFIRE: '转入第二阶段时{impact|点燃全场}，持续灼烧敌人。',
   NIGHTFALL: '{mobility|闪到敌人身后}斩击并{control|沉默}，对残血敌人更致命。',
-  MENDER: '{care|治疗多名伤员}，优先解除主要目标的减速与沉默。',
+  MENDER: '同时链接最多 5 名友军，持续{care|恢复生命}并{ward|替其分担伤害}。',
   DUSK_SHOT: '优先瞄准受伤的远程敌人，蓄力射出{impact|贯穿战场的宽轨炮}。',
   BULWARK: '{impact|撞退}敌人，同时给自己和附近友军补充{ward|护盾}。',
   MATRIX_WAVE: '连续释放逐圈扩大的{impact|矩阵冲击波}，把敌人向外推开。',
@@ -516,6 +516,7 @@ function showHelp() {
     '<li>分配虚拟金币后观战。单位自动行动，点按暂停键旁的倍率可切换观战速度。</li>'+
     '<li>技力会通过普攻或随时间积攒。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
     '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
+    '<li>范围伤害最多对 4 名目标造成全额伤害，其余目标伤害减半。</li>'+
     '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。第 4 场起可用 ALL IN，前两场都猜中则第 3 场可用。</li>'+
     '<li>每局最多十场，最后以剩余金币计分。</li></ol>'+
     '<button id="help-ok" class="primary" autofocus>了解了</button>','help');
@@ -1284,7 +1285,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=mortar-radius'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=fog-nano-areas'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

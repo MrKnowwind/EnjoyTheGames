@@ -608,6 +608,28 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support);
       paintSupportGround(ctx,state.support,reducedMotion.matches);
       if (state.phase==='FIGHT') {
+        for (const repairer of state.units) {
+          if (!repairer.nanoLinks?.length) continue;
+          const startY=floorY(repairer.y)-13;
+          for (const id of repairer.nanoLinks) {
+            const ally=state.units.find(unit=>unit.id===id);
+            if (!ally || ally.hp<=0) continue;
+            const endY=floorY(ally.y)-10;
+            ctx.beginPath();
+            ctx.moveTo(repairer.x,startY);
+            ctx.lineTo(ally.x,endY);
+            ctx.strokeStyle='#4dedc26b';
+            ctx.lineWidth=2.4;
+            ctx.stroke();
+            ctx.strokeStyle='#ccfff4b0';
+            ctx.lineWidth=.7;
+            ctx.stroke();
+            if (!reducedMotion.matches) {
+              const progress=(animationTime*1.55+id*.17)%1;
+              fill(repairer.x+(ally.x-repairer.x)*progress,startY+(endY-startY)*progress,2,2,'#e2fff6');
+            }
+          }
+        }
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);
         for (const zone of state.hazards) {
