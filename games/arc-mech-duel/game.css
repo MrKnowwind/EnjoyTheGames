@@ -230,6 +230,10 @@ main { min-height: 100dvh; background: #1c1824; }
   --frame-inset:2px; --frame-edge:#ebae62; --frame-light:#fff0ae;
   --frame-glow:#ffa75858; --flow-speed:5.2s;
 }
+.all-in-frame .gold-flow-glow {
+  stroke:url(#all-in-gold); stroke-width:6px; stroke-opacity:.70;
+  stroke-dasharray:14 36; animation-duration:7s; animation-direction:reverse;
+}
 .streak-frame {
   --frame-inset:3px; --frame-edge:#b38aec; --frame-light:#f0dbff;
   --frame-glow:#a97bfa56; --flow-speed:4.2s;

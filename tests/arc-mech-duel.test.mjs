@@ -88,7 +88,7 @@ test("mortar turrets stay fixed and bombard a cluster with five spaced impacts",
   const mortar=lineup.units.find(unit=>unit.identity==="MORTAR");
   assert.ok(mortar && aim.length>=1 && impacts.length>=5);
   assert.ok(aim.every(event=>event.x===mortar.x && event.y===mortar.y));
-  assert.ok(aim.every(event=>event.radius===51) && impacts.every(event=>event.radius===21));
+  assert.ok(aim.every(event=>event.radius===46) && impacts.every(event=>event.radius===18));
   assert.deepEqual(impacts.slice(0,5).map(event=>event.value),[0,1,2,3,4]);
   for (let i=1;i<5;i++) assert.ok(Math.abs(impacts[i].at-impacts[i-1].at-.48)<.035);
 });

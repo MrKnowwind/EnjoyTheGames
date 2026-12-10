@@ -18,7 +18,7 @@ const battleItems = {
 };
 const skills = {
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
-  MORTAR:['区域炮击','固定在原地，优先锁定密集敌群。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 21 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
+  MORTAR:['区域炮击','固定在原地，优先锁定密集敌群。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
   SHREDDER:['全向破片扫射','没有普攻。蓄力 1 秒后边移动边扫射，每 0.25 秒发射一道扇形破片。随机扫射与瞄准敌人最密集的方向交替进行，各 5 发。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
   GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内敌人密集处投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 80% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
   STORM:['三相风暴','没有普攻，每次施法随机选择龙卷、落雷或聚风场。'],
@@ -1284,7 +1284,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=airstrike-center'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=mortar-radius'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=rounded-auras">
+  <link rel="stylesheet" href="./game.css?v=all-in-gilded">
 </head>
 <body>
 <main>
@@ -27,7 +27,19 @@
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
-      <svg class="all-in-frame"><rect class="frame-glow" width="100%" height="100%" rx="18"/><rect class="frame-line" width="100%" height="100%" rx="18"/><rect class="frame-flow" width="100%" height="100%" rx="18" pathLength="100"/></svg>
+      <svg class="all-in-frame">
+        <defs>
+          <linearGradient id="all-in-gold" x2="65%" y2="100%">
+            <stop stop-color="#fff3bb"/><stop offset=".3" stop-color="#e4964b"/>
+            <stop offset=".52" stop-color="#ffe9a4"/><stop offset=".73" stop-color="#bd6d3f"/>
+            <stop offset="1" stop-color="#ffe29a"/>
+          </linearGradient>
+        </defs>
+        <rect class="frame-glow" width="100%" height="100%" rx="18"/>
+        <rect class="frame-line" width="100%" height="100%" rx="18"/>
+        <rect class="frame-flow gold-flow-glow" width="100%" height="100%" rx="18" pathLength="100"/>
+        <rect class="frame-flow" width="100%" height="100%" rx="18" pathLength="100"/>
+      </svg>
       <svg class="streak-frame"><rect class="frame-glow" width="100%" height="100%" rx="17"/><rect class="frame-line" width="100%" height="100%" rx="17"/><rect class="frame-flow" width="100%" height="100%" rx="17" pathLength="100"/></svg>
     </div>
     <canvas id="coin-effects" aria-hidden="true" hidden></canvas>
@@ -106,6 +118,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=blood-crescents"></script>
+<script type="module" src="./game.mjs?v=mortar-radius"></script>
 </body>
 </html>
