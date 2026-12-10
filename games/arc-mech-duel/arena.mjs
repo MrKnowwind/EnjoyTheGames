@@ -4,9 +4,9 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=ruins-cover';
+import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=mortar-scout';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-slashes';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=reserve-balance';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -309,7 +309,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     const duration=castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const simulated=newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
-    const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,
+    const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
     effects.push(fx);
     if (actorId>=0&&eventAttackPose(side,actor)&&['REINFORCEMENT','SWING','ARROW'].includes(kind)) {
@@ -377,7 +377,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       : walking ? cycle
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
     const direction=unit.grip?.x??unit.flightToX??
-      (action?.kind==='BLOOD_CUT'?action.x:action?.talent==='DEVOUR'?action.toX:null);
+      (action?.kind==='BLOOD_CUT'?action.x:
+        action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
     const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
@@ -418,6 +419,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,true,effectTime);
     wards.drawBuds(unit,x,y,true);
+    if (unit.hp>0 && formation>.92) reserve.bloodMist(unit,x,drawY,size,effectTime);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     ctx.fillStyle='#201425bd';
@@ -509,19 +511,28 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     }
   }
 
-  function paintEffect(fx,back) {
-    if (back && fx.kind==='BLOOD_STEP' && !reducedMotion.matches) {
-      const pose=sprites.lookup(fx.side,fx.actor);
-      const fit=characterHeights[fx.side][fx.actor]/(pose.bounds.bottom-pose.bounds.top+1);
-      const facing=Math.sign(fx.toX-fx.x)||(fx.side===0?1:-1);
-      const fade=1-clamp01(fx.age/fx.duration);
-      for (const fraction of [0,.42,.8]) {
-        ctx.save();
-        ctx.globalAlpha=(.22+fraction*.16)*fade;
-        ctx.translate(Math.round(fx.x+(fx.toX-fx.x)*fraction),Math.round(fx.y+(fx.toY-fx.y)*fraction));
-        ctx.scale(facing,1);
-        ctx.drawImage(pose.ready,-ANCHOR_X*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
-        ctx.restore();
+  function paintEffect(fx,back,units) {
+    if (back && fx.kind==='BLOOD_STEP') {
+      const unit=units.find(unit=>unit.id===fx.actorId);
+      const dx=fx.toX-fx.x, dy=fx.toY-fx.y;
+      if (unit && fx.age<=fx.value/1000+.06) {
+        const reached=((unit.x-fx.x)*dx+(floorY(unit.y)-fx.y)*dy)/(dx*dx+dy*dy);
+        fx.traveled=Math.max(fx.traveled??0,clamp01(reached));
+      }
+      if (!reducedMotion.matches && fx.traveled>.05) {
+        const pose=sprites.lookup(fx.side,fx.actor);
+        const fit=characterHeights[fx.side][fx.actor]/(pose.bounds.bottom-pose.bounds.top+1);
+        const facing=unit?.facing??(Math.sign(dx)||(fx.side===0?1:-1));
+        const fade=1-clamp01(fx.age/fx.duration);
+        for (const fraction of [0,.26,.52,.78]) {
+          if (fraction+.08>fx.traveled) break;
+          ctx.save();
+          ctx.globalAlpha=(.38+fraction*.38)*fade;
+          ctx.translate(Math.round(fx.x+dx*fraction),Math.round(fx.y+dy*fraction));
+          ctx.scale(facing,1);
+          ctx.drawImage(pose.ready,-ANCHOR_X*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+          ctx.restore();
+        }
       }
     }
     if (!reserve.draw(fx,back) && !reinforcements.drawEffect(fx,back) && !solar.drawEffect(fx,back) && !threats.drawPerformance(fx,back)) visuals.drawEffect(fx,back);
@@ -619,7 +630,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         }
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
-      for (const fx of effects) if (fx.prominent) paintEffect(fx,true);
+      for (const fx of effects) if (fx.prominent) paintEffect(fx,true,state.units);
       const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {

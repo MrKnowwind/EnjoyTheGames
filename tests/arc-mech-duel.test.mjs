@@ -40,8 +40,8 @@ test("reserve attacks choose distinct frames for windup, release and follow-thro
   assert.equal(reservePose({identity:"SPIDER",spiderFuse:.17},pose,null,false),follow);
 });
 
-function observeReserve(seed, onCue, seconds=22) {
-  const duel=openFullChallenge(seed,"COURTYARD");
+function observeReserve(seed, onCue, seconds=22, arena="COURTYARD") {
+  const duel=openFullChallenge(seed,arena);
   const lineup=duel.state();
   duel.start(0,0);
   for (let tick=0;tick<seconds*60 && duel.state().phase==="FIGHT";tick++) {
@@ -79,7 +79,7 @@ test("mortar turrets stay fixed and bombard a cluster with five spaced impacts",
   const {lineup}=observeReserve(20,(event,duel)=>{
     if (event.cue==="MORTAR_AIM") {
       const enemies=duel.state().units.filter(unit=>unit.side===1 && unit.hp>0 && !unit.airborne && !unit.hidden);
-      const nearby=(x,y)=>enemies.filter(unit=>Math.hypot(unit.x-x,unit.y-y)<=27).length;
+      const nearby=(x,y)=>enemies.filter(unit=>Math.hypot(unit.x-x,unit.y-y)<=event.radius).length;
       assert.ok(nearby(event.toX,event.toY)>=Math.max(...enemies.map(unit=>nearby(unit.x,unit.y))));
       aim.push(event);
     }
@@ -88,27 +88,52 @@ test("mortar turrets stay fixed and bombard a cluster with five spaced impacts",
   const mortar=lineup.units.find(unit=>unit.identity==="MORTAR");
   assert.ok(mortar && aim.length>=1 && impacts.length>=5);
   assert.ok(aim.every(event=>event.x===mortar.x && event.y===mortar.y));
+  assert.ok(aim.every(event=>event.radius===51) && impacts.every(event=>event.radius===21));
   assert.deepEqual(impacts.slice(0,5).map(event=>event.value),[0,1,2,3,4]);
   for (let i=1;i<5;i++) assert.ok(Math.abs(impacts[i].at-impacts[i-1].at-.48)<.035);
+});
+
+test("fog mortars find targets with a small moving reticle even outside their own vision", () => {
+  let lock;
+  const {lineup}=observeReserve(20,(event,duel)=>{
+    if (event.cue!=="MORTAR_AIM" || lock) return;
+    const {units,fogSight}=duel.state();
+    const mortar=units.find(unit=>unit.id===event.id);
+    assert.ok(Math.hypot(mortar.x-event.toX,mortar.y-event.toY)>fogSight);
+    assert.ok(Math.hypot(event.x-event.toX,event.y-event.toY)<=15.01);
+    assert.ok(Math.hypot(mortar.x-event.x,mortar.y-event.y)>15);
+    lock=event;
+  },8,"FOG");
+  assert.ok(lineup.units.some(unit=>unit.identity==="MORTAR") && lock);
 });
 
 test("shredders charge for one second, then fire ten directional fans at quarter-second intervals", () => {
   let charged;
   const volleys=[];
-  observeReserve(49,event=>{
+  observeReserve(49,(event,duel)=>{
     if (event.talent!=="SHREDDER") return;
     assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
     if (event.cue==="CAST" && !charged) charged=event;
-    if (event.cue==="SHREDDER_VOLLEY" && charged?.id===event.id && volleys.length<10) volleys.push(event);
+    if (event.cue==="SHREDDER_VOLLEY" && charged?.id===event.id && volleys.length<10) {
+      const direction=Math.atan2(event.toY-event.y,event.toX-event.x);
+      if (event.value%2===1) {
+        const enemies=duel.state().units.filter(unit=>unit.side!==event.side && unit.hp>0 && !unit.hidden &&
+          !unit.airborne && Math.hypot(unit.x-event.x,unit.y-event.y)<=event.radius);
+        if (enemies.length) assert.ok(enemies.some(unit=>
+          Math.cos(Math.atan2(unit.y-event.y,unit.x-event.x)-direction)>=Math.cos(.57)-.00001));
+      }
+      volleys.push(event);
+    }
   },14);
   assert.equal(volleys.length,10);
   assert.ok(Math.abs(volleys[0].at-charged.at-1)<.035);
   for (let i=1;i<10;i++) assert.ok(Math.abs(volleys[i].at-volleys[i-1].at-.25)<.035);
-  assert.equal(new Set(volleys.map(event=>Math.atan2(event.toY-event.y,event.toX-event.x))).size,10);
+  const randomShots=volleys.filter(event=>event.value%2===0);
+  assert.equal(new Set(randomShots.map(event=>Math.atan2(event.toY-event.y,event.toX-event.x))).size,5);
 });
 
-test("storm elementals use all three spells and blood warriors step, counter, and gain blood stacks", () => {
-  const storm=new Set(), counters=[], slashes=[], steps=[];
+test("storm elementals use all three spells and blood warriors slide, counter, and gain blood stacks", () => {
+  const storm=new Set(), counters=[], slashes=[], steps=[], waits=new Map(), blocks=new Map();
   observeReserve(24,event=>{
     if (event.talent==="STORM") {
       assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
@@ -116,23 +141,45 @@ test("storm elementals use all three spells and blood warriors step, counter, an
     }
   });
   assert.ok(["TORNADO","STORM_BOLT","WIND_FIELD","WIND_PULL"].every(cue=>storm.has(cue)));
-  const {final}=observeReserve(10,(event,duel)=>{
-    if (event.cue==="BLOOD_STEP") steps.push(event);
+  const {lineup,final}=observeReserve(10,(event,duel)=>{
+    if (event.talent!=="BLOOD_SWORD") return;
+    if (event.cue==="CAST") waits.set(event.id,event.at);
+    if (event.cue==="BLOCK") {
+      const {hp,barrier}=duel.state().units.find(unit=>unit.id===event.id);
+      blocks.set(event.id,{hp,barrier});
+    }
+    if (event.cue==="BLOOD_STEP") {
+      const unit=duel.state().units.find(unit=>unit.id===event.id);
+      assert.deepEqual([unit.x,unit.y],[event.x,event.y]);
+      steps.push(event);
+    }
     if (event.cue==="BLOOD_SLASH") slashes.push(event);
     if (event.cue==="BLOOD_CUT") {
       counters.push(event);
-      assert.ok(duel.state().units.some(unit=>unit.side===0 && Math.hypot(unit.x-event.x,unit.y-event.y)<.01));
-      assert.ok(duel.state().units.some(unit=>unit.id===event.id && Math.hypot(unit.x-event.toX,unit.y-event.toY)<.01));
+      const units=duel.state().units;
+      const {hp,barrier,x,y}=units.find(unit=>unit.id===event.id);
+      assert.deepEqual([x,y],[event.toX,event.toY]);
+      if (event.radius===21) {
+        assert.ok(units.some(unit=>unit.side===0 && Math.hypot(unit.x-event.x,unit.y-event.y)<.01));
+        assert.deepEqual({hp,barrier},blocks.get(event.id));
+      } else assert.ok(Math.abs(event.at-waits.get(event.id)-2)<.036);
     }
   });
   assert.ok(counters.length>0 && steps.length>3);
-  const counter=counters[0];
-  const wave=slashes.filter(event=>event.id===counter.id && event.at>=counter.at && event.at<counter.at+.36);
-  assert.deepEqual(wave.map(event=>event.value),[0,1,2]);
-  assert.ok(wave.every((event,index)=>event.x===counter.x && event.y===counter.y &&
-    event.radius===29 && Math.abs(event.at-counter.at-(.05+index*.12))<.036));
-  assert.ok(steps.every(event=>Math.hypot(event.toX-event.x,event.toY-event.y)<=12.01));
-  assert.ok(final.units.some(unit=>unit.identity==="BLOOD_SWORD" && unit.bloodStacks>0));
+  for (const [radius,first] of [[21,0],[18,3]]) {
+    const counter=counters.find(event=>event.radius===radius);
+    assert.ok(counter);
+    const wave=slashes.filter(event=>event.id===counter.id && event.at>=counter.at && event.at<counter.at+.36);
+    assert.deepEqual(wave.map(event=>event.value),[first,first+1,first+2]);
+    assert.ok(wave.every((event,index)=>event.x===counter.x && event.y===counter.y &&
+      event.radius===radius && Math.abs(event.at-counter.at-(.05+index*.12))<.036));
+  }
+  assert.ok(steps.some(event=>Math.hypot(event.toX-event.x,event.toY-event.y)>18));
+  assert.ok(steps.every(event=>Math.hypot(event.toX-event.x,event.toY-event.y)<=19.01));
+  const warrior=final.units.find(unit=>unit.identity==="BLOOD_SWORD");
+  const original=lineup.units.find(unit=>unit.id===warrior.id);
+  assert.ok(warrior.bloodStacks>0 && warrior.bloodStacks<=10);
+  assert.equal(warrior.maxHp,original.maxHp+Math.round(original.maxHp*warrior.bloodStacks*.01));
 });
 
 test("health bars share one width and divide it into proportional sixty-health cells", () => {
@@ -168,6 +215,24 @@ test("a fog plant scouts forward with a shorter sight circle at its vine tip", (
     });
   }
   assert.ok(scouting && distantStrike);
+});
+
+test("a fog plant can sweep the opposite back line and reach a stationary mortar", () => {
+  const duel=openFullChallenge(579,"FOG");
+  const {units}=duel.state();
+  const plant=units.find(unit=>unit.identity==="DEVOUR");
+  const mortar=units.find(unit=>unit.identity==="MORTAR");
+  assert.ok(plant && mortar && Math.hypot(plant.x-mortar.x,plant.y-mortar.y)>200);
+  duel.start(0,0);
+  let reached=false;
+  for (let tick=0;tick<5*60 && !reached;tick++) {
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
+      if (cue==="REINFORCEMENT" && talent==="VINE" && id===plant.id) {
+        reached ||= Math.hypot(tx-mortar.x,ty-mortar.y)<=radius;
+      }
+    });
+  }
+  assert.ok(reached);
 });
 
 test("rift mercenaries have faster base stats and no starting shield", () => {

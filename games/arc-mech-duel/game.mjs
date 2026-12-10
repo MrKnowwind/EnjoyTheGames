@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=blood-slashes';
+import { loadSprites, makeArena } from './arena.mjs?v=reserve-balance';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -18,14 +18,14 @@ const battleItems = {
 };
 const skills = {
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
-  MORTAR:['区域炮击','固定在原地。优先锁定最密集的敌群，准星用 0.62 秒扫向目标，再每隔 0.48 秒落下一发炮弹，共 5 发。每发命中半径 15 内的敌人，造成 142% 攻击力伤害。同一敌人至多受 3 发影响。炮弹可越过障碍。'],
-  SHREDDER:['全向破片扫射','没有普攻。发现 79 场地单位内的敌人后，蓄力 1 秒，随后每隔 0.25 秒向随机方向射出一道扇形破片，共 10 轮。射程 86。伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
-  GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内敌人密集处投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 165% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
-  STORM:['三相风暴','没有普攻，按龙卷、落雷、吸附风场的顺序循环施法。'],
+  MORTAR:['区域炮击','固定在原地，优先锁定密集敌群。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 21 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
+  SHREDDER:['全向破片扫射','没有普攻。蓄力 1 秒后边移动边扫射，每 0.25 秒发射一道扇形破片。随机扫射与瞄准敌人最密集的方向交替进行，各 5 发。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
+  GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内敌人密集处投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 80% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
+  STORM:['三相风暴','没有普攻，每次施法随机选择龙卷、落雷或聚风场。'],
   STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
   STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内落雷 4 次，优先瞄准不同的可见敌人，其余落点随机。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
   STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
-  BLOOD_SWORD:['纳刀反斩','后撤一段并纳刀，最多等待 2.2 秒。受到敌人攻击后，以攻击者当时的位置为中心，在半径 29 内连续斩击 3 次，间隔 0.12 秒。前两段各造成 80% 攻击力伤害，终斩造成 120%。'],
+  BLOOD_SWORD:['纳刀反斩','后撤并纳刀，等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则向最近的可见敌人或身前斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
@@ -88,7 +88,7 @@ const skills = {
 };
 const traits={
   SHREDDER:['环绕机动','寻找目标后尽量保持约 51 场地单位的距离，侧向绕行，让出重叠位置并寻找射击窗口。'],
-  BLOOD_SWORD:['血印','每当有对方阵营的非召唤单位阵亡，自身伤害提高 6%，最多 10 层。移动时用一系列 12 场地单位的闪步接近敌人。'],
+  BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
   FROST:['低温弹头','普攻命中会减速。'],
   ASH_WHEEL:['重伤狂暴','生命降到 45% 时进入狂暴。'],
   RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒。'],
@@ -98,7 +98,7 @@ const traits={
   BUCKSHOT:['开场护盾','入场获得相当于最大生命 16% 的护盾。'],
   ENGINEER:['战地维修','炮塔在 38 场地单位内且敌人未贴身时，每次维修回复炮塔 18% 最大生命，间隔至少 0.72 秒。'],
   GALE:['踏风步','优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。'],
-  DEVOUR:['扎根藤蔓','扎根原地，藤蔓能延伸到全场，反复刺击尖端附近的敌人。回撤途中遇敌时，会停在当前位置继续刺击。'],
+  DEVOUR:['扎根藤蔓','扎根原地，藤蔓反复刺击尖端附近的敌人。迷雾中，找不到敌人时会伸到对侧后排扫查，藤尖视野半径为 25。回撤途中遇敌会就地刺击。'],
   VOID_JELLY:['虚空触须','触须攻击可使 73 场地单位内的士兵和精英随机移动 1.04 秒，首领为 0.52 秒。'],
   PHASE_GUARD:['折跃护幕','首次折跃时获得一层护幕，可抵挡下一次战斗伤害。'],
   QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
@@ -113,13 +113,13 @@ const traits={
 const summaries = {
   SPIDER:'高速贴近敌人，接触或阵亡后点燃引线，{impact|原地自爆}。',
   MORTAR:'对最密集的敌群{impact|持续炮击}，炮弹从障碍上方越过。',
-  SHREDDER:'围绕敌群机动，蓄力后随机向四周{impact|连发扇形破片}，近处威力更强。',
+  SHREDDER:'围绕敌群机动，在随机与瞄准敌群之间交替{impact|连发扇形破片}，近处威力更强。',
   GOLEM:'举起巨石向敌群投掷，{impact|砸伤}并{control|眩晕}落点周围的敌人。',
-  STORM:'依次释放{control|龙卷击飞}、{impact|随机落雷}和{control|吸附风场}。',
+  STORM:'随机使用{control|龙卷击飞}、{impact|落雷}或{control|吸附风场}。',
   STORM_TORNADO:'沿瞄准方向放出{control|会击飞敌人的龙卷}。',
   STORM_LIGHTNING:'优先在敌人脚下{impact|召唤落雷}。',
   STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
-  BLOOD_SWORD:'后撤纳刀，受击时在攻击者所在位置打出{impact|三段范围次元斩}。',
+  BLOOD_SWORD:'后撤纳刀并{ward|减免伤害}。挡下敌人攻击后打出{impact|三段范围次元斩}，到时未触发则打出弱化版。',
   FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
   ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
@@ -284,7 +284,7 @@ const number = new Intl.NumberFormat('zh-CN');
 const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let createChallenge, api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
-let advancing=false, battleSpeed=1;
+let advancing=false, battleSpeed=1, verdictDelay=0;
 let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
@@ -957,10 +957,12 @@ function update() {
       ' · '+(pick<0?'仅观战':sign(net)+' 金币');
     return entry;
   }));
-  const settling=verdict.hidden && !scouting && !watching;
-  verdict.hidden=scouting||watching;
+  const showVerdict=!scouting && !watching && verdictDelay<=0;
+  const settling=verdict.hidden && showVerdict;
+  verdict.hidden=!showVerdict;
   const tone=state.net>0?'win':state.net<0?'loss':'draw';
   if (settling) {
+    arena.celebrate(state.net);
     audio.play(tone);
     if (state.net>0) audio.play('coin',{level:.72});
   }
@@ -975,7 +977,7 @@ function update() {
   } else {
     verdict.classList.remove('arriving','leaving');
   }
-  coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined});
+  if (verdictDelay<=0) coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined});
   paint();
   maybeShowTutorial();
   renderTutorial();
@@ -984,7 +986,7 @@ function update() {
 
 function syncFight() {
   game.toggleAttribute('data-all-in',state.phase==='SCOUT'?selectedStake===3:state.stakeAll);
-  fight.disabled = !!gate || advancing || arena.marching || state.phase==='FIGHT' ||
+  fight.disabled = !!gate || advancing || arena.marching || verdictDelay>0 || state.phase==='FIGHT' ||
     (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
   if (state.phase==='SCOUT' && state.chips) {
     const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 金币';
@@ -1045,7 +1047,7 @@ function paint() {
 
 function queue() {
   if (!frame && !dialog.open && !document.hidden && !game.hidden && game.dataset.tutorial!=='item' &&
-      (gate || state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
+      (gate || verdictDelay>0 || state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
     frame=requestAnimationFrame(step);
   }
 }
@@ -1108,9 +1110,13 @@ function step(now) {
   const previousSupport=state.support;
   state=api.state();
   if (state.phase!==previousPhase) {
-    arena.celebrate(state.net);
+    verdictDelay=.7;
     update();
     return;
+  }
+  if (verdictDelay>0) {
+    verdictDelay=Math.max(0,verdictDelay-dt);
+    if (!verdictDelay) { update(); return; }
   }
   const supportEnded=previousSupport && !state.support;
   if (supportEnded && state.items.length) updateItemBar();
@@ -1124,7 +1130,7 @@ function step(now) {
   paint();
   if (tutorial?.round===3 && state.time>=airstrikeTutorialAt &&
       (previousTime<airstrikeTutorialAt || supportEnded)) renderTutorial();
-  if (state.phase!=='FIGHT' && !arena.active) last=0;
+  if (state.phase!=='FIGHT' && !arena.active && !verdictDelay) last=0;
   queue();
 }
 
@@ -1138,6 +1144,7 @@ function resetBattleView() {
   last=0;
   pending=0;
   advancing=false;
+  verdictDelay=0;
   verdict.classList.remove('arriving','leaving');
   arena.clear();
 }
@@ -1184,7 +1191,7 @@ function nextMatch() {
 }
 
 fight.onclick = () => {
-  if (!state || gate) return;
+  if (!state || gate || verdictDelay>0) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
     showBattleItems=state.items.length>0;
@@ -1278,7 +1285,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=blood-slashes'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=reserve-balance'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

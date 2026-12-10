@@ -217,50 +217,34 @@ main { min-height: 100dvh; background: #1c1824; }
   initial-value: 0deg;
   inherits: false;
 }
-.all-in-frame { display:none; }
-#game[data-all-in] .all-in-frame {
-  display:block; position:fixed; z-index:9; pointer-events:none;
-  inset:2px max(2px,calc((100vw - 1280px) / 2 + 2px));
-  border:1px solid #df9e58;
-  box-shadow: inset 0 0 0 4px #aa544660,inset 0 0 33px #ffac576b,0 0 16px #ffc578bd;
-  animation: all-in-enter .52s ease-out both;
+.battle-frame {
+  position:fixed; z-index:9; inset:0 max(0px,calc((100% - 1280px) / 2));
+  pointer-events:none;
 }
-@supports (mask-composite: exclude) {
-  .all-in-frame::before {
-    content:""; position:absolute; inset:0; padding:3px;
-    background:conic-gradient(from var(--all-in-angle,0deg),#ffcb6c 0%,#ed924a 12%,#fff0ad 20%,#fffcee 26%,#ffd575 30%,#a65b3b 41%,#ffd37e 59%,#fff1a2 69%,#fff9db 74%,#efa454 81%,#d88059 93%,#ffcb6c);
-    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-    mask-composite:exclude;
-    animation: all-in-sweep 5s linear infinite;
-  }
+.battle-frame svg {
+  display:none; position:absolute; inset:var(--frame-inset);
+  width:calc(100% - 2 * var(--frame-inset)); height:calc(100% - 2 * var(--frame-inset));
+  overflow:visible; fill:none;
 }
-.all-in-frame::after {
-  content:""; position:absolute; inset:5px; border:1px solid #ffc77499;
-  background:
-    radial-gradient(ellipse at 0 0,#ffd17971,transparent 120px),
-    radial-gradient(ellipse at 100% 0,#ffb56169,transparent 120px),
-    radial-gradient(ellipse at 100% 100%,#ffd17971,transparent 120px),
-    radial-gradient(ellipse at 0 100%,#ffb56169,transparent 120px);
-  animation: all-in-breathe 1.9s ease-in-out infinite alternate;
+.all-in-frame {
+  --frame-inset:2px; --frame-edge:#ebae62; --frame-light:#fff0ae;
+  --frame-glow:#ffa75858; --flow-speed:5.2s;
 }
-.all-in-frame i {
-  position:absolute; z-index:1; width:clamp(25px,4.25vw,52px); aspect-ratio:1;
-  filter:drop-shadow(0 0 4px #ffbf58) drop-shadow(0 0 8px #ff974d95);
+.streak-frame {
+  --frame-inset:3px; --frame-edge:#b38aec; --frame-light:#f0dbff;
+  --frame-glow:#a97bfa56; --flow-speed:4.2s;
 }
-.all-in-frame i::before {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(135deg,#fff4bd 5%,#ffe48c 24%,#d18543 45%,#fff2ab 47%,#f9c669 65%,#a95837 91%);
-  clip-path:polygon(0 0,100% 0,100% 9%,65% 9%,65% 17%,36% 17%,36% 27%,27% 27%,27% 36%,17% 36%,17% 65%,9% 65%,9% 100%,0 100%);
+#game[data-all-in] .all-in-frame, #game[data-streak-aura] .streak-frame { display:block; }
+#game[data-all-in] .streak-frame { --frame-inset:7px; }
+#game[data-all-in] .streak-frame rect { rx:13px; }
+.frame-glow { stroke:var(--frame-glow); stroke-width:7px; }
+.frame-line { stroke:var(--frame-edge); stroke-width:1.6px; }
+.frame-flow {
+  stroke:var(--frame-light); stroke-width:2.5px; stroke-linecap:round;
+  stroke-dasharray:8 42; animation:frame-flow var(--flow-speed) linear infinite;
 }
-.all-in-frame i::after {
-  content:""; position:absolute; inset:18% auto auto 18%; width:28%; aspect-ratio:1; rotate:45deg;
-  background:linear-gradient(135deg,#fff9de,#ffd16f 52%,#df8d4a 53%,#a34b34);
-  box-shadow:inset 0 0 0 1px #ffe9ab,0 0 0 1px #914a32;
-}
-.all-in-frame i:nth-child(1) { top:0; left:0; }
-.all-in-frame i:nth-child(2) { top:0; right:0; rotate:90deg; }
-.all-in-frame i:nth-child(3) { bottom:0; right:0; rotate:180deg; }
-.all-in-frame i:nth-child(4) { bottom:0; left:0; rotate:270deg; }
+.streak-frame .frame-flow { stroke-dasharray:4 19 9 18; animation-direction:reverse; }
+@keyframes frame-flow { to { stroke-dashoffset:-100; } }
 #game[data-all-in] .hud { border-color:#ffcb77; background:linear-gradient(90deg,#5b3532,#352441 70%); box-shadow:inset 0 -2px #ffad6159; }
 #game[data-all-in] .arena { border-color:#ffce76; box-shadow:inset 0 0 0 1px #e39351,0 0 10px #f4a45876; }
 #stakes button:last-child {
@@ -268,29 +252,7 @@ main { min-height: 100dvh; background: #1c1824; }
   letter-spacing:.055em; -webkit-text-stroke:.23px currentColor;
 }
 #game[data-all-in] #stakes [aria-pressed=true] { color:#291a2b; background:linear-gradient(#ffe39a,#eda34c); }
-@keyframes all-in-enter { from { opacity:.24; } }
 @keyframes all-in-sweep { to { --all-in-angle:360deg; } }
-@keyframes all-in-breathe { from { opacity:.58; } to { opacity:1; } }
-.streak-frame { display:none; }
-#game[data-streak-aura] .streak-frame {
-  display:block; position:fixed; z-index:8; pointer-events:none;
-  inset:5px max(5px,calc((100vw - 1280px) / 2 + 5px));
-  --streak-shine:#e9d4ff; border:1px solid #ad82eb94; border-radius:5px;
-  background:
-    linear-gradient(90deg,#7761aa00 26%,#ae8af6ac 44%,var(--streak-shine) 50%,#ae8af6ac 56%,#7761aa00 74%) 0 0/220% 2px no-repeat,
-    linear-gradient(180deg,#7761aa00 26%,#ae8af6ac 44%,var(--streak-shine) 50%,#ae8af6ac 56%,#7761aa00 74%) 100% 0/2px 220% no-repeat,
-    linear-gradient(90deg,#7761aa00 26%,#ae8af6ac 44%,var(--streak-shine) 50%,#ae8af6ac 56%,#7761aa00 74%) 100% 100%/220% 2px no-repeat,
-    linear-gradient(180deg,#7761aa00 26%,#ae8af6ac 44%,var(--streak-shine) 50%,#ae8af6ac 56%,#7761aa00 74%) 0 100%/2px 220% no-repeat;
-  box-shadow:inset 0 0 17px #ae79ff42,0 0 6px #a37dee70;
-  animation:streak-aura-enter .6s ease-out both,streak-aura-flow 2.65s ease-in-out infinite alternate;
-}
-#game[data-all-in][data-streak-aura] .streak-frame {
-  inset-block:8px; inset-inline:max(8px,calc((100vw - 1280px) / 2 + 8px));
-  border-color:#c292fa;
-  box-shadow:inset 0 0 16px #9e87ff64,0 0 7px #b48fff8c;
-}
-@keyframes streak-aura-enter { from { opacity:.18; } to { opacity:1; } }
-@keyframes streak-aura-flow { to { background-position:100% 0,100% 100%,0 100%,0 0; } }
 #battle-speed, #pause { min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; background: #3b2a3f; border-color: #c08c61; color: #ffdfa0; }
 #battle-speed { margin-left: auto; font: 900 1rem/1 ui-monospace, monospace; }
 #battle-speed[aria-pressed="true"] { background: #4d3441; border-color: var(--gold); color: #fff0c1; box-shadow: inset 0 -3px #c08c61; }
@@ -393,10 +355,14 @@ main { min-height: 100dvh; background: #1c1824; }
 #verdict-amount { font:950 clamp(1.5rem,5.2vw,2.55rem)/1 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
 .verdict-balance { width:100%; border-top:1px solid color-mix(in srgb,var(--verdict-edge) 55%,transparent); padding-top:.35rem; color:#dec7c5; font-size:clamp(.69rem,2vw,.85rem); font-variant-numeric:tabular-nums; }
 .verdict-balance b { color:#fff0d7; }
-#verdict.arriving { animation: verdict-arrive .48s cubic-bezier(.17,.85,.22,1) both; }
+#verdict.arriving { animation: verdict-arrive .54s cubic-bezier(.17,.85,.22,1) both; }
 #verdict.arriving[data-tone="win"] #verdict-summary { animation: verdict-reward .55s .12s cubic-bezier(.18,.83,.33,1) both; }
 #verdict.leaving { animation: verdict-leave .24s ease-in both; }
-@keyframes verdict-arrive { from { opacity:0; transform:translateY(16px) scale(.90,.76); } 62% { opacity:1; transform:translateY(-3px) scale(1.03,1.035); } to { opacity:1; transform:none; } }
+@keyframes verdict-arrive {
+  from { opacity:0; transform:translateY(12px) scale(.88,.82); }
+  60% { opacity:1; transform:translateY(-3px) scale(1.025); }
+  to { opacity:1; transform:none; }
+}
 @keyframes verdict-reward { from { opacity:0; transform:translateY(4px) scale(.78); } 56% { opacity:1; transform:translateY(-2px) scale(1.13); } to { opacity:1; transform:none; } }
 @keyframes verdict-leave { to { opacity:0; transform:translateY(4px) scale(1,.88); } }
 #shutters { position:absolute; inset:4px; z-index:4; overflow:hidden; pointer-events:none; }
@@ -441,9 +407,9 @@ main { min-height: 100dvh; background: #1c1824; }
 #locked-stake { padding: .3rem .38rem; color:#ffdda4; background:#241b2b; border-inline-start: 2px solid #b47952; font-size: .8rem; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   #verdict:is(.arriving,.leaving), #verdict.arriving[data-tone="win"] #verdict-summary,
-  #game[data-all-in] .all-in-frame, .all-in-frame::before, .all-in-frame::after,
+  .frame-flow,
   #wallet[data-pulse], #wallet[data-pulse] #coins, #coin-delta,
-  #game[data-streak-aura] .streak-frame, .support[aria-pressed=true], .army-health[data-backed], .team[data-backed],
+  .support[aria-pressed=true], .army-health[data-backed], .team[data-backed],
   #win-streak[data-hot], #win-streak[data-hot].celebrating, #win-streak.celebrating,
   #win-streak.celebrating #streak-count, #win-streak.celebrating .streak-sparks i { animation: none; }
 }
