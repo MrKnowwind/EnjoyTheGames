@@ -230,10 +230,17 @@ main { min-height: 100dvh; background: #1c1824; }
   --frame-inset:2px; --frame-edge:#ebae62; --frame-light:#fff0ae;
   --frame-glow:#ffa75858; --flow-speed:5.2s;
 }
-.all-in-frame .gold-flow-glow {
-  stroke:url(#all-in-gold); stroke-width:6px; stroke-opacity:.70;
-  stroke-dasharray:14 36; animation-duration:7s; animation-direction:reverse;
+#game[data-all-in] .battle-frame::before {
+  content:""; position:absolute; inset:2px; border-radius:18px;
+  background:
+    radial-gradient(ellipse at 0 0,#ffd17971,transparent 120px),
+    radial-gradient(ellipse at 100% 0,#ffb56169,transparent 120px),
+    radial-gradient(ellipse at 100% 100%,#ffd17971,transparent 120px),
+    radial-gradient(ellipse at 0 100%,#ffb56169,transparent 120px);
+  box-shadow:inset 0 0 33px #ffac576b,0 0 12px #ffc57880;
+  animation:all-in-radiance 1.9s ease-in-out infinite alternate;
 }
+@keyframes all-in-radiance { from { opacity:.62; } to { opacity:1; } }
 .streak-frame {
   --frame-inset:3px; --frame-edge:#b38aec; --frame-light:#f0dbff;
   --frame-glow:#a97bfa56; --flow-speed:4.2s;
@@ -411,7 +418,7 @@ main { min-height: 100dvh; background: #1c1824; }
 #locked-stake { padding: .3rem .38rem; color:#ffdda4; background:#241b2b; border-inline-start: 2px solid #b47952; font-size: .8rem; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   #verdict:is(.arriving,.leaving), #verdict.arriving[data-tone="win"] #verdict-summary,
-  .frame-flow,
+  .frame-flow, #game[data-all-in] .battle-frame::before,
   #wallet[data-pulse], #wallet[data-pulse] #coins, #coin-delta,
   .support[aria-pressed=true], .army-health[data-backed], .team[data-backed],
   #win-streak[data-hot], #win-streak[data-hot].celebrating, #win-streak.celebrating,
