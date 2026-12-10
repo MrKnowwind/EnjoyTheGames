@@ -1,9 +1,9 @@
-import { loadSprites, makeArena } from './arena.mjs?v=reserve-balance';
+import { loadSprites, makeArena } from './arena.mjs?v=blood-crescents';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=blood-slashes';
+import { makeGameAudio } from './game-audio.mjs?v=blood-crescents';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
@@ -12,7 +12,7 @@ const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
 const rank = ['士兵','精英','首领'];
 const battleItems = {
-  AIRSTRIKE:['空袭','发起 3 轮空袭，每轮从两侧飞入轰炸机并随机投下 6 枚炸弹，双方都可能受伤。'],
+  AIRSTRIKE:['空袭','发起 3 轮空袭，每轮投下 6 枚炸弹，落点主要集中在战场中部，也可能波及两翼。双方都可能受伤。'],
   SPOTLIGHT:['探照灯','快速随机移动，持续 30 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
   LIFE_MIST:['生命喷雾','双方存活单位每秒回复 15 点生命，持续 7 秒。'],
 };
@@ -255,7 +255,6 @@ const backgrounds = [
 ];
 const dialog = document.querySelector('dialog');
 const statsDialog = byId('stats-dialog');
-byId('stats-back').onclick=()=>statsDialog.close();
 byId('stats-close').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
@@ -1285,7 +1284,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=reserve-balance'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=airstrike-center'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

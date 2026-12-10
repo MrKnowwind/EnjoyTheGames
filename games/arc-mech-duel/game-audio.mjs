@@ -149,6 +149,8 @@ function soundBank(ctx) {
   sweep('blink','pulse',.18,375,130,.20,.10);
   synth('riftCut',.46,[['noise',0,.24,0,0,.35],['metal',0,.32,744,146,.39],['sine',.08,.37,128,42,.45]]);
   sweep('riftSlice','metal',.16,960,290,.47,.26);
+  sweep('riftWeak','metal',.115,820,410,.24,.12);
+  synth('bloodParry',.21,[['metal',0,.21,1520,745,.44],['noise',0,.082,0,0,.22]]);
   return samples;
 }
 
@@ -254,7 +256,10 @@ export function makeGameAudio() {
     unlock, play, volumes,
     combat(cue,x,talent,side,value) {
       const skill=['CAST','SIGNATURE','REINFORCEMENT'].includes(cue)?skillSounds[talent]:null;
-      const sound=skill??(cue==='BLOOD_SLASH'&&value===2?'riftCut':cue==='ARROW' && side===1?'swipe':combatSounds[cue]);
+      let sound=skill??combatSounds[cue];
+      if (cue==='BLOOD_SLASH') sound=value>=3?'riftWeak':value===2?'riftCut':'riftSlice';
+      else if (cue==='BLOCK' && talent==='BLOOD_SWORD') sound='bloodParry';
+      else if (cue==='ARROW' && side===1) sound='swipe';
       if (sound) play(sound,{x,combat:true,level:important.has(sound)?.87:.65});
     },
     setVolume(channel,value) {

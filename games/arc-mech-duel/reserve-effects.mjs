@@ -5,6 +5,11 @@ const clamp=value=>Math.max(0,Math.min(1,value));
 const mix=(from,to,t)=>from+(to-from)*t;
 const frost='#a4f3ff', amber='#ffd09a', ash='#b48a61', white='#fff2cf';
 const wind='#c8c5ff', lilac='#926bdb', blood='#fd658e';
+const counterSweeps=[
+  {angle:-.69,direction:1,span:1.12,bend:.36,width:6.3,red:'#fa4e70',edge:'#fff1db'},
+  {angle:.57,direction:-1,span:1.09,bend:.28,width:5.9,red:'#e63e76',edge:'#ffdaea'},
+  {angle:-.13,direction:1,span:1.34,bend:.43,width:9.8,red:'#ff4161',edge:'#fff5df'},
+];
 export const reserveTalents=new Set(['SPIDER','MORTAR','SHREDDER','GOLEM','STORM','BLOOD_SWORD']);
 const cues=new Set(['SPIDER_ARM','SPIDER_BLAST','MORTAR_AIM','MORTAR_SHELL','MORTAR_BURST','SHREDDER_VOLLEY',
   'BOULDER_THROW','BOULDER_HIT','TORNADO','STORM_BOLT','WIND_FIELD','WIND_PULL','BLOOD_STEP','BLOOD_CUT','BLOOD_SLASH','BLOOD_EDGE']);
@@ -89,41 +94,71 @@ export function makeReserveEffects(ctx,reduced) {
     ctx.globalAlpha*=.5;
     box(x-2,ground,4,1,'#100e1c');
   }
+  function swordArc(length,bow,width,start,end,red,edge) {
+    const profile=Array.from({length:13},(_,i)=>{
+      const fraction=i/12;
+      const t=mix(start,end,fraction);
+      const thickness=Math.sin(Math.PI*fraction)**1.35*(.54+.70*fraction);
+      return {x:t*length,y:-bow*(1-t*t),thickness};
+    });
+    function ribbon(depth,tone) {
+      ctx.beginPath();
+      ctx.moveTo(profile[0].x,profile[0].y);
+      for (const {x,y} of profile) ctx.lineTo(x,y);
+      for (let i=profile.length-1;i>=0;i--) {
+        const {x,y,thickness}=profile[i];
+        ctx.lineTo(x,y+depth*thickness);
+      }
+      ctx.closePath();
+      ctx.fillStyle=tone;
+      ctx.fill();
+    }
+    ribbon(width,red);
+    ribbon(width*.30,edge);
+  }
   function bloodCut(fx,back) {
-    const {x,y,toX,toY,age,duration,radius:r,seed,value}=fx;
+    const {x,y,toX,toY,age,duration,radius,seed,value}=fx;
     const still=reduced();
-    const p=clamp(age/duration);
     const impact=fx.kind==='BLOOD_SLASH';
-    const weak=impact?value>=3:r<21;
-    const stroke=value%3;
-    if (!impact && (back || still || age>=.13)) return true;
+    if (back || !impact && age>=.14) return true;
+    const weak=impact?value>=3:radius<21;
+    const stroke=impact?value%3:0;
+    const final=stroke===2;
+    const {angle,direction,span,bend,width,red,edge}=counterSweeps[stroke];
+    const p=clamp(age/(impact?duration*(weak?.77:1):.14));
+    const opacity=(1-p)**1.34*(weak?.71:1)*(still?.78:1);
+    const end=still?1:mix(.13,1,clamp(age/.054));
+    const start=still?-1:mix(-1,-.40,clamp((p-.35)/.65));
+    const length=(impact?radius*span:15)*(weak?.85:1);
+    const bow=(impact?radius*bend:7)*(weak?.68:1);
+    const height=(impact?width:4.5)*(1-p*.65)*(weak?.56:1);
     ctx.save();
-    if (!impact) {
-      const swing=clamp(age/.13), facing=Math.sign(x-toX)||value||1;
-      ctx.globalAlpha=(1-swing)**.62*(weak?.58:1);
-      ctx.translate(toX,toY-10);
-      ctx.scale(facing,1);
-      ctx.rotate(-.37);
-      arc(4,1,19,8,blood,2.85,5.62,3.1*(1-swing)+.8);
-      arc(4,0,18,7,white,3.2,5.5,1.1);
-    } else if (back) {
-      ctx.globalAlpha=(stroke===2?.65:.28)*(1-p)**1.5*(weak?.58:1);
-      arc(x,y,r*(.82+.18*p),r*.73,'#c94874',2.7,5.97,stroke===2?1.6:.75);
+    ctx.translate(impact?x:toX+(Math.sign(x-toX)||value||1)*5,impact?y-(final?9:12):toY-12);
+    if (impact) {
+      ctx.rotate(angle);
+      ctx.scale(direction,1);
     } else {
-      const final=stroke===2;
-      const open=still?1:Math.min(1,.55+p*5);
-      ctx.translate(x,y-6);
-      ctx.rotate([-.72,.48,-.19][stroke]??0);
-      ctx.globalAlpha=(still?.72:1)*Math.min(1,(1-p)*1.45)*(weak?.62:1);
-      const length=r*(final?1.18:.93)*open;
-      const crack=[[-length,1],[-length*.44,1],[-length*.14,-1],[0,1],
-        [length*.22,-2],[length*.56,-1],[length,0]];
-      line(crack,'#531e43',(final?5.8:3.7)*(1-p)+1);
-      line(crack,stroke===1?'#f1a0d9':blood,(final?2.7:1.5)*(1-p)+.65);
-      if (p<.43) line(crack.slice(1,-1),white,final?1.6:.9);
-      if (!still) {
-        ctx.globalAlpha*=.62;
-        dirt(0,0,r,p,seed,blood,final?11:5);
+      ctx.scale(Math.sign(x-toX)||value||1,1);
+      ctx.rotate(-.31);
+    }
+    if (impact && !weak && !still) {
+      ctx.save();
+      ctx.translate(-1.5,final?4.6:3);
+      ctx.globalAlpha=opacity*(final?.56:.39);
+      swordArc(length*1.04,bow*.88,height*1.16,start,end,'#6d183e','#df3e66');
+      ctx.restore();
+    }
+    ctx.globalAlpha=opacity;
+    swordArc(length,bow,height,start,end,weak?'#b45b70':red,weak?'#ecc1c6':edge);
+    if (impact && !weak && !still) {
+      ctx.globalAlpha=opacity*.81;
+      for (let i=0;i<(final?7:4);i++) {
+        const t=-.55+i*(final?.21:.36);
+        if (t>end) continue;
+        const drift=(.45+(i+Math.floor(seed))%4*.22)*p;
+        const px=length*(t+drift*.74);
+        const py=-bow*(1-t*t)+height*.45+drift*(i%2===0?8:-6);
+        box(px,py,i%3===0?3:2,1,i%2===0?edge:red);
       }
     }
     ctx.restore();
@@ -224,9 +259,20 @@ export function makeReserveEffects(ctx,reduced) {
       ctx.translate(x+Math.cos(angle)*7,y-10+Math.sin(angle)*4);
       ctx.rotate(angle);
       ctx.globalAlpha=(1-p)**.8;
-      arc(0,0,15+3*p,9, '#852841',-1.22,1.20,5*(1-p)+1);
-      arc(0,0,15+3*p,8.8,blood,-1.19,1.17,2.8*(1-p)+.6);
-      arc(0,0,16+3*p,8.4,'#ffc3c3',-.81,.81,1);
+      if (kind==='BLOOD_EDGE') {
+        ctx.rotate(Math.PI/2);
+        swordArc(14,9,5*(1-p)+1,-1,reduced()?1:mix(.2,1,clamp(fx.age/.058)),blood,'#ffc3c3');
+      } else {
+        arc(0,0,15+3*p,9,'#852841',-1.22,1.20,5*(1-p)+1);
+        arc(0,0,15+3*p,8.8,blood,-1.19,1.17,2.8*(1-p)+.6);
+        arc(0,0,16+3*p,8.4,'#ffc3c3',-.81,.81,1);
+        if (p<.43 && !reduced()) {
+          ctx.globalAlpha=(1-p/.43)*.93;
+          box(10,-1,13,2,'#ffe9b5');
+          box(15,-5,3,11,white);
+          box(15,-1,3,2,'#fff');
+        }
+      }
     } else if (kind==='CAST'&&fx.talent==='SHREDDER') {
       const radius=8+10*p;
       arc(x,y-12,radius,radius*.63,amber,0,TAU,1);

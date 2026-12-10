@@ -6,7 +6,7 @@ import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
 import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=mortar-scout';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=reserve-balance';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],

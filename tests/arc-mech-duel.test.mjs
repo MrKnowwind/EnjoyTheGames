@@ -2322,9 +2322,12 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
     for (const bomb of support?.bombs ?? []) warned.add(`${bomb.x},${bomb.y}`);
   }
   assert.equal(impacts.length,18);
+  const inCenter=({x})=>x>=80 && x<=240;
+  assert.ok(impacts.filter(inCenter).length>12,"some flights prefer the center even with open flanks");
+  assert.ok(impacts.some(({x})=>x<80) && impacts.some(({x})=>x>240),"either flank can still be bombed");
   for (let wave=0;wave<3;wave++) {
     const group=impacts.slice(wave*6,wave*6+6);
-    assert.ok(group.some(({x})=>x<100) && group.some(({x})=>x>220));
+    assert.ok(group.filter(inCenter).length>=4);
     assert.ok(group.at(-1).time-group[0].time<1);
     if (wave) assert.ok(group[0].time-impacts[wave*6-1].time>1);
   }
