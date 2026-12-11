@@ -253,17 +253,69 @@ export function paintWeatherGround(ctx,bolts) {
   }
 }
 
+let sandClouds;
+
+function makeSandCloud(tint,lobes) {
+  const cloud=document.createElement('canvas');
+  cloud.width=96;
+  cloud.height=32;
+  const dust=cloud.getContext('2d');
+  // Bake overlapping soft edges once. Moving clouds only need a scaled blit.
+  for (const [x,y,rx,ry,alpha] of lobes) {
+    dust.save();
+    dust.translate(x,y);
+    dust.scale(rx,ry);
+    const edge=dust.createRadialGradient(0,0,0,0,0,1);
+    edge.addColorStop(0,`rgba(${tint},${alpha})`);
+    edge.addColorStop(.54,`rgba(${tint},${alpha*.46})`);
+    edge.addColorStop(1,`rgba(${tint},0)`);
+    dust.fillStyle=edge;
+    dust.fillRect(-1,-1,2,2);
+    dust.restore();
+  }
+  return cloud;
+}
+
+function paintSandstorm(ctx,time,windAngle,reduced) {
+  sandClouds ??= [
+    makeSandCloud('201,154,102',[[26,18,25,10,.44],[48,15,26,13,.50],[67,16,27,9,.29],[45,22,32,9,.21]]),
+    makeSandCloud('228,183,124',[[25,19,23,8,.29],[43,16,29,13,.41],[66,14,22,10,.43],[62,21,30,9,.23]]),
+  ];
+  const horizontal=Math.cos(windAngle);
+  const direction=(Math.abs(horizontal)>.01?horizontal:-Math.sin(windAngle))<0?-1:1;
+  const flow=reduced?0:time*direction;
+  const wrap=(x,span)=>((x%span)+span)%span;
+  for (let index=0;index<11;index++) {
+    const layer=index%2;
+    const width=112+index%3*17+layer*13;
+    const height=23+index%4*4;
+    const x=wrap(index*83+flow*(19+layer*11+index%3*3),320+width)-width;
+    const y=42+index*9+(index%3-1)*4;
+    ctx.globalAlpha=layer?.62:.47;
+    ctx.drawImage(sandClouds[layer],x,y,width,height);
+  }
+  ctx.globalAlpha=1;
+  for (let layer=0;layer<2;layer++) {
+    ctx.fillStyle=layer?'#f5d6a76b':'#e0b78048';
+    for (let index=0;index<(reduced?10:24);index++) {
+      const x=Math.floor(wrap(index*97+layer*39+flow*(61+layer*40+index%4*8),352))-16;
+      const y=40+(index*43+layer*29)%116;
+      const length=1+index%4*(layer+1);
+      ctx.fillRect(x,y,length,layer && index%5===0?1.5:.7);
+    }
+  }
+}
+
 export function paintWeatherSky(ctx,state,time,reduced) {
   const {weather,windAngle,weatherBolts:bolts=[]}=state;
   if (weather==='CLEAR' || !weather) return;
   ctx.save();
-  if (weather==='THUNDERSTORM' || weather==='SANDSTORM') {
-    const rain=weather==='THUNDERSTORM';
-    const dx=rain?-6:Math.cos(windAngle)*18;
-    const dy=rain?16:Math.sin(windAngle)*13;
-    const drift=reduced?0:time*(rain?12:4.5);
+  if (weather==='SANDSTORM') paintSandstorm(ctx,time,windAngle,reduced);
+  if (weather==='THUNDERSTORM') {
+    const dx=-6, dy=16;
+    const drift=reduced?0:time*12;
     for (let layer=0;layer<2;layer++) {
-      ctx.strokeStyle=rain?['#a3c6dd57','#c5e4f282'][layer]:['#c5a27061','#ffd2a57d'][layer];
+      ctx.strokeStyle=layer?'#c5e4f282':'#a3c6dd57';
       ctx.lineWidth=layer?.8:.5;
       ctx.beginPath();
       for (let index=0;index<(reduced?19:53);index++) {

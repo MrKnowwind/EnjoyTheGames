@@ -1,5 +1,5 @@
-import { loadSprites, makeArena } from './arena.mjs?v=eclipse-warden';
-import { paintShutter } from './battlefield.mjs?v=seal-shop';
+import { loadSprites, makeArena } from './arena.mjs?v=sandstorm-flow';
+import { paintShutter } from './battlefield.mjs?v=sandstorm-flow';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
@@ -651,6 +651,9 @@ function tutorialCue() {
     const reward=tutorial.reward?'已获得 '+tutorialSeals+' 枚印章。':'';
     return ['shop',[sealShop],reward+'每猜中一场获得 1 枚。打开「商店」，试着购买空袭。'];
   }
+  if (!tutorial.viewedWeather) {
+    return ['weather',[weatherButton],'点计时器下方的天气图标，查看本局天气和它对战斗的影响。'];
+  }
   if (state.chips && selectedSide<0) {
     return ['faction',controls('.support:not([hidden])'),'上方显示回合、金币和战况。选择你看好的一方。'];
   }
@@ -1114,7 +1117,7 @@ function step(now) {
   }
   if (state.phase==='SCOUT') {
     const tick=Math.floor(now/125);
-    if (arena.marching || tick!==scoutFrame) {
+    if (arena.marching || state.weather==='SANDSTORM' || tick!==scoutFrame) {
       scoutFrame=tick;
       arena.draw(state,now/1000);
     }
@@ -1264,6 +1267,7 @@ dialog.addEventListener('close',()=>{
   last=0;
   audio.setDucked(false);
   if (dialog.dataset.view==='shop' && tutorial?.round===3) tutorial.openedShop=true;
+  if (dialog.dataset.view==='weather' && tutorial?.round===1) tutorial.viewedWeather=true;
   if (state) renderTutorial();
   if (gate || state) queue();
 });
