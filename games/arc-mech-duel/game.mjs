@@ -1117,7 +1117,8 @@ function step(now) {
   }
   if (state.phase==='SCOUT') {
     const tick=Math.floor(now/125);
-    if (arena.marching || state.weather==='SANDSTORM' || tick!==scoutFrame) {
+    const animatedWeather=state.weather==='THUNDERSTORM' || state.weather==='SANDSTORM';
+    if (arena.marching || animatedWeather || tick!==scoutFrame) {
       scoutFrame=tick;
       arena.draw(state,now/1000);
     }
