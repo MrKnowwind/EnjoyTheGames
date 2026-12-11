@@ -1,9 +1,9 @@
-import { loadSprites, makeArena } from './arena.mjs?v=arena-weather';
+import { loadSprites, makeArena } from './arena.mjs?v=eclipse-warden';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=blood-crescents';
+import { makeGameAudio } from './game-audio.mjs?v=eclipse-warden';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
@@ -20,7 +20,7 @@ const weatherInfo = {
   CLEAR: ['☀','晴天','天气平稳，双方按常规规则作战。'],
   THUNDERSTORM: ['ϟ','雷暴雨','雷电会在红圈预警后击中战场，伤害落点附近的单位。战斗持续一段时间后，多处会同时落雷。在迷雾中，雷光会短暂照亮并暴露附近单位。'],
   SANDSTORM: ['≋','沙尘暴','双方攻击距离略微缩短。顺风移动更快，逆风移动更慢。'],
-  ECLIPSE: ['◉','日食','双方单位的攻击力和移动速度提升。'],
+  ECLIPSE: ['◉','日食','双方单位的攻击力和移动速度提升。蚀环守卫有时会从天而降，攻击双方。'],
 };
 const windDirections=['向右','向右下','向下','向左下','向左','向左上','向上','向右上'];
 const skills = {
@@ -1310,18 +1310,19 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=arena-weather'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden] = await Promise.all([
+    import('./engine.mjs?v=eclipse-warden'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
+    decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
-  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion);
+  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));

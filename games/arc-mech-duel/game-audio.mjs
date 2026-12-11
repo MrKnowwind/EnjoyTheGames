@@ -18,6 +18,7 @@ const combatSounds={
   SHREDDER_VOLLEY:'shrapnel', BOULDER_THROW:'stoneThrow', BOULDER_HIT:'stoneCrush',
   TORNADO:'gale', STORM_BOLT:'stormCrack', WIND_FIELD:'gale', WIND_PULL:'windPull',
   BLOOD_STEP:'blink', BLOOD_CUT:'sheathe', BLOOD_SLASH:'riftSlice',
+  WARDEN_LAND:'stoneCrush', WARDEN_SWEEP:'fire', WARDEN_FIRE:'blast',
 };
 
 const skillSounds={

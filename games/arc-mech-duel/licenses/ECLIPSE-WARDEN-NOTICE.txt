@@ -1,0 +1,2 @@
+eclipse-warden.webp contains original artwork generated with OpenAI ImageGen
+for 械术对决, then palette-reduced and fitted to the game's pixel sprite grid.

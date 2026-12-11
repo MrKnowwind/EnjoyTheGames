@@ -7,6 +7,7 @@ import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arena-weather';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
+import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -229,7 +230,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
+export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -237,6 +238,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   const threats=makeThreatEffects(ctx,()=>reducedMotion.matches);
   const solar=makeSolarEffects(ctx,()=>reducedMotion.matches);
   const reserve=makeReserveEffects(ctx,()=>reducedMotion.matches);
+  const warden=makeWardenEffects(ctx,wardenSheet,healthSegments);
   const reinforcements=makeReinforcementEffects(ctx,()=>reducedMotion.matches,sprites.beacon);
   const paintFogSight=makeFogSight(ctx);
   const terrain = document.createElement('canvas');
@@ -272,6 +274,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   };
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
+    const wardenEffect=kind.startsWith('WARDEN_');
+    if (side===2) { side=-1; actor=-1; }
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
@@ -292,21 +296,22 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
     if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
     const rail=kind==='SIGNATURE'&&talent==='DUSK_SHOT';
-    if (!reducedMotion.matches && (heavy||rail||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
-      trauma=Math.max(trauma,heavy?.36:kind==='CRIT'?.52:rail?.58:kind==='BLAST'?.70:.88);
-      stop=heavy?.018:kind==='CRIT'||rail?.038:kind==='BLAST'?.048:.06;
+    const wardenImpact=kind==='WARDEN_LAND'||kind==='WARDEN_SWEEP';
+    if (!reducedMotion.matches && (wardenImpact||heavy||rail||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
+      trauma=Math.max(trauma,wardenImpact?.58:heavy?.36:kind==='CRIT'?.52:rail?.58:kind==='BLAST'?.70:.88);
+      stop=wardenImpact?.034:heavy?.018:kind==='CRIT'||rail?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=newFx||heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=wardenEffect||newFx||heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
-    const duration=castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
+    const duration=wardenEffect?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const simulated=newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
@@ -512,6 +517,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
   }
 
   function paintEffect(fx,back,units) {
+    if (warden.effect(fx,back,reducedMotion.matches)) return;
     if (back && fx.kind==='BLOOD_STEP') {
       const unit=units.find(unit=>unit.id===fx.actorId);
       const dx=fx.toX-fx.x, dy=fx.toY-fx.y;
@@ -609,6 +615,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support,bolts);
       paintWeatherGround(ctx,bolts);
       paintSupportGround(ctx,state.support,reducedMotion.matches);
+      warden.arrival(state.wardenArrival,false,reducedMotion.matches);
+      let wardenCasting=false;
       if (state.phase==='FIGHT') {
         for (const repairer of state.units) {
           if (!repairer.nanoLinks?.length) continue;
@@ -641,6 +649,10 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&
             (warning.shape==='CIRCLE'||other.talent===warning.talent)&&other.side===warning.side&&
             Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
+          if (warden.warning(warning)) {
+            wardenCasting ||= warning.talent==='ECLIPSE_WARDEN';
+            continue;
+          }
           if(!reserve.warning(warning) && !reinforcements.drawWarning(warning,overlap)) threats.drawWarning(warning,overlap);
         }
         for (const fx of effects) if (fx.kind==='MISSILE') {
@@ -659,7 +671,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
-        paintUnit(unit,animationTime);
+        if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
+        else paintUnit(unit,animationTime);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false);
@@ -669,6 +682,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         else if (fx.prominent) paintEffect(fx,false);
       }
       paintSupportSky(ctx,state.support,reducedMotion.matches);
+      warden.arrival(state.wardenArrival,true,reducedMotion.matches);
+      if (state.phase==='FIGHT') for (const warning of state.warnings) warden.falling(warning,reducedMotion.matches);
       if (!hideUnits && state.phase!=='SETTLED' && state.phase!=='FINAL') {
         paintWeatherSky(ctx,state,animationTime,reducedMotion.matches);
       }

@@ -84,6 +84,44 @@ test("eclipse boosts attack and movement while sandstorm speed follows the wind"
   assert.ok(downwind && upwind);
 });
 
+test("an eclipse warden warns before landing and follows its wide sweep with five fireballs", () => {
+  const duel=openBattle(138,"COURTYARD",0,null,true,"ECLIPSE");
+  duel.start(0,0);
+  let warnedAt, landedAt, sweep;
+  const warnings=new Set(), impacts=new Set();
+  for (let tick=0;tick<2400 && duel.state().phase==="FIGHT";tick++) {
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,actor,radius)=>{
+      if (cue==="WARDEN_LAND") {
+        assert.equal(landedAt,undefined);
+        landedAt=duel.state().time;
+        const state=duel.state();
+        const unit=state.units.find(unit=>unit.side===2);
+        assert.equal(unit.name,"蚀环守卫");
+        assert.ok(unit.maxHp>380 && unit.maxHp<450);
+        assert.ok(landedAt-warnedAt>=1.97);
+        assert.equal(state.teams.length,2);
+        assert.equal(state.hp.length,2);
+      }
+      if (cue==="WARDEN_SWEEP") sweep={radius,angle:value};
+      if (cue==="WARDEN_FIRE") {
+        assert.ok(sweep && radius===22);
+        impacts.add(`${x},${y}`);
+      }
+    });
+    const state=duel.state();
+    if (state.wardenArrival) warnedAt??=state.time;
+    for (const warning of state.warnings) {
+      if (warning.talent==="WARDEN_FIRE") warnings.add(`${warning.toX},${warning.toY}`);
+    }
+  }
+  assert.ok(sweep?.radius>=70 && sweep.angle>=130);
+  assert.equal(warnings.size,5);
+  assert.deepEqual(impacts,warnings);
+  const result=settle(duel);
+  assert.equal(result.phase,"SETTLED");
+  assert.notEqual(result.winner,2);
+});
+
 test("tutorial seals use the live shop balance and survive a new challenge", () => {
   const duel=openChallenge(1,"COURTYARD",2);
   duel.grantSeals(10);
