@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { setup as openFullChallenge } from "../games/arc-mech-duel/engine.mjs";
+import { setup as openBattle } from "../games/arc-mech-duel/engine.mjs";
 import { healthSegments, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
@@ -9,8 +9,80 @@ function positions(state) {
 }
 
 // Keep the original seeded lineups stable for the focused combat regressions.
+const openFullChallenge = (seed, arena, seals, inventory, includeReserve=true) =>
+  openBattle(seed,arena,seals,inventory,includeReserve,"CLEAR");
 const openChallenge = (seed, arena, seals, inventory) => openFullChallenge(seed, arena, seals, inventory, false);
 const setup = seed => openChallenge(seed, "COURTYARD");
+
+test("a challenge keeps its weather across rounds and sandstorms can change wind", () => {
+  const drawn=new Set();
+  for (let seed=0;seed<24;seed++) drawn.add(openBattle(seed).state().weather);
+  assert.deepEqual(drawn,new Set(["CLEAR","THUNDERSTORM","SANDSTORM","ECLIPSE"]));
+  const duel=openBattle(3,"COURTYARD",0,null,true,"SANDSTORM");
+  const winds=new Set();
+  for (let round=1;round<=3;round++) {
+    const {arena,weather,windAngle}=duel.state();
+    assert.equal(arena,"COURTYARD");
+    assert.equal(weather,"SANDSTORM");
+    winds.add(windAngle);
+    duel.start(0,0);
+    settle(duel);
+    duel.advance();
+  }
+  assert.ok(winds.size>1);
+});
+
+test("thunderstorms warn for one second and triple their strikes from twenty seconds", () => {
+  const duel=openBattle(3,"FOG",0,null,true,"THUNDERSTORM");
+  const waves=new Map();
+  let damage=0;
+  duel.start(0,0);
+  for (let tick=0;tick<1270;tick++) {
+    let strike=false;
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side)=>{
+      if (cue==="WEATHER_THUNDER") {
+        strike=true;
+        const {weatherBolts,time}=duel.state();
+        const bolt=weatherBolts.find(bolt=>bolt.x===x && bolt.y===y);
+        assert.ok(bolt?.landed && Math.abs(bolt.age)<.018 && bolt.lightRadius>bolt.radius);
+        const second=Math.round(time);
+        waves.set(second,(waves.get(second)??0)+1);
+      } else if (strike && cue==="HIT" && side===-1) damage++;
+    });
+    const {time,weatherBolts}=duel.state();
+    if ([4,8,12,16,20].some(second=>Math.abs(time-second-.5)<.008)) {
+      assert.equal(weatherBolts.filter(bolt=>!bolt.landed).length,time>=20?3:1);
+    }
+  }
+  assert.deepEqual([...waves],[[5,1],[9,1],[13,1],[17,1],[21,3]]);
+  assert.ok(damage>0);
+});
+
+test("eclipse boosts attack and movement while sandstorm speed follows the wind", () => {
+  const step = weather => {
+    const duel=openBattle(3,"COURTYARD",0,null,true,weather);
+    const before=duel.state();
+    duel.start(0,0);
+    duel.step(1/60,()=>{});
+    return [before,duel.state()];
+  };
+  const [before,clear]=step("CLEAR");
+  const [,eclipse]=step("ECLIPSE");
+  const [,sandstorm]=step("SANDSTORM");
+  assert.ok(eclipse.attackBoost>clear.attackBoost);
+  let downwind=false, upwind=false;
+  for (const [index,unit] of before.units.entries()) {
+    const dx=clear.units[index].x-unit.x, dy=clear.units[index].y-unit.y;
+    const plain=Math.hypot(dx,dy);
+    if (plain<.1) continue;
+    assert.ok(Math.hypot(eclipse.units[index].x-unit.x,eclipse.units[index].y-unit.y)>plain);
+    const direction=dx*Math.cos(sandstorm.windAngle)+dy*Math.sin(sandstorm.windAngle);
+    const windy=Math.hypot(sandstorm.units[index].x-unit.x,sandstorm.units[index].y-unit.y);
+    if (direction>.1) downwind ||= windy>plain;
+    if (direction<-.1) upwind ||= windy<plain;
+  }
+  assert.ok(downwind && upwind);
+});
 
 test("tutorial seals use the live shop balance and survive a new challenge", () => {
   const duel=openChallenge(1,"COURTYARD",2);

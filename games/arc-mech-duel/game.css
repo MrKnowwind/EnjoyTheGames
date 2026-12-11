@@ -312,7 +312,18 @@ main { min-height: 100dvh; background: #1c1824; }
 .health-track i:first-child { background: #ffc18e; transition-duration: 440ms; }
 .magic .health-track i { transform-origin: right; }
 .battle-hud b { min-width: clamp(2.7rem,7vw,3.75rem); padding: .34em .36em; border: 1px solid #e1ad78; background: #291f30ee; color: #ffde9f; text-align: center; font: 850 clamp(.75rem,2.25vw,1rem)/1.15 ui-monospace, "Microsoft YaHei", monospace; clip-path: var(--cut); }
-#arena-alert { position:absolute; inset: 51px auto auto 50%; translate:-50% 0; padding:.18rem .55rem; border:1px solid #ec9a6e; background:#39232def; color:#ffc6a1; font-size:clamp(.66rem,1.8vw,.82rem); font-weight:850; white-space:nowrap; pointer-events:none; }
+.battle-clock { position:relative; display:grid; justify-items:center; }
+#weather {
+  position:absolute; top:calc(100% + 3px); left:50%; translate:-50% 0; display:grid; place-items:center;
+  width:44px; min-height:34px; padding:0; background:none; border:0; box-shadow:none; clip-path:none;
+  color:#ffdb85; pointer-events:auto; z-index:1;
+}
+#weather span { display:grid; place-items:center; width:29px; height:25px; border:1px solid currentColor;
+  border-radius:5px; background:#251e32f5; font:900 17px/1 system-ui,sans-serif; }
+#weather[data-weather=THUNDERSTORM] { color:#c4ddff; }
+#weather[data-weather=SANDSTORM] { color:#ffca90; }
+#weather[data-weather=ECLIPSE] { color:#eca5ff; }
+#arena-alert { position:absolute; inset: 69px auto auto 50%; translate:-50% 0; padding:.18rem .55rem; border:1px solid #ec9a6e; background:#39232def; color:#ffc6a1; font-size:clamp(.66rem,1.8vw,.82rem); font-weight:850; white-space:nowrap; pointer-events:none; }
 #arena-alert:not([hidden]) { animation: rise-in .25s var(--ease-out) both; }
 #arena-alert[data-zone="ring"] { color:#ffd2cf; border-color:#ef8d88; }
 .skill-callouts { position: absolute; inset: auto 9px 9px; pointer-events: none; }
@@ -339,7 +350,7 @@ main { min-height: 100dvh; background: #1c1824; }
   .hud > div { padding-inline: .35em; }
   #pause { width: 44px; }
   .battle-hud { inset: 7px 7px auto; }
-  #arena-alert { inset-block-start: 44px; }
+  #arena-alert { inset-block-start: 61px; }
   .skill-callouts > div { bottom: calc(var(--slot) * 24px); min-height: 21px; }
   .skill-callouts > div[data-slot="2"] { display: none; }
   .skill-callouts canvas { width:19px; height:19px; }

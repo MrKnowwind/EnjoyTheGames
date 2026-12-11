@@ -189,7 +189,7 @@ export function makeFogSight(ctx) {
   lamp.fillStyle=falloff;
   lamp.fillRect(0,0,96,96);
 
-  return function paintSight(radius, units, positionX, support) {
+  return function paintSight(radius, units, positionX, support, bolts) {
     const height=radius*.73;
     shade.clearRect(0,0,320,156);
     shade.save();
@@ -206,6 +206,11 @@ export function makeFogSight(ctx) {
     if (support?.item==='SPOTLIGHT') {
       const beam=support.radius*1.27, rise=beam*.73;
       shade.drawImage(light,support.x-beam,floorY(support.y)-rise,beam*2,rise*2);
+    }
+    for (const bolt of bolts) {
+      if (!bolt.landed) continue;
+      const beam=bolt.lightRadius, rise=beam*.73;
+      shade.drawImage(light,bolt.x-beam,floorY(bolt.y)-rise,beam*2,rise*2);
     }
     shade.clearRect(0,0,320,52); // The harbor floor starts at row 104 of the 640 × 312 backdrop.
 
@@ -227,6 +232,76 @@ export function makeFogSight(ctx) {
     shade.restore();
     ctx.drawImage(mask,0,0,320,156);
   };
+}
+
+export function paintWeatherGround(ctx,bolts) {
+  for (const {x,y,age,landed,radius} of bolts) {
+    if (landed) continue;
+    const ground=floorY(y);
+    ctx.beginPath();
+    ctx.ellipse(x,ground,radius,radius*.73,0,0,Math.PI*2);
+    ctx.fillStyle='#ff384335';
+    ctx.fill();
+    ctx.strokeStyle='#ff7a78';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x,ground,radius,radius*.73,0,-Math.PI/2,-Math.PI/2+(1+age)*Math.PI*2);
+    ctx.strokeStyle='#ffceba';
+    ctx.lineWidth=1.6;
+    ctx.stroke();
+  }
+}
+
+export function paintWeatherSky(ctx,state,time,reduced) {
+  const {weather,windAngle,weatherBolts:bolts=[]}=state;
+  if (weather==='CLEAR' || !weather) return;
+  ctx.save();
+  if (weather==='THUNDERSTORM' || weather==='SANDSTORM') {
+    const rain=weather==='THUNDERSTORM';
+    const dx=rain?-6:Math.cos(windAngle)*18;
+    const dy=rain?16:Math.sin(windAngle)*13;
+    const drift=reduced?0:time*(rain?12:4.5);
+    for (let layer=0;layer<2;layer++) {
+      ctx.strokeStyle=rain?['#a3c6dd57','#c5e4f282'][layer]:['#c5a27061','#ffd2a57d'][layer];
+      ctx.lineWidth=layer?.8:.5;
+      ctx.beginPath();
+      for (let index=0;index<(reduced?19:53);index++) {
+        const travel=drift*(1+layer*.38);
+        const x=((index*97+layer*37+dx*travel)%354+354)%354-17;
+        const y=((index*43+layer*19+dy*travel)%182+182)%182-13;
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+dx*(.55+index%5*.12),y+dy*(.55+index%5*.12));
+      }
+      ctx.stroke();
+    }
+  }
+  if (weather==='ECLIPSE') {
+    const shade=ctx.createLinearGradient(0,0,0,156);
+    shade.addColorStop(0,'#47176358');
+    shade.addColorStop(1,'#46134518');
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,320,156);
+  }
+  for (const {x,y,landed,age} of bolts) {
+    if (!landed || age>.42) continue;
+    const ground=floorY(y);
+    ctx.globalAlpha=(1-age/.42)*(reduced?.58:1);
+    const path=new Path2D();
+    path.moveTo(x+12,0);
+    path.lineTo(x+5,ground*.32);
+    path.lineTo(x+10,ground*.45);
+    path.lineTo(x-4,ground*.70);
+    path.lineTo(x+2,ground*.77);
+    path.lineTo(x,ground);
+    ctx.strokeStyle='#838dff';
+    ctx.lineWidth=5;
+    ctx.stroke(path);
+    ctx.strokeStyle='#f7faff';
+    ctx.lineWidth=1.6;
+    ctx.stroke(path);
+  }
+  ctx.restore();
 }
 
 export function paintBattlefieldGround(ctx,state,time,reduced) {

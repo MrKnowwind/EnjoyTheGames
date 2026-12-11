@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=nano-links';
+import { loadSprites, makeArena } from './arena.mjs?v=arena-weather';
 import { paintShutter } from './battlefield.mjs?v=seal-shop';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -16,16 +16,23 @@ const battleItems = {
   SPOTLIGHT:['探照灯','快速随机移动，持续 30 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
   LIFE_MIST:['生命喷雾','双方存活单位每秒回复 15 点生命，持续 7 秒。'],
 };
+const weatherInfo = {
+  CLEAR: ['☀','晴天','天气平稳，双方按常规规则作战。'],
+  THUNDERSTORM: ['ϟ','雷暴雨','雷电会在红圈预警后击中战场，伤害落点附近的单位。战斗持续一段时间后，多处会同时落雷。在迷雾中，雷光会短暂照亮并暴露附近单位。'],
+  SANDSTORM: ['≋','沙尘暴','双方攻击距离略微缩短。顺风移动更快，逆风移动更慢。'],
+  ECLIPSE: ['◉','日食','双方单位的攻击力和移动速度提升。'],
+};
+const windDirections=['向右','向右下','向下','向左下','向左','向左上','向上','向右上'];
 const skills = {
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
-  MORTAR:['区域炮击','固定在原地，优先锁定密集敌群。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
-  SHREDDER:['全向破片扫射','没有普攻。蓄力 1 秒后边移动边扫射，每 0.25 秒发射一道扇形破片。随机扫射与瞄准敌人最密集的方向交替进行，各 5 发。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
-  GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内敌人密集处投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 80% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
+  MORTAR:['区域炮击','固定在原地，向敌军阵地炮击。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
+  SHREDDER:['全向破片扫射','没有普攻。蓄力 1 秒后边移动边扫射，每 0.25 秒发射一道扇形破片。朝周围随机发射，共 10 次。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
+  GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内的敌人投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 80% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
   STORM:['三相风暴','没有普攻，每次施法随机选择龙卷、落雷或聚风场。'],
   STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
-  STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内落雷 4 次，优先瞄准不同的可见敌人，其余落点随机。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
+  STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内降下 4 道落雷。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
   STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
-  BLOOD_SWORD:['纳刀反斩','后撤并纳刀，等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则向最近的可见敌人或身前斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
+  BLOOD_SWORD:['纳刀反斩','后撤并纳刀，等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
@@ -36,8 +43,8 @@ const skills = {
   SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默 1.6 秒。对生命低于 40% 的敌人额外造成 32% 伤害。'],
-  MENDER: ['纳米修复', '优先链接射程内生命比例最低的友军，最多 5 名，持续 7 秒。每秒为每名目标回复相当于自身攻击力 36% 的生命。转移目标护盾结算后 25% 的非环境伤害，维修机实际承受转移量的 80%。45 秒后治疗减半，链接结束后才恢复技力。'],
-  DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒后发射宽 34 的射线，对路径上的敌人造成 275% 攻击力伤害。射线可穿过单位，碰到场景障碍时停止。'],
+  MENDER: ['纳米修复', '链接射程内的友军，最多 5 名，持续 7 秒。每秒为每名目标回复相当于自身攻击力 36% 的生命。转移目标护盾结算后 25% 的非环境伤害，维修机实际承受转移量的 80%。45 秒后治疗减半，链接结束后才恢复技力。'],
+  DUSK_SHOT: ['磁轨穿刺', '锁定普攻射程内的敌人。蓄力 0.76 秒后发射宽 34 的射线，对路径上的敌人造成 275% 攻击力伤害。射线可穿过单位，碰到场景障碍时停止。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   MATRIX_WAVE: ['扩散矩阵', '蓄力 0.52 秒后，以自己为中心每隔 0.34 秒放出一道伤害波。三道波的半径依次为 32、72、128，击退距离依次为 7、10、13 场地单位。'],
   ORBITAL_BOMB: ['轨道轰炸', '锁定四个敌方位置，蓄力 1.16 秒后每隔 0.11 秒轰炸一处。每发半径 16，造成 94% 攻击力伤害，同一敌人最多承受两发。'],
@@ -47,7 +54,7 @@ const skills = {
   BLOODAXE: ['血月突袭', '突进并击退主目标 10 场地单位，对命中点半径 45 内的其他敌人造成主目标这一击 42% 的伤害。'],
   BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
   EXECUTE: ['晨辉裁决', '蓄力 0.58 秒后横扫前方半径 48 的扇形，造成 155% 攻击力伤害。对生命低于 40% 的敌人额外造成 32% 伤害。'],
-  DAWN_LEAP: ['破晓天坠', '锁定能覆盖最多敌人的区域，跃起 1.36 秒。空中无法被选中。紫色落点随蓄力移动并填满，落地重击圈内敌人。'],
+  DAWN_LEAP: ['破晓天坠', '标记落点，跃起 1.36 秒。空中无法被选中。紫色落点随蓄力移动并填满，落地重击圈内敌人。'],
   WARD: ['护卫姿态', '为自己和 45 场地单位内一名没有护盾的友军补充护盾，护盾值为各自最大生命的 14%。'],
   RAM: ['撞击', '击退主目标 10 场地单位，并对命中点半径 41 内的其他敌人造成主目标这一击 42% 的伤害。'],
   PIERCE: ['弹射', '强化射击，伤害提高 25%。在主目标周围 56 场地单位内额外弹射一次，造成主目标这一击 62% 的伤害。'],
@@ -55,12 +62,12 @@ const skills = {
   AID: ['战地急救', '立即为射程内一名友军回复相当于攻击力 120% 的生命，并清除减速和沉默。随后持续治疗 3 秒，每秒回复约 30%。战斗 45 秒后施放时，治疗量减半。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '蓄力 0.83 秒后，对自身周围半径 58 内的敌人造成 68% 攻击力伤害，并减速 3.2 秒。'],
-  SCAN: ['目标标记', '优先标记生命比例最低的后排单位，造成伤害并沉默 1.8 秒。'],
+  SCAN: ['目标标记', '标记一名敌人，造成伤害并沉默 1.8 秒。'],
   MISSILE_SALVO: ['九联导弹齐射', '原地蓄力 1.25 秒，立刻获得 3 层挡伤护盾，每层完全挡下 1 次伤害。蓄力后分 3 波发射共 9 枚范围导弹。'],
-  BULKHEAD: ['展开隔舱', '为附近生命比例最低、没有数值护盾的至多三名友军提供相当于各自最大生命 18% 的护盾。'],
+  BULKHEAD: ['展开隔舱', '为附近至多三名没有数值护盾的友军提供相当于各自最大生命 18% 的护盾。'],
   OVERLOAD: ['过载电场', '在敌人脚下留下半径 37 的电场，持续 4.9 秒，每次放电造成 34% 攻击力伤害。'],
   PYRE: ['日冕封印', '点燃敌人脚下半径 44 的区域，持续 5.2 秒，二阶段延长至 6.7 秒。每次灼烧造成 34% 攻击力伤害。'],
-  SHROUD: ['影缚印记', '优先锁定后排，造成 85% 攻击力伤害并沉默 2.8 秒。可移动时闪到目标身旁。'],
+  SHROUD: ['影缚印记', '锁定一名敌人，造成 85% 攻击力伤害并沉默 2.8 秒。可移动时闪到目标身旁。'],
   BLOOD_MOON: ['血月引力', '蓄力 0.83 秒后，使自身周围半径 67 内的敌人朝自己移动 12 场地单位，并造成 47% 攻击力伤害。'],
   DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
   FUSE: ['熔芯倒计时', '生命降到 38% 时加速，2.3 秒后自爆。先击碎范围内敌人的数值护盾和全部挡伤层，再造成伤害并击退。提前被击毁时会中断。'],
@@ -71,23 +78,22 @@ const skills = {
   BIND: ['锁足咒', '命中后禁锢目标 2.35 秒，目标仍可以攻击和施法。'],
   CHAIN: ['星弧接力', '雷光最多额外弹射两次，每跳范围为 56 场地单位，伤害依次为首击的 62% 和 49%。仍存活的受击者各承受一次落雷，造成 49% 攻击力伤害。首击后 0.22 秒落雷，两次弹射分别在首击后 0.30 秒和 0.38 秒落雷。'],
   METEOR: ['落星轰击', '约每 3.1 秒发射一枚重型星弹，落地时对主目标造成高额伤害，并波及附近敌人。'],
-  PRAYER: ['持灯祈祷', '技力满后优先走向能覆盖更多非圣徒友军的位置。开始时获得自身最大生命 54% 的护盾，原地祈祷 4.8 秒，每 0.5 秒为附近友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。护盾破碎时伤害持有者周围的敌人，每位持有者各有 2 秒触发间隔。场上只剩圣徒时，只给自身护盾并继续行动。'],
+  PRAYER: ['持灯祈祷', '开始时获得自身最大生命 54% 的护盾，原地祈祷 4.8 秒，每 0.5 秒为附近友军增加相当于圣徒最大生命 3% 的护盾，最多累积到 11%。护盾破碎时伤害持有者周围的敌人，每位持有者各有 2 秒触发间隔。场上只剩圣徒时，只给自身护盾并继续行动。'],
   CARBINE: ['战术点射', '每次普攻连续精确发射三枪。'],
-  BUCKSHOT: ['近距霰弹', '主动贴近敌人后喷射扇形霰弹，距离越近伤害越高。只要目标仍在 43 场地单位的射程内，枪械就绪约 1 秒后也会开火。'],
+  BUCKSHOT: ['近距霰弹', '向前方喷射扇形霰弹，射程 43，距离越近伤害越高。'],
   ENGINEER: ['架设连射炮塔', '架设耗时 0.64 秒，炮塔最多持续 10 秒，同一时间至多存在一座。炮塔在场时也会恢复技力。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
   LASER_BLADE: ['能量过载', '以 43 场地单位的距离斩击。每场战斗首次过载获得相当于最大生命 27% 的护盾，第二次起护盾量为首次的一半。每次过载都使攻击间隔缩短 36%，持续 4.5 秒。'],
   EXOSUIT: ['协同火力信标', '信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
   GARGOYLE: ['石化坠击', '盘旋接近目标，从正上方石化落下。滞空时地面近战无法攻击它，所受远程伤害降低 28%。落地后有至少 1.6 秒可被近战攻击，然后用 0.58 秒垂直升空。'],
   MAGIC_GLOVE: ['捏握把戏', '抓住附近敌人，使其暂时无法行动并持续受伤。士兵和精英被抓住 1.58 秒，首领被抓住 0.76 秒。'],
-  GRIFFIN: ['掠阵俯冲', '首次发现敌人时，随机选一名可见敌人，与同伴错开目标。垂直升空 0.48 秒，再斜向俯冲 0.57 秒，伤害落点半径 29 内的敌人。落地后改用爪击。'],
+  GRIFFIN: ['掠阵俯冲', '首次发现敌人时发动俯冲。垂直升空 0.48 秒，再斜向俯冲 0.57 秒，伤害落点半径 29 内的敌人。落地后改用爪击。'],
   HORN_RABBIT: ['角痕围猎', '以双倍数量登场。普攻留下持续 6 秒的角痕，所有独角兔对同一目标每层多造成 9% 伤害，最多 10 层。'],
   DEVOUR: ['吞食与消化', '吞掉身边的非首领，或对首领造成约 6.5 倍自身攻击力加其 7% 最大生命的伤害。消化从 5 秒起，按实际扣除的生命和护盾延长，最多 18 秒。消化期间缓慢回血，暂停攻击和回技力。'],
   VOID_JELLY: ['虚空潮汐', '伤害光环持续 5.4 秒，每隔 0.65 秒对半径 71 内的敌人造成 34% 攻击力伤害。'],
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
-  SHREDDER:['环绕机动','寻找目标后尽量保持约 51 场地单位的距离，侧向绕行，让出重叠位置并寻找射击窗口。'],
   BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
   FROST:['低温弹头','普攻命中会减速。'],
   ASH_WHEEL:['重伤狂暴','生命降到 45% 时进入狂暴。'],
@@ -97,8 +103,8 @@ const traits={
   EXOSUIT:['双模式武装','普攻随机使用机炮单发或五连发机枪。'],
   BUCKSHOT:['开场护盾','入场获得相当于最大生命 16% 的护盾。'],
   ENGINEER:['战地维修','炮塔在 38 场地单位内且敌人未贴身时，每次维修回复炮塔 18% 最大生命，间隔至少 0.72 秒。'],
-  GALE:['踏风步','优先追击远程敌人。普攻向前踏步挥斩，对上近战时会绕开再贴近。'],
-  DEVOUR:['扎根藤蔓','扎根原地，藤蔓反复刺击尖端附近的敌人。迷雾中，找不到敌人时会伸到对侧后排扫查，藤尖视野半径为 25。回撤途中遇敌会就地刺击。'],
+  GALE:['踏风步','普攻时向前踏步挥斩。'],
+  DEVOUR:['扎根藤蔓','扎根原地，藤蔓反复刺击尖端附近的敌人。迷雾中，藤尖可探查战场并提供视野。'],
   VOID_JELLY:['虚空触须','触须攻击可使 73 场地单位内的士兵和精英随机移动 1.04 秒，首领为 0.52 秒。'],
   PHASE_GUARD:['折跃护幕','首次折跃时获得一层护幕，可抵挡下一次战斗伤害。'],
   QUAKE:['重型装甲','开场获得相当于最大生命 16% 的护盾。进入二阶段后，近战普攻追加一记较轻的打击。'],
@@ -112,12 +118,12 @@ const traits={
 };
 const summaries = {
   SPIDER:'高速贴近敌人，接触或阵亡后点燃引线，{impact|原地自爆}。',
-  MORTAR:'对最密集的敌群{impact|持续炮击}，炮弹从障碍上方越过。',
-  SHREDDER:'围绕敌群机动，在随机与瞄准敌群之间交替{impact|连发扇形破片}，近处威力更强。',
+  MORTAR:'对敌方区域{impact|持续炮击}，炮弹从障碍上方越过。',
+  SHREDDER:'朝周围随机{impact|发射十轮扇形破片}，近处威力更强。',
   GOLEM:'举起巨石向敌群投掷，{impact|砸伤}并{control|眩晕}落点周围的敌人。',
   STORM:'随机使用{control|龙卷击飞}、{impact|落雷}或{control|吸附风场}。',
   STORM_TORNADO:'沿瞄准方向放出{control|会击飞敌人的龙卷}。',
-  STORM_LIGHTNING:'优先在敌人脚下{impact|召唤落雷}。',
+  STORM_LIGHTNING:'在周围{impact|召唤落雷}。',
   STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
   BLOOD_SWORD:'后撤纳刀并{ward|减免伤害}。挡下敌人攻击后打出{impact|三段范围次元斩}，到时未触发则打出弱化版。',
   FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
@@ -131,7 +137,7 @@ const summaries = {
   SOLAR_WILDFIRE: '转入第二阶段时{impact|点燃全场}，持续灼烧敌人。',
   NIGHTFALL: '{mobility|闪到敌人身后}斩击并{control|沉默}，对残血敌人更致命。',
   MENDER: '同时链接最多 5 名友军，持续{care|恢复生命}并{ward|替其分担伤害}。',
-  DUSK_SHOT: '优先瞄准受伤的远程敌人，蓄力射出{impact|贯穿战场的宽轨炮}。',
+  DUSK_SHOT: '蓄力射出{impact|贯穿战场的宽轨炮}。',
   BULWARK: '{impact|撞退}敌人，同时给自己和附近友军补充{ward|护盾}。',
   MATRIX_WAVE: '连续释放逐圈扩大的{impact|矩阵冲击波}，把敌人向外推开。',
   ORBITAL_BOMB: '预先标记敌人的位置，再依次{impact|从轨道轰炸}。敌人可以走位躲开。',
@@ -149,34 +155,34 @@ const summaries = {
   AID: '立即{care|救治伤员}并清除减速和沉默，随后持续治疗 3 秒。',
   JAM: '{control|沉默}敌人，打断正在蓄力的技能。',
   ANCHOR: '展开力场，伤害并{control|减速}附近敌人。',
-  SCAN: '优先锁定受伤的后排，造成伤害并{control|沉默}目标。',
+  SCAN: '标记敌人，造成伤害并{control|沉默}目标。',
   MISSILE_SALVO: '蓄力时获得{ward|挡伤护盾}，随后分批发射范围导弹。',
-  BULKHEAD: '给附近缺少护盾且伤势较重的友军补充{ward|护盾}。',
+  BULKHEAD: '给附近缺少护盾的友军补充{ward|护盾}。',
   OVERLOAD: '在敌人脚下留下{impact|持续放电区}。',
   PYRE: '点燃敌人脚下的大范围区域，第二阶段的{impact|灼烧}持续更久。',
-  SHROUD: '优先{control|沉默}敌方后排，能移动时{mobility|闪到}目标身侧。',
+  SHROUD: '{control|沉默}一名敌人，能移动时{mobility|闪到}目标身侧。',
   BLOOD_MOON: '把附近敌人{control|拉向自己}并造成伤害。',
   DAWN: '{care|治疗并净化}目标，给目标套上{ward|护盾}。',
   FUSE: '重伤后加速并开始倒数，{impact|自爆}时先清空敌人的护盾，再炸伤并击退敌人。',
   SAWBLADE: '重伤后进入{impact|过载}，攻击更快并持续消耗自身生命。',
   CLOAK: '开场{mobility|隐身}。技力满时受击会闪离并再次隐身，立即准备一发{impact|强化射击}。',
-  GALE: '用短突进追打后排，遇近战时{mobility|走位拉扯}。技力满时旋斩一圈。',
+  GALE: '蓄力后{impact|旋斩}周围敌人。',
   DRONE: '{mobility|放出巡猎小械}追击敌人，后续部署需要积攒更多技力。',
   BIND: '开场可施放{control|禁锢}，限制敌人移动。',
   CHAIN: '雷光在邻近敌人之间{impact|弹射}，随后向每名受击者单独降下落雷。',
   METEOR: '缓慢发射威力强劲的星弹，落地时{impact|波及敌群}。',
   PRAYER: '靠近友军后祈祷，立刻保护自己，并为周围队友{ward|逐步叠加护盾}。护盾破碎会{impact|反击周围敌人}。',
   CARBINE: '普攻以{impact|连续点射}打击同一目标。',
-  BUCKSHOT: '带{ward|护盾}入场，{mobility|主动贴近}敌人喷射霰弹，{impact|距离越近伤害越高}。',
+  BUCKSHOT: '带{ward|护盾}入场，向前喷射霰弹，{impact|距离越近伤害越高}。',
   ENGINEER: '架设并{care|维修自己的连射炮塔}。炮塔在场时也会恢复技力。',
   GRAPPLE: '向侧后方{mobility|翻滚躲避直射}，同时扔出范围手雷。',
   LASER_BLADE: '用长剑从近战距离外挥斩，过载时获得{ward|护盾}并加快攻击。',
   EXOSUIT: '用机炮或机枪攻击。信标内的队友开火时，以{impact|导弹协同}。',
   GARGOYLE: '盘旋后从敌人正上方落下。滞空时有{ward|远程减伤}，地面近战打不到它，落地后才会暴露。',
   MAGIC_GLOVE: '用厚实的手掌迎战，技力满时{control|抓住}敌人并持续造成伤害。',
-  GRIFFIN: '发现敌人后随机选取一名目标{mobility|俯冲}，落地后用爪击追打。',
+  GRIFFIN: '发现敌人后发动{mobility|俯冲}，落地后用爪击追打。',
   HORN_RABBIT: '成群出战。攻击叠加{impact|角痕}，所有独角兔对被标记的目标伤害提高。',
-  DEVOUR: '伸出藤蔓持续刺击，{mobility|回撤遇敌时就地再打}。可{impact|吞掉非首领或重创首领}，伤害越高，消化越久。',
+  DEVOUR: '伸出藤蔓持续刺击。可{impact|吞掉非首领或重创首领}，伤害越高，消化越久。',
   VOID_JELLY: '用长触须{control|扰乱敌人走位}，并展开随身的伤害光环。',
   FIELD_TURRET: '架在原地的{impact|自动连射炮塔}。',
 };
@@ -276,6 +282,12 @@ const sealCount = byId('seals');
 const itemBar = byId('item-bar');
 const alert = byId('arena-alert');
 const clock = byId('clock');
+const weatherButton = byId('weather');
+weatherButton.onclick = () => {
+  const [,title,description] = weatherInfo[state.weather];
+  const wind=state.weather==='SANDSTORM'?'<p>本轮风向'+windDirections[Math.round(state.windAngle/(Math.PI/4))%8]+'。</p>':'';
+  popup(title,'<p>'+description+'</p>'+wind,'weather');
+};
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
 const stakePreview = byId('stake-preview');
 const stakeRates = [10,25,50,100];
@@ -1006,8 +1018,18 @@ function paint() {
   const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?
     String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'结束';
   if (clock.textContent!==timer) clock.textContent=timer;
+  if (weatherButton.dataset.weather!==state.weather) {
+    const [icon,label]=weatherInfo[state.weather];
+    weatherButton.dataset.weather=state.weather;
+    weatherButton.title=label;
+    weatherButton.setAttribute('aria-label','天气 · '+label);
+    const mark=document.createElement('span');
+    mark.textContent=icon;
+    mark.setAttribute('aria-hidden','true');
+    weatherButton.replaceChildren(mark);
+  }
   const zone = state.phase==='FIGHT'
-    ? state.time>=45?'ring':state.attackBoost>1?'frenzy':'' : '';
+    ? state.time>=45?'ring':state.time>=30?'frenzy':'' : '';
   if (alert.dataset.zone!==zone) {
     alert.dataset.zone = zone;
     alert.hidden = !zone;
@@ -1135,6 +1157,10 @@ function step(now) {
 }
 
 function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId) {
+  if (kind==='WEATHER_THUNDER') {
+    audio.combat('LIGHTNING',x,talent,side,value);
+    return;
+  }
   arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
   audio.combat(kind,x,talent,side,value);
 }
@@ -1285,7 +1311,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=shield-tuning'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=arena-weather'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=all-in-radiance">
+  <link rel="stylesheet" href="./game.css?v=arena-weather">
 </head>
 <body>
 <main>
@@ -54,7 +54,10 @@
           <div class="army-caption"><span>科技军团</span><strong>100%</strong></div><span class="backed-label">已支持</span>
           <div class="health-track" aria-hidden="true"><i></i><i></i></div>
         </div>
-        <b id="clock">VS</b>
+        <div class="battle-clock">
+          <b id="clock">VS</b>
+          <button id="weather" type="button" aria-haspopup="dialog"></button>
+        </div>
         <div class="army-health magic" role="meter" aria-label="魔法议会剩余生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
           <div class="army-caption"><span>魔法议会</span><strong>100%</strong></div><span class="backed-label">已支持</span>
           <div class="health-track" aria-hidden="true"><i></i><i></i></div>
@@ -110,6 +113,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=shield-tuning"></script>
+<script type="module" src="./game.mjs?v=arena-weather"></script>
 </body>
 </html>

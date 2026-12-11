@@ -4,7 +4,7 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover} from './battlefield.mjs?v=mortar-scout';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arena-weather';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
 
@@ -605,7 +605,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
       ctx.save();
       ctx.translate(dx/2,dy/2);
       paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
-      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support);
+      const bolts=state.phase==='FIGHT'?state.weatherBolts??[]:[];
+      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support,bolts);
+      paintWeatherGround(ctx,bolts);
       paintSupportGround(ctx,state.support,reducedMotion.matches);
       if (state.phase==='FIGHT') {
         for (const repairer of state.units) {
@@ -667,6 +669,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion) {
         else if (fx.prominent) paintEffect(fx,false);
       }
       paintSupportSky(ctx,state.support,reducedMotion.matches);
+      if (!hideUnits && state.phase!=='SETTLED' && state.phase!=='FINAL') {
+        paintWeatherSky(ctx,state,animationTime,reducedMotion.matches);
+      }
       ctx.restore();
       if (settlement) visuals.drawEffect(settlement,false);
     },
