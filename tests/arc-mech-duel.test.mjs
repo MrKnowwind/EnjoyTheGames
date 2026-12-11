@@ -2190,7 +2190,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(5);
+  const duel=setup(4);
   let verified=false;
   for(let round=1;round<=8&&!verified;round++) {
     duel.start(0,0);

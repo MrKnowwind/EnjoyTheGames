@@ -36,7 +36,7 @@ const skills = {
   SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
   SOLAR_WILDFIRE: ['燎原', '进入二阶段时点燃全场，持续 5 秒灼烧敌人。重叠的燎原会刷新时长。'],
   NIGHTFALL: ['影界穿行', '闪到目标身后，斩击并沉默 1.6 秒。对生命低于 40% 的敌人额外造成 32% 伤害。'],
-  MENDER: ['纳米修复', '优先链接射程内生命比例最低的友军，最多 5 名，持续 7 秒。每秒为每名链接目标回复相当于自身攻击力 36% 的生命，并替其承担护盾结算后 25% 的非环境伤害。45 秒后治疗减半，链接结束后才恢复技力。'],
+  MENDER: ['纳米修复', '优先链接射程内生命比例最低的友军，最多 5 名，持续 7 秒。每秒为每名目标回复相当于自身攻击力 36% 的生命。转移目标护盾结算后 25% 的非环境伤害，维修机实际承受转移量的 80%。45 秒后治疗减半，链接结束后才恢复技力。'],
   DUSK_SHOT: ['磁轨穿刺', '优先锁定普攻射程内生命比例最低的远程敌人。蓄力 0.76 秒后发射宽 34 的射线，对路径上的敌人造成 275% 攻击力伤害。射线可穿过单位，碰到场景障碍时停止。'],
   BULWARK: ['矩阵屏障', '撞退主目标，并为自己和附近一名友军补充护盾。装甲降低受伤。'],
   MATRIX_WAVE: ['扩散矩阵', '蓄力 0.52 秒后，以自己为中心每隔 0.34 秒放出一道伤害波。三道波的半径依次为 32、72、128，击退距离依次为 7、10、13 场地单位。'],
@@ -76,7 +76,7 @@ const skills = {
   BUCKSHOT: ['近距霰弹', '主动贴近敌人后喷射扇形霰弹，距离越近伤害越高。只要目标仍在 43 场地单位的射程内，枪械就绪约 1 秒后也会开火。'],
   ENGINEER: ['架设连射炮塔', '架设耗时 0.64 秒，炮塔最多持续 10 秒，同一时间至多存在一座。炮塔在场时也会恢复技力。'],
   GRAPPLE: ['翻滚投雷', '往侧后方翻滚，闪避直射弹丸，同时朝敌人投掷手雷。地面爆炸仍能命中翻滚中的步兵。'],
-  LASER_BLADE: ['能量过载', '以 43 场地单位的距离斩击。过载时获得相当于最大生命 27% 的护盾，攻击间隔缩短 36%，持续 4.5 秒。'],
+  LASER_BLADE: ['能量过载', '以 43 场地单位的距离斩击。每场战斗首次过载获得相当于最大生命 27% 的护盾，第二次起护盾量为首次的一半。每次过载都使攻击间隔缩短 36%，持续 4.5 秒。'],
   EXOSUIT: ['协同火力信标', '信标持续 6 秒，范围内的其他友军攻击时，外骨骼兵会发射协同导弹。'],
   GARGOYLE: ['石化坠击', '盘旋接近目标，从正上方石化落下。滞空时地面近战无法攻击它，所受远程伤害降低 28%。落地后有至少 1.6 秒可被近战攻击，然后用 0.58 秒垂直升空。'],
   MAGIC_GLOVE: ['捏握把戏', '抓住附近敌人，使其暂时无法行动并持续受伤。士兵和精英被抓住 1.58 秒，首领被抓住 0.76 秒。'],
@@ -1285,7 +1285,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion] = await Promise.all([
-    import('./engine.mjs?v=field-aid-recovery'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=shield-tuning'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
