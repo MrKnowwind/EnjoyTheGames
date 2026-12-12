@@ -67,6 +67,18 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
     if (balance!==undefined) paintBalance(balance);
   }
 
+  function windDown() {
+    if (!change || change.exit || !change.particles.length || motion.matches) return;
+    const at=(performance.now()-change.start)/1000;
+    // Keep the launch points steady while the verdict itself shrinks away.
+    change.exit={at,card:source.getBoundingClientRect(),seal:sealSource.getBoundingClientRect()};
+    change.particles=change.particles.filter(p=>p.delay<=at && at<p.delay+p.life);
+    change.from=shown;
+    change.countAt=at;
+    change.countFor=.36;
+    change.end=at+.42;
+  }
+
   function tick(now) {
     const t=(now-change.start)/1000;
     if (t>=change.end || motion.matches) { finish(); return; }
@@ -89,13 +101,20 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
       ctx.setTransform(resolution,0,0,resolution,0,0);
       ctx.imageSmoothingEnabled=false;
       ctx.clearRect(0,0,width,height);
-      const card=source.getBoundingClientRect(), hud=wallet.getBoundingClientRect();
+      const exit=change.exit;
+      const closing=exit ? clamp((t-exit.at)/(change.end-exit.at)) : 0;
+      const fade=1-closing*closing*(3-2*closing);
+      const card=exit?.card??source.getBoundingClientRect(), hud=wallet.getBoundingClientRect();
       const targetX=hud.left+hud.width*.45, targetY=hud.top+hud.height*.54;
-      const sealOrigin=sealSource.getBoundingClientRect();
+      const sealOrigin=exit?.seal??sealSource.getBoundingClientRect();
       const sealHud=sealTarget.getBoundingClientRect();
       const spread=Math.min(1,Math.max(0,card.left-10)/130);
       for (const part of change.particles) {
-        const age=t-part.delay, time=age/part.life;
+        const age=t-part.delay;
+        let time=age/part.life;
+        if (exit && (part.kind==='collect'||part.kind==='seal')) {
+          time+=(1-time)*closing*closing;
+        }
         if (time<0 || time>=1) continue;
         const x=card.left+card.width*part.origin;
         const y=card.top+card.height*.60;
@@ -106,16 +125,16 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
           const arc=Math.sin(time*Math.PI);
           const flyX=launch+(sealHud.left+sealHud.width*.5-launch)*u+arc*part.vx;
           const flyY=rise+(sealHud.top+sealHud.height*.5-rise)*u-arc*part.vy;
-          stamp(seal,flyX,flyY,part.size*(1-time*.38),age*16,clamp(time*12)*(.15+.85*clamp((rise-flyY-8)/40)));
+          stamp(seal,flyX,flyY,part.size*(1-time*.38),age*16,fade*clamp(time*12)*(.15+.85*clamp((rise-flyY-8)/40)));
         } else if (part.kind==='collect') {
           const u=time*time;
           const flyX=x+(targetX-x)*u+Math.sin(time*Math.PI)*part.vx*spread;
           const flyY=y+(targetY-y)*u-Math.sin(time*Math.PI)*part.vy;
-          stamp(coin,flyX,flyY,Math.max(1.5,part.size*(1-time*.40)),age*15,clamp(time*9));
+          stamp(coin,flyX,flyY,Math.max(1.5,part.size*(1-time*.40)),age*15,fade*clamp(time*9));
         } else {
           const flyX=x+part.vx*age*spread;
           const flyY=y+part.vy*age+240*age*age;
-          const opacity=clamp((1-time)*3);
+          const opacity=fade*clamp((1-time)*3);
           if (part.kind==='coin') stamp(coin,flyX,flyY,part.size,age*18,opacity);
           else {
             ctx.globalAlpha=opacity;
@@ -179,5 +198,5 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
     frame=requestAnimationFrame(tick);
   }
 
-  return {sync,finish};
+  return {sync,finish,windDown};
 }

@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=1.0.4';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=reward-fountain';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=1.0.6';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=map-music';
@@ -1277,6 +1277,7 @@ function startNewChallenge() {
     update();
     return;
   }
+  coinFeedback.windDown();
   gate={time:0,opened:false};
   shutters.style.setProperty('--shutter-travel','59%');
   shutters.hidden=false;
@@ -1306,6 +1307,7 @@ fight.onclick = () => {
   } else if (state.phase==='FINAL' || state.round===10) {
     startNewChallenge();
   } else if (!motion.matches) {
+    coinFeedback.windDown();
     advancing=true;
     syncFight();
     verdict.classList.remove('arriving');
