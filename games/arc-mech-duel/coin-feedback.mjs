@@ -21,7 +21,22 @@ function paintCoin(ctx,x,y,size,spin,opacity) {
   ctx.restore();
 }
 
-export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format) {
+function paintSeal(ctx,x,y,size,spin,opacity) {
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(.40+.60*Math.abs(Math.cos(spin)),1);
+  ctx.globalAlpha=opacity;
+  for (const [scale,color] of [[2,'#603776'],[1.62,'#bf7cda'],[1.18,'#845096'],[.78,'#f5c2ff'],[.40,'#68447f']]) {
+    const r=size*scale, n=r*.45;
+    ctx.fillStyle=color;
+    ctx.fillRect(-n,-r,n*2,r*2);
+    ctx.fillRect(-r,-n,r*2,n*2);
+    ctx.fillRect(-r*.77,-r*.77,r*1.54,r*1.54);
+  }
+  ctx.restore();
+}
+
+export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,sealSource,sealTarget) {
   const ctx=canvas.getContext('2d');
   let balance, shown, frame=0, change;
 
@@ -66,12 +81,22 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
       ctx.clearRect(0,0,width,height);
       const card=source.getBoundingClientRect(), hud=wallet.getBoundingClientRect();
       const targetX=hud.left+hud.width*.45, targetY=hud.top+hud.height*.54;
+      const sealOrigin=sealSource.getBoundingClientRect();
+      const sealHud=sealTarget.getBoundingClientRect();
       for (const part of change.particles) {
         const age=t-part.delay, time=age/part.life;
         if (time<0 || time>=1) continue;
         const x=card.left+card.width*part.origin;
         const y=card.top+card.height*.60;
-        if (part.kind==='collect') {
+        if (part.kind==='seal') {
+          const launch=sealOrigin.left+sealOrigin.width*.5;
+          const rise=sealOrigin.top+sealOrigin.height*.5;
+          const u=time*time;
+          const arc=Math.sin(time*Math.PI);
+          const flyX=launch+(sealHud.left+sealHud.width*.5-launch)*u+arc*part.vx;
+          const flyY=rise+(sealHud.top+sealHud.height*.5-rise)*u-arc*part.vy;
+          paintSeal(ctx,flyX,flyY,part.size*(1-time*.38),age*16,clamp(time*12));
+        } else if (part.kind==='collect') {
           const u=time*time;
           const flyX=x+(targetX-x)*u+Math.sin(time*Math.PI)*part.vx;
           const flyY=y+(targetY-y)*u-Math.sin(time*Math.PI)*part.vy;
@@ -93,7 +118,7 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     frame=requestAnimationFrame(tick);
   }
 
-  function sync(value,{animate=false,result,loot=false}={}) {
+  function sync(value,{animate=false,result,loot=false,seals=0}={}) {
     if (value===balance && !result) return;
     finish();
     const from=shown;
@@ -121,6 +146,10 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     } else if (tone==='loss') {
       for (let i=0;i<9;i++) particles.push({kind:'ember',origin:random(.19,.81),delay:random(.08,.27),
         life:random(.34,.58),vx:random(-64,64),vy:random(-42,22),size:random(2,4)});
+    }
+    for (let index=0;index<seals;index++) {
+      particles.push({kind:'seal',delay:.12+index/Math.max(1,seals)*.54,life:random(.56,.84),
+        vx:random(22,95)*(index%2===0?-1:1),vy:random(24,99),size:random(2.3,3.6)});
     }
     if (!gain && particles.length===0) return;
     const countAt=gain>0 && !loot ? .63 : 0;

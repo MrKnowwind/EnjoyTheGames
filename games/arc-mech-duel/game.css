@@ -139,9 +139,10 @@ main { min-height: 100dvh; background: #1c1824; }
 }
 #wallet { position: relative; color: #ffd37e; background: linear-gradient(115deg,#49302c,#2d2337 80%); border-color:#a77551; }
 #coins { display: inline-block; min-inline-size: 3ch; text-shadow: 0 2px #3d202a; }
+.hud-amount { position:relative; display:inline-block; }
 :is(#coin-delta,#seal-delta) {
-  position: absolute; z-index: 7; top: 83%; right: .24rem; color: #fff2bd;
-  padding: .14em .38em; font: 900 1em/1.1 ui-monospace,monospace; pointer-events: none;
+  position:absolute; z-index:7; top:100%; left:50%; translate:-50% 0; color:#fff2bd;
+  font:900 1em/1.1 ui-monospace,monospace; pointer-events:none;
   text-shadow:0 1px 2px #180e22,0 0 5px #180e22;
 }
 #coin-delta { animation: coin-delta .62s ease-out both; }
@@ -150,7 +151,7 @@ main { min-height: 100dvh; background: #1c1824; }
 #wallet[data-pulse="loss"], #wallet[data-pulse="spend"] { --pulse-tone: #ff977d; }
 #wallet[data-pulse] { animation: wallet-flash .49s ease-out both; }
 #wallet[data-pulse] #coins { color: var(--pulse-tone,#fff1ac); animation: wallet-number .46s cubic-bezier(.19,.85,.32,1) both; }
-#wallet[data-pulse="spend"] #coin-delta { color:#ffae95; }
+#wallet:is([data-pulse="spend"],[data-pulse="loss"]) #coin-delta { color:#ffae95; }
 #win-streak {
   --streak-glow:#ffb253; position:relative; z-index:7; flex:none;
   border-color:#dc9553; background:linear-gradient(105deg,#593028 0%,#392539 76%);
@@ -376,6 +377,8 @@ main { min-height: 100dvh; background: #1c1824; }
 #verdict-summary { display:flex; align-items:center; justify-content:center; gap:.42rem; min-width:0; line-height:1; }
 #verdict-summary .coin-icon { font-size:clamp(1rem,3vw,1.65rem); }
 #verdict-amount { font:950 clamp(1.5rem,5.2vw,2.55rem)/1 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+#verdict-seals { display:inline-flex; align-items:center; gap:.3em; margin-inline-start:.3em;
+  color:#f6ccff; font:900 clamp(1rem,3.8vw,1.75rem)/1 ui-monospace,monospace; }
 .verdict-balance { width:100%; border-top:1px solid color-mix(in srgb,var(--verdict-edge) 55%,transparent); padding-top:.35rem; color:#dec7c5; font-size:clamp(.69rem,2vw,.85rem); font-variant-numeric:tabular-nums; }
 .verdict-balance b { color:#fff0d7; }
 #verdict.arriving { animation: verdict-arrive .54s cubic-bezier(.17,.85,.22,1) both; }

@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=chest-priority';
 import { paintShutter } from './battlefield.mjs?v=weather-light';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=treasure-event';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=seal-payout';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=map-music';
@@ -280,6 +280,7 @@ const streakCount = byId('streak-count');
 const sealShop = byId('seal-shop');
 const sealCount = byId('seals');
 const sealDelta = byId('seal-delta');
+const verdictSeals=byId('verdict-seals');
 const itemBar = byId('item-bar');
 const alert = byId('arena-alert');
 const clock = byId('clock');
@@ -324,7 +325,7 @@ let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const coinFeedback = makeCoinFeedback(byId('coin-effects'),byId('wallet'),byId('coins'),
-  byId('coin-delta'),verdict,motion,value=>number.format(value));
+  byId('coin-delta'),verdict,motion,value=>number.format(value),verdictSeals,sealShop.querySelector('.seal-icon'));
 winStreak.addEventListener('animationend',event=>{
   if (event.target===winStreak) winStreak.classList.remove('celebrating');
 });
@@ -904,12 +905,11 @@ function refreshSeals() {
   if (motion.matches) return;
   sealDelta.toggleAttribute('data-spent',amount<0);
   sealDelta.textContent=sign(amount);
-  const offset=amount>0?1:-1;
   sealDelta.animate([
     {transform:'translateY(0) scale(.82)',opacity:0},
-    {transform:`translateY(${7*offset}px) scale(1.14)`,opacity:1,offset:.22},
+    {transform:'translateY(6px) scale(1.14)',opacity:1,offset:.22},
     {opacity:1,offset:.72},
-    {transform:`translateY(${19*offset}px)`,opacity:0},
+    {transform:'translateY(15px)',opacity:0},
   ],{duration:830,easing:'ease-out'}).onfinish=()=>{sealDelta.hidden=true;};
 }
 
@@ -919,7 +919,7 @@ function update() {
   game.dataset.phase = state.phase.toLowerCase();
   byId('round').textContent = state.round+' / 10';
   updateStreak(state.streak);
-  refreshSeals();
+  if (verdictDelay<=0) refreshSeals();
   const scouting = state.phase==='SCOUT';
   const watching = state.phase==='FIGHT';
   for (const [side,{meter}] of healthMeters.entries()) {
@@ -1018,12 +1018,15 @@ function update() {
     byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'获胜':tone==='loss'?'失利':outcome;
     byId('verdict-summary').hidden=!state.stake;
     byId('verdict-amount').textContent=sign(state.net<0?state.net:state.returned);
+    verdictSeals.hidden=!state.sealsEarned;
+    verdictSeals.lastElementChild.textContent=state.sealsEarned?sign(state.sealsEarned):'';
     byId('verdict-balance').textContent=number.format(state.chips);
     if (!verdict.classList.contains('arriving')) verdict.classList.add('arriving');
   } else {
     verdict.classList.remove('arriving','leaving');
   }
-  if (verdictDelay<=0) coinFeedback.sync(state.chips,{animate:watching||settling,result:settling?tone:undefined});
+  if (verdictDelay<=0) coinFeedback.sync(state.chips,{animate:watching||settling,
+    result:settling?tone:undefined,seals:settling?state.sealsEarned:0});
   paint();
   maybeShowTutorial();
   renderTutorial();
@@ -1356,7 +1359,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=streak-seals'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=seal-payout'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

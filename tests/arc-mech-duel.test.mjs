@@ -2558,8 +2558,11 @@ function earnSeals(arena = "COURTYARD",seed=1,rounds=5) {
     duel.start(winner, 0);
     assert.equal(duel.buy("AIRSTRIKE"), false);
     total+=rewards[round-1];
-    assert.equal(settle(duel).seals, total);
+    const result=settle(duel);
+    assert.equal(result.seals, total);
+    assert.equal(result.sealsEarned,rewards[round-1]);
     duel.advance();
+    assert.equal(duel.state().sealsEarned,0);
   }
   return duel;
 }
