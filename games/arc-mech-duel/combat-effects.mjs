@@ -1,3 +1,5 @@
+import {makeStrikes} from './strikes.mjs?v=arcs';
+import {discharge} from './discharge.mjs?v=arcs';
 import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
 
 const TAU = Math.PI*2;
@@ -123,35 +125,16 @@ export function makeCombatEffects(ctx,motion) {
     const elapsed=age-(reduced()?0:value*.065);
     if (elapsed<0 || elapsed>=.48) return;
     const t=elapsed/.48;
-    const dx=x-toX, dy=y-toY, length=Math.hypot(dx,dy)||1;
-    const n=Math.min(10,Math.max(3,Math.ceil(length/9)));
-    const phase=reduced()?0:Math.floor(elapsed*14);
-    ctx.globalAlpha=(1-t)**.66;
-    ctx.lineJoin='bevel';
-    ctx.beginPath(); ctx.moveTo(toX,toY-15);
-    for (let i=1;i<n;i++) {
-      const part=i/n;
-      const zig=(Math.sin(seed+i*14.77+phase*9.1)*3.2+(i%2?3.1:-3.1))*Math.sin(Math.PI*part);
-      ctx.lineTo(Math.round(toX+dx*part-dy/length*zig),Math.round(toY-15+dy*part+dx/length*zig));
+    ctx.globalAlpha=(1-t)**.55;
+    discharge(ctx,toX,toY-15,x,y-14,seed,t,magic?'astral':'plasma',reduced(),magic?1:1.25);
+    if(magic) {
+      const r=4+out(t)*8;
+      diamond(x,y-14,r,'#efadff',1.25);
+      diamond(x,y-14,r*.54,'#fff2bd');
+    } else {
+      oval(x,y,4+12*out(t),2.8+6*out(t),'#a0e6ff',1);
+      if(t<.52) burst('arc',x,y-14,23,tone);
     }
-    ctx.lineTo(x,y-14);
-    ctx.lineWidth=5; ctx.strokeStyle=magic?'#4f3062':'#143551'; ctx.stroke();
-    ctx.lineWidth=2.5; ctx.strokeStyle=tone; ctx.stroke();
-    ctx.lineWidth=1; ctx.strokeStyle=magic?'#ffe6bc':'#f0ffff'; ctx.stroke();
-    if (!magic) {
-      const forkCount=reduced()?1:3;
-      for (let i=0;i<forkCount;i++) {
-        const p=.26+i*.20;
-        const sx=toX+dx*p, sy=toY-15+dy*p;
-        const spread=(i%2?1:-1)*(6+Math.sin(seed+i)*2.5)*(1-t*.48);
-        const tx=sx+dx*.13-dy/length*spread;
-        const ty=sy+dy*.13+dx/length*spread;
-        line(sx,sy,tx,ty,'#5c9cf1a4',1.6);
-        line(tx,ty,tx+dx*.065,ty+dy*.065,'#c0f5ffbc',.72);
-      }
-      oval(x,y,4+9*out(t),2.8+5*out(t),'#a0e6ff',.9);
-    }
-    burst(magic?'holy':'arc',x,y-14,21+9*out(t),tone,0,value%2===1);
     motes(x,y-11,t,seed,tone,7,24);
   }
 
@@ -216,6 +199,16 @@ export function makeCombatEffects(ctx,motion) {
         oval(x,y,radius*(.50+.48*jump),radius*(.50+.48*jump)*.73,color,1.5);
         break;
       case 'slash':
+        if(talent==='ASH_WHEEL') {
+          for(let i=0;i<9;i++) {
+            const a=i*TAU/9+(reduced()?0:t*4);
+            const r=width*.56;
+            line(x+Math.cos(a)*r,impact+Math.sin(a)*r*.64,
+              x+Math.cos(a+.32)*r*.76,impact+Math.sin(a+.32)*r*.49,color,2);
+          }
+        } else {
+          for(const d of [-1,1]) line(x+d*width*.44,impact-15*jump,x-d*width*.28,impact+11*jump,'#ff7076',1.6);
+        }
         burst(art,x,impact,23+width*.66,color,face?.34:-.34,face);
         break;
       case 'quake':
@@ -261,10 +254,8 @@ export function makeCombatEffects(ctx,motion) {
         for (let i=0;i<4;i++) {
           const a=i*TAU/4+seed*.15;
           const tx=x+Math.cos(a)*width*.64, ty=y+Math.sin(a)*width*.29;
-          const mx=mix(x,tx,.49)+Math.sin(a)*6, my=mix(y,ty,.49)-13;
-          line(x,y-2,mx,my,cyan,3.6);
-          line(mx,my,tx,ty,peach,1.6);
-          burst('shard',tx,ty,19,color,a);
+          discharge(ctx,x,y-14,tx,ty,seed+i,t,'plasma',reduced(),.83);
+          diamond(tx,ty,3+3*(1-t),'#c7fcff');
         }
         break;
       case 'fire':
@@ -281,6 +272,18 @@ export function makeCombatEffects(ctx,motion) {
         }
         break;
       case 'ward':
+        if(talent==='RIME_GUARD') {
+          for(let i=-2;i<=2;i++) {
+            const h=(22-Math.abs(i)*5)*rising;
+            stamp('ice',x+i*7,y-h*.5,12,h,i*.28);
+          }
+          break;
+        }
+        if(talent==='WARD') {
+          oval(x,impact,width*.49,width*.63,color,1.3);
+          diamond(x,impact,width*.34,peach,1.4);
+          break;
+        }
         for (const d of [-1,1]) {
           const cx=x+d*(width*.35+(1-rising)*6);
           burst(art,cx,impact,width*.45,color,d*.26,d>0);
@@ -299,6 +302,15 @@ export function makeCombatEffects(ctx,motion) {
         if (talent==='ROSE_GUARD') for (let i=0;i<5;i++) {
           const a=i*TAU/5;
           diamond(x+Math.cos(a)*width*.57,impact+Math.sin(a)*width*.38-7*jump,3,color,2);
+        }
+        if(talent==='ROSE_GUARD') break;
+        if(talent==='AID') {
+          for(const d of [-1,1]) {
+            const px=x+d*(6+7*Math.sin(t*Math.PI));
+            line(x,y-3,px,y-7-20*jump,color,1.3);
+            stamp('bloom',px,y-7-20*jump,12);
+          }
+          break;
         }
         for (let i=-1;i<=1;i++) {
           const py=y-6-22*jump-(i*i)*7;
@@ -349,10 +361,12 @@ export function makeCombatEffects(ctx,motion) {
     motes(x,impact,t,seed,color,size>=42?10:6,size*.88,style==='vortex');
   }
 
+  const strike=makeStrikes(ctx,{line,rect,oval,diamond,stamp,discharge,reduced});
   function attack(fx,t) {
     const {kind,x,y,toX,toY,side,talent,seed}=fx;
     const tech=side===0, tone=tech?cyan:gold;
     const dx=toX-x, dy=toY-y, angle=Math.atan2(dy,dx);
+    if (talent!=='CLOAK' && (kind==='SWING'||kind==='ARROW'||kind==='RUNE') && strike(fx,t)) return;
     if (kind==='SWING') {
       const face=dx<0;
       ctx.globalAlpha=.86*(1-t)**.7;
@@ -420,6 +434,15 @@ export function makeCombatEffects(ctx,motion) {
         const critical=kind==='CRIT', color=side===0?cyan:gold;
         if (t<.84) burst(critical?'impact':side===0?'shieldHit':'impact',x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
         motes(x,y-13,t,seed,color,critical?11:4,critical?31:12);
+        if(!reduced() && (critical || t<.52)) {
+          const angle=Math.atan2(y-fx.toY,x-toX)+seed*.013;
+          const reach=(critical?21:10)*rise;
+          for(const d of [-1,1]) {
+            const a=angle+d*.52;
+            line(x+Math.cos(a)*reach*.3,y-13+Math.sin(a)*reach*.3,
+              x+Math.cos(a)*reach,y-13+Math.sin(a)*reach,critical?peach:color,critical?1.8:1);
+          }
+        }
         if (critical) number(x,y-21-rise*17,value,peach,true);
         break;
       }
@@ -461,7 +484,12 @@ export function makeCombatEffects(ctx,motion) {
             const p=clamp(travel-i*.12);
             rect(mix(toX,x,p),mix(fx.toY,y,p)-11-Math.sin(p*Math.PI)*(10+i*2),2,2,i%2?'#f0aa86':'#be5763');
           }
-        } else if (talent!=='DAWN' && talent!=='ROSE_GUARD') {
+        } else if(talent==='ROSE_GUARD' || side===1 && fx.actor===3) {
+          stamp('petals',x,y-8-rise*13,19);
+        } else if(talent==='DAWN' || side===1 && fx.actor===17) {
+          diamond(x,y-9-rise*12,5,peach);
+          line(x,y-6,x,y-23-rise*7,gold,1.4);
+        } else {
           burst('bloom',x,y-9-12*rise,talent==='AID'?17+rise*8:13+rise*6,'#a9ffbb');
         }
         if(t>.17) number(x,y-19-out((t-.17)/.83)*14,'+'+value,talent==='BLOODAXE'?'#ffc1a2':'#b7ffd1',false);
@@ -475,8 +503,11 @@ export function makeCombatEffects(ctx,motion) {
         line(x-8,y-21,x+8,y-35,'#fff0e4',2.5);
         break;
       case 'FALL':
-        burst('debris',x,y-3,24+rise*13,'#d59e7d');
-        motes(x,y-2,t,seed,'#e3ac88',8,27);
+        if(side===1) {
+          stamp('eclipse',x,y-6-rise*9,22*(1-t));
+          for(const d of [-1,1]) diamond(x+d*rise*8,y-6-rise*19,3*(1-t),violet);
+        } else burst('debris',x,y-3,24+rise*13,'#d59e7d');
+        motes(x,y-2,t,seed,side===1?violet:'#e3ac88',8,27);
         break;
     }
   }
@@ -618,23 +649,11 @@ export function makeCombatEffects(ctx,motion) {
 
   function thunderbolt({x,y,seed},t) {
     const strikeY=y-12;
-    const fork=Math.sin(seed)*5;
     ctx.globalAlpha=(1-t)**.64;
-    if (t<.57) {
-      ctx.beginPath();
-      ctx.moveTo(x-7+fork,strikeY-47);
-      ctx.lineTo(x+5+fork,strikeY-34);
-      ctx.lineTo(x-4,strikeY-25);
-      ctx.lineTo(x+4,strikeY-14);
-      ctx.lineTo(x,strikeY+2);
-      ctx.lineWidth=5; ctx.strokeStyle='#583c9d'; ctx.stroke();
-      ctx.lineWidth=2.4; ctx.strokeStyle='#c4a3ff'; ctx.stroke();
-      ctx.lineWidth=1.1; ctx.strokeStyle='#fff0c8'; ctx.stroke();
-      if (!reduced()) {
-        line(x-4,strikeY-25,x-12,strikeY-17,'#c598f6',1);
-        line(x+4,strikeY-14,x+11,strikeY-8,'#e4b4fa',1);
-      }
-    }
+    const sx=x+Math.sin(seed)*9, sy=strikeY-48;
+    diamond(sx,sy,4+out(t)*6,'#e795ff');
+    oval(sx,sy,13,3,'#fff0c8');
+    discharge(ctx,sx,sy,x,strikeY,seed,t/.76,'astral',reduced(),1.18);
     const r=6+9*out(t);
     oval(x,y-2,r,r*.47,'#d5a6f8',1.2);
     motes(x,strikeY,t,seed,'#f5c6e5',6,19);
@@ -709,9 +728,32 @@ export function makeCombatEffects(ctx,motion) {
       }
       return;
     }
-    const color=kind==='RAGE'?crimson:talent==='VENOM'?'#ccf17e':side===0?cyan:gold;
+    if(talent==='RAGE' && (kind==='DEATHRATTLE'||kind==='RAGE')) {
+      const death=kind==='DEATHRATTLE';
+      const r=death?fx.radius*p:18*p;
+      for(let i=0;i<4;i++) {
+        const a=i*TAU/4+seed;
+        const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.73;
+        discharge(ctx,x,y-14,px,py,seed+i,t,'plasma',reduced(),.76);
+        diamond(px,py,3*(1-t),'#bdf9ff');
+      }
+      oval(x,y,r,r*.73,cyan);
+      return;
+    }
+    if(kind==='RAGE') {
+      const color=talent==='EXECUTE'?gold:talent==='BLOODAXE'?crimson:'#ff9153';
+      for(const d of [-1,1]) {
+        const px=x+d*(10+p*4);
+        if(talent==='BLOODAXE') stamp('redSweep',px,y-11-p*7,24,28,d*.45,d<0);
+        else if(talent==='EXECUTE') diamond(px,y-8-p*18,5,color,1.6);
+        else stamp('ember',px,y-8-p*14,talent==='SAWBLADE'?15:23);
+      }
+      motes(x,y-12,t,seed,color,9,28,true);
+      return;
+    }
+    const color=talent==='VENOM'?'#ccf17e':side===0?cyan:gold;
     const art=kind==='REBIRTH'?(side===0?'shard':'holy'):
-      kind==='RAGE'?'redSweep':talent==='VENOM'?'venom':'arc';
+      talent==='VENOM'?'venom':'arc';
     const r=12+38*p;
     oval(x,y,r,r*.44,color,2.8);
     if (kind==='REBIRTH') {
@@ -786,10 +828,11 @@ export function makeCombatEffects(ctx,motion) {
         const px=Math.cos(angle)*radius, py=Math.sin(angle)*radius;
         line(px*.88,py*.88,px*.98,py*.98,'#d5efff',1);
         if (!orbital) {
-          const bend=angle+.14;
-          const r=radius*(.56+.08*Math.sin(i*1.7+spin*3));
-          line(px*.81,py*.81,Math.cos(bend)*r,Math.sin(bend)*r,'#7d91fa',1.3);
-          line(Math.cos(bend)*r,Math.sin(bend)*r,px*.41,py*.41,'#d0ddff',.8);
+          diamond(px*.81,py*.81,2.3,'#b1dbff');
+          if(i%3===0) {
+            const phase=reduced()?.3:(time*1.6+i*.12)%1;
+            discharge(ctx,px*.81,py*.81,-py*.26,px*.26,i,phase,'plasma',reduced(),.64);
+          }
         }
       }
       oval(0,0,radius*.42,radius*.42,orbital?'#4698cc':'#7779d3',.8);

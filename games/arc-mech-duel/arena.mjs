@@ -1,12 +1,12 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=ground-fields';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=arcs';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
-import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
+import {makeThreatEffects} from './threat-effects.mjs?v=arcs';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=weather-light';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=arcs';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arcs';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=arcs';
 import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
 import {paintChest,paintChestLoot} from './treasure-effects.mjs?v=chest-priority';
 

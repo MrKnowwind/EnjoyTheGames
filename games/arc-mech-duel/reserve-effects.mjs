@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=ground-fields';
+import {discharge} from './discharge.mjs?v=arcs';
+import {floorY} from './combat-effects.mjs?v=arcs';
 
 const TAU=Math.PI*2;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -208,6 +209,25 @@ export function makeReserveEffects(ctx,reduced) {
       shell(fx,p,kind==='BOULDER_THROW');
     } else if (['SPIDER_BLAST','MORTAR_BURST','BOULDER_HIT'].includes(kind)) {
       if (!reduced() || p<.4) dirt(x,y,r,p,seed,kind==='BOULDER_HIT'?ash:amber);
+      if(kind==='BOULDER_HIT') {
+        for(let i=0;i<5;i++) {
+          const a=seed+i*TAU/5, dx=Math.cos(a)*r,dy=Math.sin(a)*r*.73;
+          const q=1-(1-p)**3;
+          line([[x,y],[x+dx*.51*q+dy*.12,y+dy*.51*q],[x+dx*q,y+dy*q]],'#543d38',2);
+          box(x+dx*q,y+dy*q-8*Math.sin(Math.PI*p),4,3,ash);
+        }
+      } else if(kind==='SPIDER_BLAST') {
+        for(let i=0;i<6;i++) {
+          const a=i*TAU/6+seed,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.73;
+          line([[x+dx*p*.5,y+dy*p*.5],[x+dx*p,y+dy*p]],i%2?white:'#ff6246',1.6);
+        }
+      } else {
+        for(let i=-1;i<=1;i++) {
+          const lift=r*(1-Math.abs(i)*.38)*Math.sin(Math.PI*p);
+          box(x+i*r*.26-2,y-lift,4,5,'#fc883e');
+          box(x+i*r*.26-1,y-lift,2,3,white);
+        }
+      }
       const bloom=r*(.11+.40*Math.sin(.76*Math.PI*p));
       if (p<.5) {
         ctx.globalAlpha*=.90*(1-p*1.5);
@@ -235,11 +255,10 @@ export function makeReserveEffects(ctx,reduced) {
       }
       dirt(px,py,11,p,seed,wind,7);
     } else if (kind==='STORM_BOLT') {
-      const path=[[x+8,y-64],[x-4,y-48],[x+3,y-33],[x-6,y-20],[x+2,y-11],[x,y]];
-      if (p<.60) {
-        line(path,lilac,4);
-        line(path,wind,1.7);
-        line([[x+3,y-33],[x+14,y-22],[x+11,y-17]],wind,.8);
+      discharge(ctx,x+Math.sin(seed)*18,y-86,x,y,seed,p/.74,'squall',reduced(),1.12);
+      for(let i=0;i<3;i++) {
+        const angle=i*TAU/3+(reduced()?0:p*4);
+        arc(x,y-3,r*(.5+p),r*(.28+p*.6),wind,angle,angle+1.35,1.25);
       }
       dirt(x,y,r,p,seed,wind,9);
     } else if (kind==='WIND_PULL') {

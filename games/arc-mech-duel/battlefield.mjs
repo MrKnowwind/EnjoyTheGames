@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=battlefields';
+import {discharge} from './discharge.mjs?v=arcs';
+import {floorY} from './combat-effects.mjs?v=arcs';
 
 function polygon(ctx, points, color) {
   ctx.beginPath();
@@ -342,19 +343,7 @@ export function paintWeatherSky(ctx,state,time,reduced) {
     if (!landed || age>.42) continue;
     const ground=floorY(y);
     ctx.globalAlpha=(1-age/.42)*(reduced?.58:1);
-    const path=new Path2D();
-    path.moveTo(x+12,0);
-    path.lineTo(x+5,ground*.32);
-    path.lineTo(x+10,ground*.45);
-    path.lineTo(x-4,ground*.70);
-    path.lineTo(x+2,ground*.77);
-    path.lineTo(x,ground);
-    ctx.strokeStyle='#838dff';
-    ctx.lineWidth=5;
-    ctx.stroke(path);
-    ctx.strokeStyle='#f7faff';
-    ctx.lineWidth=1.6;
-    ctx.stroke(path);
+    discharge(ctx,x+12,0,x,ground,x*7+y,age/.42,'sky',reduced,1.36);
   }
   ctx.restore();
 }

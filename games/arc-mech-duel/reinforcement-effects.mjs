@@ -1,4 +1,4 @@
-import {floorY} from './combat-effects.mjs?v=solar-fire';
+import {floorY} from './combat-effects.mjs?v=arcs';
 
 const blue=['#284165','#408fc6','#7de3ff','#e7ffff'];
 const violet=['#3b275b','#7654a0','#d7afff','#fff1fc'];
@@ -381,20 +381,46 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     const mx=x+facing*offset,my=y-height;
     const heavy=talent==='AUTOCANNON';
     const near=ease(t*.88),far=ease(Math.max(0,t-tail)*.88);
-    line(mix(mx,toX,far),mix(my,toY-9,far),mix(mx,toX,near),mix(my,toY-9,near),gold[2],heavy?2:1);
+    const turret=talent==='FIELD_TURRET', pistol=talent==='PISTOL';
+    const light=turret?blue:pistol?green:gold;
+    const px=mix(mx,toX,near), py=mix(my,toY-9,near);
+    line(mix(mx,toX,far),mix(my,toY-9,far),px,py,light[2],heavy?2:1);
+    if(heavy) {
+      line(px-facing*6,py-2,px,py,gold[3]);
+      line(px-facing*6,py+2,px,py,gold[3]);
+    } else if(turret) ellipse(px,py,3,.8,blue[3],false);
+    else if(pistol) dot(px,py,3,light[3]);
+    else if(talent==='GATLING') line(px-facing*7,py+3,px-facing*2,py+3,gold[3]);
     if(t<.34) {
-      dot(mx-2,my-2,heavy?5:4,gold[1]);
-      line(mx,my,mx+facing*(heavy?9:6),my-1,gold[3],2);
+      dot(mx-2,my-2,heavy?5:4,light[1]);
+      line(mx,my,mx+facing*(heavy?9:6),my-1,light[3],2);
       if(heavy) line(mx,my,mx+facing*4,my-4,gold[2]);
     }
-    if(t>.32) debris(toX,toY-9,heavy?11:6,t,gold,seed,heavy?7:3,5);
+    if(t>.32) debris(toX,toY-9,heavy?11:6,t,light,seed,heavy?7:3,5);
     if(t<.77&&talent!=='FIELD_TURRET') dot(mx-facing*(3+t*8),my-1-5*Math.sin(t*Math.PI),2,gold[2]);
   }
 
   function sweep(fx,t,colors,talent) {
     const {x,y,toX,toY,seed}=fx;
     const a=Math.atan2(toY-y,toX-x);
-    const reach=talent==='MAGIC_GLOVE'?16:13;
+    const reach=16;
+    const dx=Math.cos(a),dy=Math.sin(a)*.73;
+    if(talent==='HORN_RABBIT') {
+      const d=7+ease(t)*13;
+      line(x+dx*6,y-7+dy*6,x+dx*d,y-7+dy*d,'#ffe2fc',2);
+      dot(x+dx*d,y-7+dy*d,3,'#fff6cd');
+      return;
+    }
+    if(talent==='GRIFFIN') {
+      for(let i=-1;i<=1;i++) {
+        const d=8+ease(t)*10;
+        const px=x+dx*d-dy*i*5,py=y-10+dy*d+dx*i*4;
+        line(px-dx*8,py-dy*8-4,px,py,gold[2],2);
+        line(px-dx*5,py-dy*5-2,px,py,gold[3]);
+      }
+      return;
+    }
+    ellipse(x+dx*reach,y-8+dy*reach,3+ease(t)*7,.8,violet[2],false);
     const span=.95;
     const swing=ease(t)*span;
     for(let i=0;i<11;i++) {
@@ -530,7 +556,13 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       }
     } else if(talent==='GARGOYLE'||talent==='GRIFFIN') {
       bloom(toX,toY,radius,t,talent==='GARGOYLE'?dust:violet,seed,'land');
-      if(talent==='GRIFFIN') debris(toX,toY,radius*.91,t,dust,seed+17,8,15);
+      if(talent==='GRIFFIN') {
+        for(const d of [-1,1]) for(let i=0;i<3;i++) {
+          const px=toX+d*radius*ease(t)*(.4+i*.23), py=toY-4-i*3;
+          line(px,py,px+d*6,py-5,gold[3],2);
+          line(px,py,px+d*2,py-6,violet[2]);
+        }
+      } else debris(toX,toY,radius*.91,t,dust,seed+17,8,15);
     } else if(talent==='VINE') {
       bloom(toX,toY,radius,t,green,seed,'burst');
       for(let i=0;i<7;i++) {

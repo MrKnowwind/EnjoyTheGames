@@ -1,5 +1,5 @@
-import { loadSprites, makeArena } from './arena.mjs?v=chest-priority';
-import { paintShutter } from './battlefield.mjs?v=weather-light';
+import { loadSprites, makeArena } from './arena.mjs?v=arcs';
+import { paintShutter } from './battlefield.mjs?v=arcs';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=reward-fountain';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';

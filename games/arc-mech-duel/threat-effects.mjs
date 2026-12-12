@@ -1,3 +1,4 @@
+import {discharge} from './discharge.mjs?v=arcs';
 const PI=Math.PI, TAU=2*PI;
 const colors=['#6ed5ff','#d19bff'];
 const clamp=n=>Math.min(1,Math.max(0,n));
@@ -341,24 +342,35 @@ export function makeThreatEffects(ctx,reduced) {
         ring(toX,toY,r,r*.73,tone,1.9);
         return;
       }
-      if(talent==='ANCHOR'||talent==='QUAKE') {
-        for(let i=0;i<6;i++) {
-          const a=i*TAU/6, dx=Math.cos(a)*radius*p, dy=Math.sin(a)*radius*p*.73;
-          path([[toX+dx*.60,toY+dy*.60],[toX+dx,toY+dy],[toX+dx*.90,toY+dy-5]],null,
-            talent==='QUAKE'?'#fee2a5':'#b5f2ff',1.7);
+      if(talent==='ANCHOR') {
+        for(let i=0;i<4;i++) {
+          const a=i*TAU/4+PI/4;
+          const dx=Math.cos(a)*radius,dy=Math.sin(a)*radius*.73;
+          const k=1-p*.65;
+          line(toX+dx,toY+dy,toX+dx*k,toY+dy*k,'#87d9fb',1.3);
+          gem(toX+dx*k,toY+dy*k,3,'#d8ffff');
+        }
+        ring(toX,toY,radius*(1-p),radius*.73*(1-p),'#95ffff',1);
+      } else if(talent==='QUAKE') {
+        for(let i=0;i<7;i++) {
+          const a=i*TAU/7+seed, dx=Math.cos(a)*radius*p, dy=Math.sin(a)*radius*p*.73;
+          const crack=[[toX,toY],[toX+dx*.36-dy*.16,toY+dy*.36],[toX+dx*.6,toY+dy*.66+dx*.12],[toX+dx,toY+dy]];
+          path(crack,null,'#402b35',3.3);
+          path(crack,null,'#fee2a5',1.2);
         }
       } else if(talent==='BLOOD_MOON') {
         const swirl=radius*(1-.78*p);
         for(const a of [p*2.4,p*2.4+PI]) ring(toX,toY,swirl,swirl*.73,'#f59abd',2.5,a,a+1.46);
         gem(toX,toY-12-7*p,7*(1-t),'#ffd2e9');
       } else {
-        for(let i=-2;i<=2;i++) {
-          const px=toX+i*radius*.32;
-          const py=toY-4+Math.abs(i%2)*6;
-          const high=20*(1-Math.abs(i)*.18)*Math.sin(PI*clamp(t*1.35));
-          path([[px-4,py],[px+2,py-high*.56],[px-3,py-high],[px+4,py-high*.43],[px+6,py]],
-            '#82d9fd80','#b9edff',1,true);
+        const quiet=reduced();
+        for(let i=0;i<4;i++) {
+          const a=i*PI/2+.38;
+          const px=toX+Math.cos(a)*radius*p,py=toY+Math.sin(a)*radius*p*.73;
+          discharge(ctx,toX,toY-18,px,py,seed+i,t,'plasma',quiet,.8);
+          gem(px,py,3*(1-t),'#aafaff');
         }
+        discharge(ctx,toX-12,toY-69,toX,toY-14,seed,t/.74,'plasma',quiet,1.22);
       }
       scatter(toX,toY,13,radius,t,tone,seed);
       return;
