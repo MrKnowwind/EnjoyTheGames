@@ -1,12 +1,12 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=arcs';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.1';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
+import {makeWardEffects} from './ward-effects.mjs?v=1.0.1';
 import {makeThreatEffects} from './threat-effects.mjs?v=arcs';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=arcs';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.1';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arcs';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=arcs';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.1';
 import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
 import {paintChest,paintChestLoot} from './treasure-effects.mjs?v=chest-priority';
 
@@ -519,6 +519,13 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   }
 
   function paintEffect(fx,back,units) {
+    if (fx.kind==='CAST' && reserveCue(fx.kind,fx.talent)) {
+      if(back) return;
+      const caster=units.find(unit=>unit.id===fx.actorId);
+      if(!caster?.recruitPose || caster.hp<=0) return;
+      fx.x=caster.x;
+      fx.y=floorY(caster.y);
+    }
     if (fx.kind==='CHEST_OPEN') {
       if (!back) paintChestLoot(ctx,fx,reducedMotion.matches);
       return;
@@ -633,7 +640,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
             const endY=floorY(ally.y)-10;
             ctx.beginPath();
             ctx.moveTo(repairer.x,startY);
-            ctx.lineTo(ally.x,endY);
+            const bend=Math.min(14,Math.abs(ally.x-repairer.x)*.18);
+            ctx.quadraticCurveTo((repairer.x+ally.x)/2,(startY+endY)/2-bend,ally.x,endY);
             ctx.strokeStyle='#4dedc26b';
             ctx.lineWidth=2.4;
             ctx.stroke();
@@ -642,7 +650,10 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
             ctx.stroke();
             if (!reducedMotion.matches) {
               const progress=(animationTime*1.55+id*.17)%1;
-              fill(repairer.x+(ally.x-repairer.x)*progress,startY+(endY-startY)*progress,2,2,'#e2fff6');
+              const px=repairer.x+(ally.x-repairer.x)*progress;
+              const py=startY+(endY-startY)*progress-2*bend*progress*(1-progress);
+              fill(px-2,py,5,1,'#bcffdc');
+              fill(px,py-2,1,5,'#e2fff6');
             }
           }
         }
@@ -682,11 +693,11 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         else paintUnit(unit,animationTime);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
-      for (const fx of effects) if (!fx.prominent) paintEffect(fx,false);
+      for (const fx of effects) if (!fx.prominent) paintEffect(fx,false,state.units);
       let settlement;
       for (const fx of effects) {
         if (fx.kind==='RESULT') settlement=fx;
-        else if (fx.prominent) paintEffect(fx,false);
+        else if (fx.prominent) paintEffect(fx,false,state.units);
       }
       paintSupportSky(ctx,state.support,reducedMotion.matches);
       warden.arrival(state.wardenArrival,true,reducedMotion.matches);

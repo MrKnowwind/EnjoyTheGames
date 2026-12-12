@@ -616,11 +616,27 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     } else if(cast && talent==='LASER_BLADE') {
       chargeBlade(fx,t);
     } else if(cast) {
-      const colors=side===0?blue:violet;
-      bloom(x,y,talent==='VOID_JELLY'?30:17,t,colors,seed,'burst');
-      for(let i=0;i<5;i++) {
-        const offset=(i-2)*4;
-        line(x+offset,y-3,x+offset,y-8-(12+Math.abs(offset))*Math.sin(t*Math.PI),colors[2]);
+      const q=ease(t);
+      if(talent==='ENGINEER') {
+        const span=5+7*q;
+        ellipse(x,y,span,.48,blue[2],false);
+        for(const d of [-1,1]) {
+          line(x+d*span,y,x+d*span,y-15*q,blue[1]);
+          line(x+d*span,y-15*q,x+d*span*.56,y-15*q,blue[3]);
+        }
+        line(x-span,y-14*t,x+span,y-14*t,blue[2]);
+      } else if(talent==='EXOSUIT') {
+        for(const d of [-1,1]) {
+          const px=x+d*(20-8*q);
+          for(let i=0;i<3;i++) line(px,y-9-i*5,px+d*4,y-12-i*5,i===1?gold[3]:gold[2],2);
+          dot(px,y-26,3,blue[3]);
+        }
+      } else {
+        for(let i=0;i<3;i++) {
+          const phase=(t+i/3)%1;
+          ellipse(x,y-5-17*phase,6+11*phase,.41,i===0?blue[2]:violet[2],false);
+        }
+        debris(x,y-9,15,t,violet,seed,6,14);
       }
     }
     ctx.restore();

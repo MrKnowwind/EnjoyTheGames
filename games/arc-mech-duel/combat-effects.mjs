@@ -138,11 +138,58 @@ export function makeCombatEffects(ctx,motion) {
     motes(x,y-11,t,seed,tone,7,24);
   }
 
-  function windup({x,y,talent,side,age,duration},t) {
+  function windup({x,y,toX,toY,talent,side,age,duration,seed},t) {
     const tech=side===0, r=19-8*out(t);
     const tone=skills[talent]?.[2] ?? (tech?cyan:violet);
     ctx.globalAlpha=.65+.32*t;
-    if (tech) {
+    const spin=reduced()?0:t*Math.PI;
+    if(talent==='VINE') {
+      const px=mix(x,toX,t),py=mix(y,toY,t);
+      line(x,y,px,py,'#385133',2.5);
+      line(x,y-1,px,py-1,'#bcd570');
+      stamp('bloom',px,py-3,10+5*t);
+    } else if(talent==='CHAIN'||talent==='RAGE'||talent==='FROST') {
+      const magic=talent==='CHAIN';
+      const cy=y-(magic?26:14);
+      if(magic) diamond(x,cy,r*.57,tone);
+      else bracket(x,cy,r,r*.63,tone);
+      for(const d of [-1,1]) {
+        const dx=d*r,dy=Math.sin(spin*2)*d*6;
+        if(talent==='FROST') stamp('shard',x+dx,cy+dy,11);
+        else discharge(ctx,x+dx,cy+dy,x,cy,seed+d,t*.55,magic?'astral':'plasma',reduced(),.65);
+      }
+    } else if(talent==='BIND') {
+      for(const d of [-1,1]) {
+        for(let i=0;i<4;i++) diamond(x+d*(r-i*2),y-2-i*5,2.6,'#d3a0ff');
+      }
+    } else if(talent==='VENOM'||talent==='AID'||talent==='ROSE_GUARD') {
+      const art=talent==='VENOM'?'venom':talent==='AID'?'bloom':'petals';
+      for(let i=0;i<3;i++) {
+        const a=spin+i*TAU/3;
+        stamp(art,x+Math.cos(a)*r,y-6-t*10+Math.sin(a)*r*.45,11);
+      }
+    } else if(talent==='EMBER'||talent==='SOLAR_FIREBALL') {
+      stamp('flame',x,y-17-9*t,11+10*t,15+12*t);
+      if(talent==='SOLAR_FIREBALL') oval(x,y-26,17-t*7,6,gold);
+    } else if(talent==='GARGOYLE'||talent==='GRIFFIN') {
+      for(const d of [-1,1]) for(let i=0;i<3;i++) {
+        const px=x+d*(7+i*5);
+        if(talent==='GRIFFIN') line(px,y-3,px+d*5,y-8-7*t,peach);
+        else rect(px,y-3-(i+1)*t*3,3,3,'#c3a991');
+      }
+    } else if(talent==='VOLLEY'||talent==='PIERCE'||talent==='BUCKSHOT') {
+      const count=talent==='VOLLEY'?3:talent==='PIERCE'?1:5;
+      for(let i=0;i<count;i++) {
+        const py=y-14+(i-(count-1)*.5)*4;
+        line(x-r,py,x+r,py,tone+'74',1);
+        rect(x-r+2*r*t,py-1,3,2,peach);
+      }
+    } else if(talent==='ASH_WHEEL'||talent==='BLOODAXE') {
+      stamp(talent==='BLOODAXE'?'redSweep':'sweep',x,y-13,30,30,spin);
+    } else if(talent==='ECLIPSE'||talent==='NIGHTFALL') {
+      stamp('eclipse',x,y-24,13+13*t);
+      if(talent==='NIGHTFALL') for(const d of [-1,1]) diamond(x+d*r,y-9,4,violet);
+    } else if (tech) {
       bracket(x,y-12,r,r*.64,tone,1.6);
       line(x-r,y+1,x+r,y+1,'#174352',3);
       line(x-r,y+1,x-r+2*r*t,y+1,tone,1.5);
@@ -380,15 +427,35 @@ export function makeCombatEffects(ctx,motion) {
         oval(px,py-3,reach,reach*.30,'#65dbf3c8',.85);
         if (!reduced()) motes(px,center,t,seed+side,'#81e5ff',6,18);
       }
+    } else if (kind==='DASH' && !tech) {
+      const venom=fx.actor===11||talent==='VENOM', blood=talent==='BLOODAXE';
+      const color=venom?'#cce975':blood?'#ff725b':'#bb88ff';
+      const q=out(t);
+      if(venom) {
+        for(let i=0;i<4;i++) {
+          const u=clamp(q-i*.19);
+          stamp('venom',x+dx*u,y+dy*u-7,16-i*2);
+        }
+      } else if(blood) {
+        for(const d of [-1,1]) line(x,y-11,toX,toY-11+d*6*q,color,1.6);
+        stamp('redSweep',toX,toY-14,26,26,angle);
+      } else {
+        for(const u of [0,1]) {
+          const px=x+dx*u,py=y+dy*u-13;
+          oval(px,py,2+5*(1-t),13,color);
+          diamond(px,py,9*(1-t),peach);
+        }
+        line(x,y-12,x+dx*q,y-12+dy*q,'#9969da91',2);
+      }
     } else if (kind==='DASH' || kind==='KNOCKBACK') {
-      const dash=kind==='DASH', magic=dash&&!tech;
-      const color=magic?violet:dash?tone:gold;
+      const dash=kind==='DASH';
+      const color=dash?tone:gold;
       for (let i=0;i<(reduced()?1:3);i++) {
         const p=out(t)*.58+i*.14;
         const ux=mix(x,toX,p), uy=mix(y,toY,p)-4-i*3;
         line(ux,uy,ux+dx*.22,uy+dy*.22,color,2.3-i*.5);
       }
-      if (dash && t<.61) burst(magic?'eclipse':'reticle',toX,toY-10,magic?28:22,color,angle);
+      if (dash && t<.61) burst('reticle',toX,toY-10,22,color,angle);
       if (!dash) burst('debris',toX,toY-4,18+out(t)*9,color,0,dx<0);
       motes(toX,toY-5,t,seed,color,5,17);
     } else if (talent==='CLOAK') {
@@ -542,7 +609,10 @@ export function makeCombatEffects(ctx,motion) {
         line(x-13+rise*9,y-h,x+12-rise*7,y-h,'#8dcccd',1.35);
       }
     } else if(kind==='ROOT') {
-      if(t<.46) burst('eclipse',x,y-6,19+rise*7,violet);
+      for(const d of [-1,1]) for(let i=0;i<5;i++) {
+        const px=x+d*(i-2)*5;
+        diamond(px,y-2-i*rise*3,3.4,i%2?violet:peach,1.1);
+      }
       motes(x,y-2,t,seed,'#d3a0ff',7,18,true);
     } else if(kind==='PRAY') {
       const height=18+rise*18;
@@ -590,6 +660,10 @@ export function makeCombatEffects(ctx,motion) {
       oval(x,y,radius*(.32+rise*.68),radius*(.25+rise*.46),'#e8a666',1.2);
       oval(x,y,radius*(.22+rise*.51),radius*(.16+rise*.37),'#72bfe8',.85);
       if(t<.63) burst('impact',x,y-4,15+rise*7,'#ffd093');
+      if(!reduced()) for(let i=0;i<5;i++) {
+        const a=i*TAU/5+seed, dx=Math.cos(a)*radius*rise,dy=Math.sin(a)*radius*rise*.73;
+        line(x+dx*.42,y+dy*.42,x+dx,y+dy-7*(1-t),i%2?peach:gold,1.3);
+      }
       motes(x,y-4,t,seed,'#e7b08a',6,19);
     } else if(talent==='MISSILE_SALVO') {
       const p=out(t);
@@ -751,21 +825,42 @@ export function makeCombatEffects(ctx,motion) {
       motes(x,y-12,t,seed,color,9,28,true);
       return;
     }
-    const color=talent==='VENOM'?'#ccf17e':side===0?cyan:gold;
-    const art=kind==='REBIRTH'?(side===0?'shard':'holy'):
-      talent==='VENOM'?'venom':'arc';
-    const r=12+38*p;
-    oval(x,y,r,r*.44,color,2.8);
-    if (kind==='REBIRTH') {
-      for (let i=-1;i<=1;i++) {
-        const px=x+i*15;
-        line(px,y-51*(1-t),px,y,color,3.5);
-        burst(art,px,y-14-25*(1-t),21+15*p,color,i*.18);
+    if(kind==='REBIRTH') {
+      const titan=talent==='QUAKE', ink=titan?cyan:violet;
+      const lift=out(t/.43);
+      if(titan) {
+        // Armour plates lock from the feet up, then vent outward.
+        for(const d of [-1,1]) for(let i=0;i<4;i++) {
+          const q=out((t-i*.06)/.34);
+          const px=x+d*(31-13*q),py=y-4-i*7-6*q;
+          line(px,py,px+d*5,py-4,'#225176',4);
+          line(px,py-1,px+d*5,py-5,ink,1.6);
+          rect(px-1,py-2,2,2,peach);
+        }
+        bracket(x,y-17,22,19,'#99f3ff',1.4);
+        line(x-19,y-38*lift,x+19,y-38*lift,'#bbfcff',1.3);
+      } else {
+        const cy=y-18-18*lift;
+        stamp('eclipse',x,cy,17+17*lift);
+        for(let i=0;i<6;i++) {
+          const a=i*TAU/6+(reduced()?0:p*2);
+          diamond(x+Math.cos(a)*23,cy+Math.sin(a)*10,3,ink);
+        }
+        for(const d of [-1,1]) {
+          const px=x+d*(14+10*p);
+          line(px,y,px+d*5,cy+5,'#7243ac',3);
+          line(px,y,px+d*5,cy+5,'#e4c6ff',1);
+        }
       }
-    } else {
-      burst(art,x,y-19,kind==='DEATHRATTLE'?43:36,color);
+      oval(x,y,9+26*p,4+11*p,ink,1.6);
+      motes(x,y-13,t,seed,ink,13,36,!titan);
+      return;
     }
-    motes(x,y-13,t,seed,color,kind==='REBIRTH'?16:11,43);
+    const color=talent==='VENOM'?'#ccf17e':side===0?cyan:gold;
+    const r=12+38*p;
+    oval(x,y,r,r*.44,color,2);
+    burst(talent==='VENOM'?'venom':'arc',x,y-19,kind==='DEATHRATTLE'?43:36,color);
+    motes(x,y-13,t,seed,color,11,43);
   }
 
   function drawEffect(fx,back) {
@@ -776,9 +871,17 @@ export function makeCombatEffects(ctx,motion) {
     ctx.globalAlpha=1-t*.88;
     if (kind==='MINE_BLAST') {
       const r=fx.radius*(.52+.48*out(t));
-      if (back) oval(fx.x,fx.y,r,r*.73,'#ff535ea8',2);
+      if (back) {
+        oval(fx.x,fx.y,r,r*.73,'#ff535ea8',2);
+        oval(fx.x,fx.y,r*.87,r*.63,'#ffd492a8',1);
+      }
       else {
-        burst('impact',fx.x,fx.y-7,24+15*out(t),'#ff966f');
+        const rise=out(t/.44);
+        if(t<.52) burst('impact',fx.x,fx.y-7,24+15*rise,'#ff966f');
+        if(!reduced()) for(let i=-1;i<=1;i++) {
+          const px=fx.x+i*r*.35, h=r*(1.25-.45*Math.abs(i))*rise;
+          stamp(t<.43?'flame':'debris',px,fx.y-h*.56,12+r*.36,7+h,i*.34);
+        }
         motes(fx.x,fx.y,t,fx.seed,'#fd695d',11,fx.radius);
       }
     } else if (kind==='COVER_HIT') {

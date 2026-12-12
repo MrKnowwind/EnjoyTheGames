@@ -292,12 +292,45 @@ export function makeReserveEffects(ctx,reduced) {
           box(15,-1,3,2,'#fff');
         }
       }
-    } else if (kind==='CAST'&&fx.talent==='SHREDDER') {
-      const radius=8+10*p;
-      arc(x,y-12,radius,radius*.63,amber,0,TAU,1);
-      arc(x,y-12,radius-3,radius*.42,frost,p*TAU,p*TAU+4,1);
+    } else if (kind==='CAST') {
+      const spin=reduced()?0:p*TAU;
+      if(fx.talent==='GOLEM') {
+        // Fragments lift from the ground and gather around the raised stone.
+        for(let i=0;i<8;i++) {
+          const q=clamp(p*1.55-(i%4)*.14);
+          const dx=(i%2?1:-1)*(16+(i%3)*3-12*q);
+          const py=y-2-q*(25+i%4*3);
+          box(x+dx-2,py,4,3,'#564336');
+          box(x+dx-2,py,3,2,i%2?ash:amber);
+        }
+        arc(x,y,19-8*p,5,ash);
+      } else if(fx.talent==='STORM') {
+        if(value===1) {
+          for(const d of [-1,1]) discharge(ctx,x+d*16,y-29,x,y-16,seed+d,p*.75,'squall',reduced(),.7);
+        } else for(let i=0;i<4;i++) {
+          const pull=value===2;
+          const width=pull?24-12*p-i*2:5+i*3;
+          const start=i*1.46+spin*(pull?-1:1);
+          arc(x,y-3-i*(pull?2:6),width,width*.38,i%2?frost:wind,start,start+3.8,1.35);
+        }
+      } else if(fx.talent==='BLOOD_SWORD') {
+        const reach=19-10*p;
+        for(const d of [-1,1]) {
+          const a=d<0?Math.PI:0;
+          arc(x,y,reach,reach*.39,blood,a,a+Math.PI*(1-p),1.2);
+          line([[x+d*reach,y-2],[x+d*(reach-4),y-7]],'#ffbf9f');
+        }
+      } else if(fx.talent==='SHREDDER') {
+        for(let i=0;i<10;i++) {
+          const a=spin+i*TAU/10, c=Math.cos(a), s=Math.sin(a)*.72;
+          const d=20-7*p;
+          line([[x+c*d,y-12+s*d],[x+c*(d+4),y-12+s*(d+4)]],i%2?amber:frost,1.6);
+        }
+        arc(x,y-12,11,8,white,-Math.PI/2,p*TAU-Math.PI/2);
+      }
     } else if (kind==='SPIDER_ARM') {
-      box(x-2,y-8,4,2,Math.floor(p*(8+9*p))%2?'#ff975b':'#ffe8a5');
+      arc(x,y,10,4,'#ff725b',-Math.PI/2,p*TAU-Math.PI/2,1.3);
+      box(x-2,y-8,4,2,!reduced() && Math.floor(p*(8+9*p))%2?'#ff975b':'#ffe8a5');
     }
     ctx.restore();
     return true;

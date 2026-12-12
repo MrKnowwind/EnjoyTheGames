@@ -185,8 +185,33 @@ export function makeWardEffects(ctx, reduced) {
         if (unit.selfPrayerWard) sanctuary(x,cy,rx,ry,back,phase);
         else bands(x,cy+ry*.30,rx*1.07,back,phase,'blessing',gold);
       } else if (unit.side===0) {
-        if (['BULWARK','BULKHEAD','QUAKE','RAGE'].includes(art)) grid(x,cy,rx*1.11,ry,back);
+        if (art==='BULWARK') grid(x,cy,rx*1.11,ry,back);
+        else if(art==='QUAKE'||art==='BULKHEAD') {
+          const heavy=art==='QUAKE';
+          if(back) ellipse(x,y,rx,rx*.36,'#68d6ee80',1);
+          else for(const d of [-1,1]) {
+            const count=heavy?4:3;
+            for(let i=0;i<count;i++) {
+              const h=ry*1.6/count, py=cy-ry*.8+i*h;
+              const px=x+d*rx*(.94+.11*Math.sin(i*Math.PI/(count-1)));
+              polygon([[px,py],[px+d*3,py+2],[px+d*3,py+h],[px,py+h-1]],
+                heavy?'#30517caa':'#64d8ef42',heavy?'#ffc57e':'#a9f4ff',.9);
+            }
+          }
+        } else if(art==='RAGE') {
+          ellipse(x,cy,rx,ry*.48,back?'#5985ff88':'#91eaff',1,back?PI:0,back?TAU:PI,.34);
+          if(!back) for(const d of [-1,1]) diamond(x+d*rx,cy+d*ry*.26,2,3,cream,cyan);
+        }
         else bands(x,cy+ry*.16,rx*1.17,back,phase,'tech',cyan);
+      } else if (art==='NIGHTFALL'||art==='WILDFIRE') {
+        const sun=art==='WILDFIRE',tone=sun?amber:'#c0a2ff';
+        for(let i=0;i<6;i++) {
+          const a=i*TAU/6+phase*.64;
+          if((Math.sin(a)<0)!==back) continue;
+          const px=x+Math.cos(a)*rx*1.15,py=cy+ry*.48*Math.sin(a);
+          diamond(px,py,2,4,sun?'#bc5037':'#553389',tone);
+          ellipse(x,cy,rx*1.15,ry*.48,tone,.9,a-.31,a+.31);
+        }
       } else if (art==='ROSE_GUARD' || art==='DAWN' || art==='EXECUTE') {
         const rose=art==='ROSE_GUARD';
         bands(x,cy+ry*.18,rx*1.22,back,phase,rose?'rose':'dawn',rose?'#f39dc5':gold);
