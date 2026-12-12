@@ -8,7 +8,7 @@ import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, pa
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
 import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
-import {paintChest,paintChestLoot} from './treasure-effects.mjs';
+import {paintChest,paintChestLoot} from './treasure-effects.mjs?v=chest-art';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -231,7 +231,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet) {
+export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -677,7 +677,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
-        if (unit.treasure) paintChest(ctx,unit,state.time,reducedMotion.matches);
+        if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);
         else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
         else paintUnit(unit,animationTime);
       }

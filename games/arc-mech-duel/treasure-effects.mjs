@@ -1,29 +1,26 @@
 import {floorY} from './combat-effects.mjs?v=ground-fields';
 
-export function paintChest(ctx,unit,time,reduced) {
+export function paintChest(ctx,sheet,unit,time,reduced) {
   if (unit.hp<=0 && unit.fall>.65) return;
   const open=unit.hp<=0;
   const age=Math.min(1,Math.max(0,(time-10)/.38));
   ctx.save();
   ctx.translate(Math.round(unit.x),Math.round(floorY(unit.y)));
   ctx.globalAlpha=open?1-unit.fall/.65:reduced?1:.35+.65*age;
-  const rect=(x,y,w,h,color)=>{ ctx.fillStyle=color;ctx.fillRect(x,y,w,h); };
-  rect(-10,-3,21,5,'#19132180');
+  ctx.fillStyle='#19132180';
+  ctx.fillRect(-11,-3,22,5);
   ctx.translate(0,open||reduced?0:Math.round(-8*(1-age)**2));
-  rect(-9,-9,19,10,'#472a22');
-  rect(-7,-8,15,7,unit.flash?'#eac68c':'#9a5836');
-  rect(-7,-3,15,2,'#ca8245');
-  rect(-8,-5,17,1,'#e6a757');
-  const lid=open?-8:0;
-  rect(-9,-12+lid,19,5,'#694126');
-  rect(-7,-13+lid,15,2,'#ffdd8b');
-  rect(-8,-11+lid,17,2,'#ce8b48');
-  rect(-2,-9,5,5,'#f9cd64');
-  rect(0,-8,1,2,'#6b4026');
+  ctx.imageSmoothingEnabled=false;
+  if (!open && unit.flash) ctx.filter='brightness(1.35)';
+  ctx.drawImage(sheet,open?48:0,0,48,48,-12,-22,24,24);
+  ctx.filter='none';
   if (!open) {
-    rect(-9,4,19,4,'#211923');
-    rect(-8,5,17,2,'#73563d');
-    rect(-8,5,Math.round(17*unit.hp),2,'#ffcf70');
+    ctx.fillStyle='#211923';
+    ctx.fillRect(-9,4,19,4);
+    ctx.fillStyle='#73563d';
+    ctx.fillRect(-8,5,17,2);
+    ctx.fillStyle='#ffcf70';
+    ctx.fillRect(-8,5,Math.round(17*unit.hp),2);
   }
   ctx.restore();
 }

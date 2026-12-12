@@ -323,11 +323,9 @@ main { min-height: 100dvh; background: #1c1824; }
 .battle-markers button > span { display:grid; place-items:center; width:29px; height:25px; border:1px solid currentColor;
   border-radius:5px; background:#251e32f5; font:900 17px/1 system-ui,sans-serif; }
 .chest-icon {
-  width:16px; height:12px; background:#a65c39; border:1px solid #6f422c; border-top-color:#ffca75;
-  box-shadow:inset 0 4px #e29a47, inset 0 5px #69402d, inset 0 -1px #edab57;
-  position:relative;
+  width:20px; height:20px; background:url('./assets/treasure-chest.webp') no-repeat 0 -2px / 40px 20px;
+  image-rendering:pixelated;
 }
-.chest-icon::after { content:""; position:absolute; width:4px; height:5px; top:3px; left:5px; background:#ffdc7c; }
 #weather[data-weather=THUNDERSTORM] { color:#c4ddff; }
 #weather[data-weather=SANDSTORM] { color:#ffca90; }
 #weather[data-weather=ECLIPSE] { color:#eca5ff; }

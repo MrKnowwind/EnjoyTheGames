@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=treasure-event';
+import { loadSprites, makeArena } from './arena.mjs?v=chest-art';
 import { paintShutter } from './battlefield.mjs?v=treasure-event';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=treasure-event';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -1331,7 +1331,7 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden] = await Promise.all([
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
     import('./engine.mjs?v=treasure-event'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
@@ -1339,11 +1339,12 @@ try {
     decode('./assets/reserve-units.webp?v=blood-sprites'),
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
+    decode('./assets/treasure-chest.webp'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
-  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden);
+  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
