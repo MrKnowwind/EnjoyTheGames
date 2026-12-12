@@ -44,9 +44,9 @@ test("treasure chests spawn once after ten seconds and only reward the finishing
       (result.winner===side?250:result.winner<0?125:0));
     return {count,opened};
   }
-  const left=watch(2,0);
+  const left=watch(5,0);
   assert.ok(left.opened.includes(0) && left.opened.includes(1));
-  assert.deepEqual(watch(2,1),left);
+  assert.deepEqual(watch(5,1),left);
 });
 
 test("both factions prefer an in-range chest before shooting enemy units", () => {
