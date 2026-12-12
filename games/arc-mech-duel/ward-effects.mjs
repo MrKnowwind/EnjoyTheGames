@@ -41,20 +41,20 @@ export function makeWardEffects(ctx, reduced) {
   }
 
   function bands(x,y,rx,back,time,kind,color) {
-    const warm=kind==='salvo', rune=kind==='blessing'||kind==='dawn', rose=kind==='rose';
-    const tilt=rune?.13:rose?-.19:0;
+    const warm=kind==='salvo', rune=kind==='blessing';
+    const tilt=rune?.13:0;
     const start=back?PI:0;
     const ry=rx*.35;
-    const head=back?PI+.34:time%1*.54+.13;
+    const head=.4+.27*Math.sin(time*3);
     ellipse(x,y,rx,ry,back?color+'91':color+'d0',warm?1.8:1.45,start+.08,start+PI-.08,tilt);
     if (!back) {
       ellipse(x,y+3,rx*.90,ry*.80,color+'82',1,.26,2.84,tilt);
-      if (rune||rose) {
+      if (rune) {
         for(let i=0;i<3;i++) {
           const a=head+.46+i*.70;
           const px=x+Math.cos(a)*rx;
           const py=y+Math.sin(a)*ry+Math.cos(a)*rx*tilt;
-          diamond(px,py,rose?1.9:1.15,rose?2.7:2,rune?cream:'#ffb3d9');
+          diamond(px,py,1.15,2,cream);
         }
       } else {
         for(const d of [-1,1]) {
@@ -68,7 +68,56 @@ export function makeWardEffects(ctx, reduced) {
     }
   }
 
-  function grid(x,cy,rx,ry,back) {
+  function flankPlates(x,y,rx,ry,facing,time) {
+    // Cover troops carry a forward plate. The shield infantry has paired fins.
+    for(const d of [-1,1]) {
+      if(facing && d!==facing) continue;
+      const px=x+d*rx, h=ry*(facing?.77:.56);
+      const edge=facing?amber:cyan;
+      polygon([[px-d*4,y-h],[px+d*2,y-h*.62],[px+d*2,y+h*.58],
+        [px-d*3,y+h],[px-d*5,y+h*.55],[px-d*5,y-h*.73]],'#19466780',edge,1.1);
+      line(px-d*3,y-h*.43,px-d*3,y+h*.43,'#9dfaef9e',1);
+      const py=y+h*.47*Math.sin(time*3);
+      line(px-d*2,py,px+d,py,cream,1.6);
+      if(facing) for(const offset of [-3,3]) {
+        line(px-6*d,y+offset-2,px-3*d,y+offset,amber);
+        line(px-6*d,y+offset+2,px-3*d,y+offset,amber);
+      }
+    }
+  }
+
+  function wings(x,cy,rx,ry,time,holy) {
+    const tone=holy?'#ffce71':'#cbb5ff';
+    const lift=Math.sin(time*2.8)*1.6;
+    for(const d of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        const px=x+d*(rx-3-i*.6),py=cy+i*3;
+        const tip=px+d*(7-i*1.3),top=py-ry*.62+lift;
+        polygon([[px-d*3,py+4],[px,py-3],[tip,top],[tip-d,py-2]],
+          holy?'#bc6a335e':'#64499d66',tone,.84);
+      }
+    }
+    if(holy) {
+      ellipse(x,cy-ry,rx*.62,2.6,cream,1.1);
+      diamond(x,cy-ry+2,2,4,gold,cream);
+    }
+  }
+
+  function petals(x,cy,rx,ry,back,time) {
+    for(let i=0;i<5;i++) {
+      const a=i*TAU/5+time*1.2;
+      if((Math.sin(a)<0)!==back) continue;
+      const px=x+Math.cos(a)*rx, py=cy+Math.sin(a)*ry*.49+Math.sin(a*2)*2;
+      ctx.save();ctx.translate(px,py);ctx.rotate(.55*Math.cos(a));
+      polygon([[0,4],[-3,0],[-2,-3],[0,-2],[2,-3],[3,0]],'#a734679c','#ffb3d4',.85);
+      line(0,3,0,0,'#ffebdd');
+      ctx.restore();
+    }
+    const a=back?PI:0;
+    ellipse(x,cy,rx,ry*.49,'#ff9ec285',.9,a,a+PI);
+  }
+
+  function grid(x,cy,rx,ry,back,time) {
     const rim=hex(x,cy,rx,ry);
     if (back) {
       polygon(rim,'#235c751f','#3f94b168',1.35);
@@ -81,7 +130,7 @@ export function makeWardEffects(ctx, reduced) {
     for(let col=-2;col<=2;col++) for(let row=-2;row<=2;row++) {
       const px=x+col*r*1.5;
       const py=cy+(2*row+(col%2?1:0))*half;
-      const shine=col+row===-1;
+      const shine=col+row===Math.floor(2.9*Math.sin(time*2));
       polygon(hex(px,py,r,half),shine?'#9cf6ef1e':null,shine?'#92eafa85':'#6bc4d954',.7);
     }
     ctx.restore();
@@ -185,7 +234,11 @@ export function makeWardEffects(ctx, reduced) {
         if (unit.selfPrayerWard) sanctuary(x,cy,rx,ry,back,phase);
         else bands(x,cy+ry*.30,rx*1.07,back,phase,'blessing',gold);
       } else if (unit.side===0) {
-        if (art==='BULWARK') grid(x,cy,rx*1.11,ry,back);
+        if (art==='BULWARK') grid(x,cy,rx*1.11,ry,back,phase);
+        else if(art==='BUCKSHOT'||art==='CLASSIC'||art==='WARD') {
+          if(back) ellipse(x,cy+ry*.36,rx,ry*.29,'#6edfff75',.95,PI,TAU);
+          else flankPlates(x,cy,rx,ry,art==='BUCKSHOT'?(unit.facing||1):0,phase);
+        }
         else if(art==='QUAKE'||art==='BULKHEAD') {
           const heavy=art==='QUAKE';
           if(back) ellipse(x,y,rx,rx*.36,'#68d6ee80',1);
@@ -212,13 +265,35 @@ export function makeWardEffects(ctx, reduced) {
           diamond(px,py,2,4,sun?'#bc5037':'#553389',tone);
           ellipse(x,cy,rx*1.15,ry*.48,tone,.9,a-.31,a+.31);
         }
-      } else if (art==='ROSE_GUARD' || art==='DAWN' || art==='EXECUTE') {
-        const rose=art==='ROSE_GUARD';
-        bands(x,cy+ry*.18,rx*1.22,back,phase,rose?'rose':'dawn',rose?'#f39dc5':gold);
+      } else if(art==='ROSE_GUARD') {
+        petals(x,cy+ry*.18,rx*1.15,ry,back,phase);
+      } else if(art==='GRIFFIN'||art==='DAWN') {
+        if(!back) wings(x,cy,rx,ry,phase,art==='DAWN');
+        else ellipse(x,cy,rx,ry*.79,art==='DAWN'?'#ffdd9166':'#d7c1ff70',1,PI,TAU);
+      } else if(art==='EXECUTE') {
+        if(!back) {
+          for(const d of [-1,1]) {
+            const px=x+d*rx;
+            diamond(px,cy,3,ry*.73,'#92442c74',gold);
+            line(px-4,cy-3,px+4,cy-3,cream,1.4);
+          }
+        }
+        ellipse(x,cy+ry*.52,rx,ry*.25,'#ffd482a8',1,back?PI:0,back?TAU:PI);
       } else {
         const crystal=art==='RIME_GUARD';
+        if(crystal&&!back) for(const d of [-1,1]) {
+          const px=x+d*rx;
+          polygon([[px-d*4,cy+7],[px+d*3,cy-7],[px+d*5,cy+1],[px+d*2,cy+9]],'#498dcc8c',ice,.9);
+          line(px-d*2,cy+6,px+d*3,cy-7,'#e5fcff');
+        }
         roundWard(x,cy,Math.max(rx,ry*.89),ry,back,crystal,phase);
       }
+    }
+    if(unit.barrier>0 && !back && !reduced() && unit.shieldDeploy>0) {
+      const py=cy+ry*(1-2*p);
+      const extent=rx*Math.sqrt(Math.max(0,4*p*(1-p)));
+      const ink=unit.side===0?'#b0fcff':'#ffe1ff';
+      for(const d of [-1,1]) line(x+d*extent*.62,py,x+d*extent,py,ink,1.5);
     }
     if (unit.blockCharges>0 && unit.identity==='PHASE_GUARD') {
       const left=x-rx-1, right=x+rx+1;

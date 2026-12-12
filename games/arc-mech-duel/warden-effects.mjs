@@ -92,12 +92,23 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle='#b74845';
-    ctx.fillRect(-5,-6,10,11);
-    ctx.fillStyle='#ff893f';
-    ctx.fillRect(-4,-4,8,8);
-    ctx.fillStyle='#fff0ad';
-    ctx.fillRect(-2,-3,4,5);
+    for(let i=0;i<3;i++){
+      const r=6-i*2;
+      ctx.beginPath();
+      ctx.arc(0,0,r,0,TAU);
+      ctx.fillStyle=emberColors[3-i];
+      ctx.fill();
+    }
+    ctx.fillStyle='#fff5c1';
+    ctx.fillRect(-1,-4,2,8);
+    ctx.fillRect(-3,-1,6,2);
+    if(!reduced) {
+      for(let i=0;i<6;i++){
+        const a=i*2.4+p*4;
+        ctx.fillStyle=emberColors[i%3];
+        ctx.fillRect(Math.cos(a)*6,-8-((p*32+i*7)%21),1,3);
+      }
+    }
     ctx.restore();
   }
 
@@ -115,6 +126,16 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
           'rgba(239,88,34,.22)','#fb783e',1.3);
         ctx.translate(fx.x,fx.y);
         ctx.scale(1,.73);
+        for(let i=0;i<9;i++) {
+          const a=direction+halfAngle*(i/4-1);
+          const r=fx.radius*(.23+.71*p);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a-.09)*r*.83,Math.sin(a-.09)*r*.83);
+          ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+          ctx.lineTo(Math.cos(a+.09)*r*.83,Math.sin(a+.09)*r*.83);
+          ctx.fillStyle=emberColors[1+i%2];
+          ctx.fill();
+        }
         for (let i=0;i<3;i++) {
           const radius=fx.radius*Math.min(1,.32+p*1.2-i*.10);
           ctx.beginPath();

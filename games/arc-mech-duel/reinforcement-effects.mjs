@@ -250,57 +250,17 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     ctx.restore();
   }
 
-  function drawWarning(warning,overlap) {
-    const {talent,x,y,toX,toY,radius,progress,halfAngle}=warning;
-    const bite=talent==='DEVOUR';
-    const landing=talent==='GARGOYLE'||talent==='GRIFFIN';
-    if(!bite&&!landing&&talent!=='BUCKSHOT') return false;
-    const colors=talent==='BUCKSHOT'?blue:violet;
-    const wx=floorY(y),wy=floorY(toY);
-    ctx.save();
-    ctx.globalAlpha=overlap?.24:.68;
-    if (talent==='BUCKSHOT') {
-      const axis=Math.atan2(toY-y,toX-x);
-      const points=Array.from({length:13},(_,i)=>{
-        const a=axis-halfAngle+i*halfAngle/6;
-        return [x+Math.cos(a)*radius,wx+Math.sin(a)*radius*.73];
-      });
-      ctx.beginPath();
-      ctx.moveTo(x,wx);
-      for(const point of points) ctx.lineTo(...point);
-      ctx.closePath();
-      ctx.fillStyle='#468fca29';
-      ctx.fill();
-      ctx.strokeStyle='#85dcff9f';
-      ctx.lineWidth=.65;
-      ctx.stroke();
-      for(let i=0;i<points.length;i+=2) {
-        const [px,py]=points[i];
-        dot(mix(x,px,progress),mix(wx,py,progress),1,blue[2]);
-      }
-    } else {
-      ellipse(toX,wy,radius,.73,colors[0]+'50',true);
-      ellipse(toX,wy,radius,.73,colors[2]+'92',false);
-      const steps=bite?20:12;
-      for(let i=0;i<steps;i++) {
-        const a=i*Math.PI*2/steps;
-        const rx=Math.cos(a)*radius,ry=Math.sin(a)*radius*.73;
-        const inward=bite?.82:.9;
-        const bright=progress>=i/steps;
-        line(toX+rx,wy+ry,toX+rx*inward,wy+ry*inward,colors[bright?2:1]);
-      }
-      if(landing&&!overlap) {
-        const notch=7-4*progress;
-        line(toX-notch,wy,toX+notch,wy,colors[2]);
-        line(toX,wy-notch,toX,wy+notch,colors[2]);
-      }
-    }
-    ctx.restore();
-    return true;
-  }
-
   function unitStatus(unit,x,floor,body,height,time) {
     const beat=reduced()?0:time;
+    if(unit.rolling&&!reduced()) {
+      const q=unit.rollProgress;
+      const d=-unit.rollDirection;
+      for(let i=0;i<4;i++) {
+        const px=x+d*(3+q*14+i*2);
+        const py=floor-1-(i%2)*4*q;
+        line(px,py,px+d*(5-i),py-1,i%2?dust[2]:blue[2]);
+      }
+    }
     if (unit.sniperFollowup) {
       const muzzle=x+unit.facing*12.5;
       const y=body-17;
@@ -350,6 +310,12 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       const {x:target,y,progress}=unit.grip;
       const ground=floorY(y);
       const pulse=reduced()?0:Math.sin(beat*25)*1.1;
+      const gripY=ground-9;
+      for(const d of [-1,1]) {
+        const px=target+d*(7+pulse);
+        line(px,gripY-5,px,gripY+5,violet[2]);
+        line(px,gripY+5,px-d*4,gripY+7,gold[2]);
+      }
       edge(target,ground-4,7+pulse,beat,violet,22);
       if(progress>.17) dot(target,ground-10,2,violet[3]);
     }
@@ -362,6 +328,11 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     if(unit.laserBoost && !unit.windup && unit.recover<=.12) {
       const phase=(beat*2)%1;
       const spark=x+unit.facing*(-1+phase*13);
+      if(!reduced()) {
+        const py=body-height*.83-phase*5;
+        line(spark-2,py,spark+2,py,'#75ffff');
+        line(spark,py-2,spark,py+2,blue[3]);
+      }
       dot(spark,body-height*.83-phase*5,1,blue[3]);
     }
     if(unit.digesting>0) {
@@ -371,7 +342,15 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       ctx.fillRect(Math.round(x-7),Math.round(floor+10),14*unit.digesting/15,1);
       if(!reduced()&&Math.floor(beat*7)%5<2) dot(x+unit.facing*6,body-height*.56,1,green[3]);
     }
-    for(let i=0;i<Math.ceil((unit.rabbitMarks??0)/2);i++) dot(x-6+i*3,floor+9,2,violet[2]);
+    if(unit.rabbitMarks>0) {
+      const n=Math.ceil(unit.rabbitMarks/2);
+      for(let i=0;i<n;i++) {
+        const px=x+(i-(n-1)*.5)*4;
+        dot(px-1,floor+9,3,violet[0]);
+        dot(px,floor+8,1,violet[3]);
+        dot(px-1,floor+9,2,violet[2]);
+      }
+    }
   }
 
   function firearm(fx,t,talent) {
@@ -544,15 +523,38 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
       if(t<.33) dot(mx,my-1,4,gold[3]);
       debris(mx,my,11,t,dust,seed,6,5);
     } else if(impact) {
-      bloom(x,y,radius,t,talent==='GRAPPLE'?gold:blue,seed,'burst');
+      if(talent==='GRAPPLE') {
+        const r=radius*ease(t);
+        ellipse(x,y,r,.73,gold[2],false);
+        for(let i=0;i<7;i++){
+          const a=i*Math.PI*2/7+seed,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.73;
+          line(x+dx*.48,y+dy*.48,x+dx,y+dy-6*(1-t),gold[3],1.5);
+        }
+        debris(x,y,r,t,dust,seed,9,12);
+      } else {
+        bloom(x,y,radius,t,blue,seed,'burst');
+        for(let i=-1;i<=1;i++) {
+          const px=x+i*7;
+          line(px,y,px,y-(16-i*i*6)*(1-t),blue[3],2);
+        }
+      }
     } else if((talent==='GRAPPLE'||talent==='EXOSUIT')&&!cast) {
       const arc=talent==='GRAPPLE'?28:17;
       const at=p=>mix(y-11,toY,p)-Math.sin(Math.PI*p)*arc;
-      ellipse(toX,toY,radius,.54,blue[1]+'a1',false);
+      const roll=talent==='GRAPPLE';
+      ellipse(toX,toY,radius,.73,roll?'#ffbb6799':'#65d9ff99',false);
+      const headX=mix(x,toX,t),headY=at(t);
+      if(roll) {
+        ellipse(headX,headY,3,1,gold[0],true);
+        dot(headX-1,headY-2,3,gold[2]);
+      } else {
+        line(headX-4,headY,headX+4,headY,blue[2]);
+        line(headX,headY-4,headX,headY+4,blue[3]);
+      }
       for(let i=4;i>=0;i--) {
         const p=clamp(t-i*.035);
         const xx=mix(x,toX,p),yy=at(p);
-        dot(xx,yy,i===0?3:2,i===0?blue[3]:i<2?gold[2]:dust[1]);
+        dot(xx,yy,i===0?3:2,i===0?(roll?gold[3]:blue[3]):i<2?(roll?gold[2]:blue[2]):dust[1]);
       }
     } else if(talent==='GARGOYLE'||talent==='GRIFFIN') {
       bloom(toX,toY,radius,t,talent==='GARGOYLE'?dust:violet,seed,'land');
@@ -588,14 +590,27 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     } else if(talent==='MAGIC_GLOVE') {
       const reach=ease(t*5);
       const gripX=mix(x,toX,reach),gripY=mix(y,toY,reach)-10;
-      for(let i=0;i<3;i++) {
-        line(x,y-8+i,gripX,gripY-i,violet[i]);
+      const links=Math.min(14,Math.ceil(Math.hypot(gripX-x,gripY-y+8)/5));
+      for(let i=0;i<links;i++){
+        const q=(i+.5)/links;
+        const px=mix(x,gripX,q),py=mix(y-8,gripY,q)-Math.sin(q*Math.PI)*4;
+        ellipse(px,py,2.8,i%2?.44:1,i%2?violet[2]:gold[2],false);
+      }
+      for(const d of [-1,1]) {
+        line(gripX+d*5,gripY-5,gripX+d*7,gripY,violet[3]);
+        line(gripX+d*7,gripY,gripX+d*3,gripY+5,violet[2],2);
       }
       ellipse(gripX,gripY,4+2*Math.cos(t*25),.72,violet[2],false);
       debris(gripX,gripY,8,(t*3)%1,violet,seed,6,6);
     } else if(talent==='DEVOUR') {
       const snap=clamp(t*2.6);
       const jaw=x+Math.sign(toX-x)*8, throat=y-15;
+      const mouthX=mix(toX,jaw,ease(snap)),mouthY=mix(toY-9,throat,ease(snap));
+      if(snap<1) for(const d of [-1,1]){
+        const py=mouthY+d*(11-9*snap);
+        line(mouthX-7,py,mouthX+7,py,green[1],3);
+        for(let i=-1;i<=1;i++) line(mouthX+5*i,py,mouthX+5*i+1,py-d*4,green[3]);
+      }
       for(let i=0;i<12;i++) {
         const angle=i*2.4+seed;
         dot(mix(toX,jaw,ease(snap))+Math.cos(angle)*(1-snap)*11,
@@ -643,5 +658,5 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     return true;
   }
 
-  return {drawEffect,drawWarning,fields,unitStatus};
+  return {drawEffect,fields,unitStatus};
 }

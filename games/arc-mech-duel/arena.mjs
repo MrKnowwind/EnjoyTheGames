@@ -1,13 +1,13 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.1';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.2';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.0.1';
-import {makeThreatEffects} from './threat-effects.mjs?v=arcs';
-import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.1';
+import {makeWardEffects} from './ward-effects.mjs?v=1.0.2';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
+import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arcs';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.1';
-import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
+import {makeWardenEffects} from './warden-effects.mjs?v=1.0.2';
 import {paintChest,paintChestLoot} from './treasure-effects.mjs?v=chest-priority';
 
 const palette = [
@@ -314,7 +314,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       effects.splice(Math.max(0,routine),1);
     }
     const duration=wardenEffect||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
-    const simulated=newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
+    const charging=kind==='ARM'||kind==='BOSS_SKILL'&&['QUAKE','OVERLOAD','BLOOD_MOON','ANCHOR','BLOOD_RAM'].includes(talent);
+    const simulated=charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
@@ -518,7 +519,23 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     }
   }
 
+  // Ordinary depletion emits BLOCK only. Mines and prayer bursts have their own break cue.
+  const depleted=new Set();
   function paintEffect(fx,back,units) {
+    if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
+      const holder=units.find(unit=>unit.id===fx.actorId);
+      const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
+      fx.depleted=!!holder && !depleted.has(holder.id) && fx.talent!=='BLOOD_SWORD' && fx.talent!=='PRAYER' &&
+        (charged?holder.blockCharges===0:holder.barrier===0);
+      if(fx.depleted) depleted.add(holder.id);
+    }
+    if (fx.kind==='ARM') {
+      if(back) return;
+      const vehicle=units.find(unit=>unit.id===fx.actorId);
+      if(!vehicle?.fuse || vehicle.hp<=0) return;
+      fx.x=vehicle.x;
+      fx.y=floorY(vehicle.y);
+    }
     if (fx.kind==='CAST' && reserveCue(fx.kind,fx.talent)) {
       if(back) return;
       const caster=units.find(unit=>unit.id===fx.actorId);
@@ -670,7 +687,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
             wardenCasting ||= warning.talent==='ECLIPSE_WARDEN';
             continue;
           }
-          if(!reserve.warning(warning) && !reinforcements.drawWarning(warning,overlap)) threats.drawWarning(warning,overlap);
+          threats.drawWarning(warning,overlap);
         }
         for (const fx of effects) if (fx.kind==='MISSILE') {
           threats.drawWarning({shape:'CIRCLE',toX:fx.toX,toY:fx.worldToY,radius:19,side:fx.side,
@@ -693,6 +710,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         else paintUnit(unit,animationTime);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
+      depleted.clear();
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false,state.units);
       let settlement;
       for (const fx of effects) {

@@ -46,7 +46,7 @@ export function makeReserveEffects(ctx,reduced) {
     }
   }
   function reticle(x,y,r,progress,ink) {
-    const a=progress*2.8;
+    const a=reduced()?0:progress*2.8;
     const row=r*.73;
     ctx.setLineDash([3,3]);
     arc(x,y,r,row,ink,a,TAU+a,.65);
@@ -56,23 +56,6 @@ export function makeReserveEffects(ctx,reduced) {
       const px=Math.cos(angle), py=Math.sin(angle)*.73;
       line([[x+px*(r-4),y+py*(r-4)],[x+px*(r+3),y+py*(r+3)]],ink,1.1);
     }
-  }
-  function warning(area) {
-    if (!['SPIDER','MORTAR','GOLEM','STORM'].includes(area.talent)) return false;
-    const y=floorY(area.toY);
-    const ink=area.talent==='STORM'?wind:area.talent==='MORTAR'?frost:amber;
-    ctx.save();
-    ctx.globalAlpha=.63;
-    reticle(area.toX,y,area.radius,area.progress,ink);
-    ctx.beginPath();
-    ctx.moveTo(area.toX,y);
-    ctx.ellipse(area.toX,y,area.radius,area.radius*.73,0,-Math.PI/2,-Math.PI/2+TAU*area.progress);
-    ctx.closePath();
-    ctx.globalAlpha=.10;
-    ctx.fillStyle=ink;
-    ctx.fill();
-    ctx.restore();
-    return true;
   }
   function shell(fx,p,rock) {
     const direction=Math.sign(fx.toX-fx.x)||1;
@@ -89,8 +72,15 @@ export function makeReserveEffects(ctx,reduced) {
       box(0,-2,3,1,'#e7c594');
       ctx.restore();
     } else {
-      line([[x-(fx.toX-fx.x)*.055,y+2],[x,y]],amber,1.4);
-      box(x-1,y-1,3,2,white);
+      const dx=fx.toX-fx.x-direction*9,dy=fx.toY-fx.y+19-48*Math.PI*Math.cos(Math.PI*p);
+      ctx.save();
+      ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+      box(-14,-1,11,2,'#ff9d586e');
+      box(-9,-1,6,2,amber);
+      box(-4,-2,7,4,'#263553');
+      box(-3,-1,6,2,frost);
+      box(2,-1,2,2,white);
+      ctx.restore();
     }
     ctx.globalAlpha*=.5;
     box(x-2,ground,4,1,'#100e1c');
@@ -236,11 +226,17 @@ export function makeReserveEffects(ctx,reduced) {
       }
     } else if (kind==='SHREDDER_VOLLEY') {
       const angle=Math.atan2((toY-y)/.73,toX-x);
+      if(p<.54){
+        const wave=r*(.1+.51*p);
+        arc(x,y-15,wave,wave*.73,'#ffa35396',angle-.55,angle+.55,2.4*(1-p));
+        arc(x,y-15,wave*.83,wave*.61,frost,angle-.3,angle+.3);
+      }
       for (let i=0;i<11;i++) {
         const bearing=angle+(i/10-.5)*1.10;
         const distance=r*(.35+(i*7%11)*.054)*Math.min(1,p*2.25+.10);
         const dx=Math.cos(bearing), dy=Math.sin(bearing)*.73;
         const spread=Math.max(0,distance-5-i%5*1.4);
+        if(i%2===0) box(x+dx*distance-1,y-16+dy*distance,2,2,white);
         line([[x+dx*spread,y-15+dy*spread],[x+dx*distance,y-15+dy*distance]],i%3===0?frost:amber,i%3===0?.7:1);
       }
       if (p<.37) {
@@ -252,6 +248,11 @@ export function makeReserveEffects(ctx,reduced) {
       for (let i=0;i<8;i++) {
         const width=3+i*1.18, spin=fx.age*(reduced()?0:12)+i*.89;
         arc(px,py-i*2.7,width,1.6+i*.23,i%2?wind:lilac,spin,spin+4.6,i%3===0?1.45:.85);
+      }
+      if(!reduced()) for(let i=0;i<8;i++){
+        const q=(p*1.6+i/8)%1;
+        const a=q*TAU*2+seed;
+        box(px+Math.cos(a)*(4+q*9),py-24*q+Math.sin(a)*2,2,2,i%2?ash:white);
       }
       dirt(px,py,11,p,seed,wind,7);
     } else if (kind==='STORM_BOLT') {
@@ -374,5 +375,5 @@ export function makeReserveEffects(ctx,reduced) {
     }
     ctx.restore();
   }
-  return {draw,warning,unitStatus,bloodMist};
+  return {draw,unitStatus,bloodMist};
 }

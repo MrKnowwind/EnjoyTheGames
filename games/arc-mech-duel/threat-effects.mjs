@@ -1,6 +1,6 @@
 import {discharge} from './discharge.mjs?v=arcs';
 const PI=Math.PI, TAU=2*PI;
-const colors=['#6ed5ff','#d19bff'];
+const colors=['#6ed5ff','#d19bff','#ff706b'];
 const clamp=n=>Math.min(1,Math.max(0,n));
 const mix=(a,b,p)=>a+(b-a)*p;
 const ease=n=>1-(1-clamp(n))**3;
@@ -99,7 +99,7 @@ export function makeThreatEffects(ctx,reduced) {
       const inside=radius*Math.sqrt(clamp(progress));
       circleShape(inside,color,fill,null);
       if(progress>.18&&!area.quiet) circleShape(inside,color,null,'90');
-      if(talent==='ORBITAL_BOMB') {
+      if(talent==='ORBITAL_BOMB' || talent==='MORTAR') {
         for(const angle of [0,PI/2,PI,PI*1.5]) {
           const cx=Math.cos(angle),cy=Math.sin(angle);
           line(cx*(radius-5),cy*(radius-5),cx*(radius+3),cy*(radius+3),'#d4f6ff',1.25);
@@ -252,7 +252,23 @@ export function makeThreatEffects(ctx,reduced) {
       const extent=radius*(.67+.33*p);
       ring(0,0,extent,extent,fan?'#ffdfa4':'#cabaee',4.2*(1-t)+.7,a,b);
       ring(0,0,extent*.86,extent*.86,'#fff2e6',1.4,a+.08,b-.09);
-      if(!fan) ring(0,0,extent*.81,extent*.81,color,1.2,a+2,b);
+      if(!fan) {
+        for(let i=0;i<3;i++) {
+          const head=a+i*TAU/3, r=extent*(.94-i*.13);
+          ctx.beginPath();
+          ctx.arc(0,0,r,head,head+1.72);
+          ctx.quadraticCurveTo(Math.cos(head+.78)*r*.43,Math.sin(head+.78)*r*.43,
+            Math.cos(head)*r,Math.sin(head)*r);
+          ctx.fillStyle=i===0?'#a3ffe5a8':'#69d5cd88';ctx.fill();
+        }
+      } else {
+        for(let i=-2;i<=2;i++) {
+          const s=i*.36, r=extent*(i===0?1:.87);
+          path([[6,0],[Math.cos(s-.08)*r*.65,Math.sin(s-.08)*r*.65],
+            [Math.cos(s)*r,Math.sin(s)*r],[Math.cos(s+.08)*r*.65,Math.sin(s+.08)*r*.65]],
+            '#ffc65f7a','#fff3b5',.65,true);
+        }
+      }
       ctx.restore();
       if(fan) {
         const a=Math.atan2((toY-y)/.73,toX-x);
@@ -281,6 +297,50 @@ export function makeThreatEffects(ctx,reduced) {
     }
   }
 
+  // Caster-side anticipation. Target areas stay in drawWarning at their true size.
+  function charge({x,y,toX,toY,talent,seed},t) {
+    const phase=reduced()?0:t*PI;
+    const gather=1-ease(t);
+    ctx.globalAlpha=.6+.38*t;
+    if(talent==='BLOOD_RAM') {
+      const heading=Math.atan2(toY-y,toX-x);
+      ctx.translate(x,y-11);
+      ctx.rotate(heading);
+      for(let i=0;i<3;i++) {
+        const px=-19+9*t+i*6;
+        path([[px-4,-8+i],[px+3,0],[px-4,8-i]],null,i===2?'#fff2be':'#ff6481',1.8);
+      }
+    } else if(talent==='BLOOD_MOON') {
+      const cy=y-24-8*t, r=5+6*t;
+      ctx.beginPath();
+      ctx.arc(x,cy,r,0,TAU);
+      ctx.fillStyle='#69122bc9';ctx.fill();
+      ring(x,cy,r,r,'#ff6983',1.2);
+      ring(x,cy,r-2,r-2,'#ffb3ad',2.4,.38,2.57);
+      for(let i=0;i<5;i++){
+        const a=i*TAU/5+phase;
+        gem(x+Math.cos(a)*(r+8*gather+3),cy+Math.sin(a)*(r+8*gather+3),1.5,'#ffc5a5');
+      }
+    } else if(talent==='QUAKE') {
+      for(const d of [-1,1]) for(let i=0;i<3;i++) {
+        const px=x+d*(16+i*3),py=y-3-(i+1)*7*t;
+        path([[px-d*4,py],[px,py+3],[px+d*4,py]],null,i===0?'#fff5bf':'#ffac59',2);
+        line(px,py+4,px,py+8,'#ffa04e99');
+      }
+    } else if(talent==='ANCHOR') {
+      for(let i=0;i<4;i++) {
+        const a=i*PI/2+phase*.5, r=15+12*(1-t);
+        ring(x,y-8,r,r*.58,'#97fbff',1.7,a,a+.71);
+        gem(x+Math.cos(a)*r,y-8+Math.sin(a)*r*.58,2,'#b0faff');
+      }
+    } else if(talent==='OVERLOAD') {
+      const cy=y-19-9*t;
+      for(const d of [-1,1]) discharge(ctx,x+d*17,y-11,x,cy,seed+d,t*.6,'plasma',reduced(),.8);
+      ring(x,cy,4+3*t,4+3*t,'#82dfff',1.3);
+      gem(x,cy,2+2*t,'#edffff');
+    }
+  }
+
   function technique(fx,t,back) {
     const {kind,talent,x,y,toX,toY,radius,seed,value}=fx;
     const p=ease(t);
@@ -291,6 +351,12 @@ export function makeThreatEffects(ctx,reduced) {
           ring(x,y,r,r*.73,'#1f577c',4.9);
           ring(x,y,r,r*.73,'#79ddff',2.35);
           ring(x,y,r*.88,r*.643,'#cdf9ff',1);
+          for(let i=0;i<6;i++) {
+            const a=i*TAU/6+value*.12;
+            const px=x+Math.cos(a)*r*.7,py=y+Math.sin(a)*r*.51;
+            line(px,py,x+Math.cos(a+TAU/6)*r*.7,y+Math.sin(a+TAU/6)*r*.51,'#6debffb8');
+            gem(px,py,1.75,'#d0ffff');
+          }
         } else {
           for(let i=0;i<8;i++) {
             const a=i*TAU/8+value*.18;
@@ -307,6 +373,12 @@ export function makeThreatEffects(ctx,reduced) {
           if(t<.64) {
             path([[x-8,y-84],[x+3,y-84],[x+width,y],[x-width,y]],'#55bfff9b',null,1,true);
             line(x-2,y-84,x,y,'#e6ffff',width);
+            for(const d of [-1,1]) {
+              const py=y-74+68*p;
+              line(x+d*7,py-11,x+d*5,py,'#9dfcff',1.25);
+              line(x+d*5,py,x,py+4,'#ffffff',1);
+            }
+            ring(x,y,width*2.6,width*1.4,'#d5ffff',2);
           }
           scatter(x,y,9,24,t,'#afecff',seed);
         }
@@ -316,6 +388,11 @@ export function makeThreatEffects(ctx,reduced) {
     if (back) return;
     if (kind==='COMBO') {
       const sign=Math.sign(x-toX)||1;
+      const q=1-p;
+      for(const d of [-1,1]) {
+        const px=x+sign*(3+14*p);
+        line(px-sign*8,y-12,px,y-12+d*9,'#fcb766',1+q);
+      }
       path([[x-sign*17,y-4],[x+sign*6,y-23],[x+sign*12,y-21],[x+sign*1,y-10]],
         '#82dbffa4','#e5fcff',1.6,true);
       scatter(x,y-11,7,16,t,'#b8efff',seed);
@@ -416,7 +493,9 @@ export function makeThreatEffects(ctx,reduced) {
     const t=clamp(age/duration);
     ctx.save();
     ctx.globalAlpha=1-t*.91;
-    if(isOath) dawnLight(fx.x,fx.y,24,t,fx.seed,back,false);
+    if(kind==='BOSS_SKILL'&&(isDelayed||talent==='BLOOD_RAM')) {
+      if(!back) charge(fx,t);
+    } else if(isOath) dawnLight(fx.x,fx.y,24,t,fx.seed,back,false);
     else if(isTechnique) technique(fx,t,back);
     else if(isDecisive) decisive(fx,t,back);
     else boss(fx,t,back);

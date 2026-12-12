@@ -1,6 +1,6 @@
 // Indexed by faction and sprite coat. Basic attacks usually carry CLASSIC.
 const tech={
-  0:['ram','#68ddeb'],1:['pulse','#80bcff'],2:['magnet','#61efff'],3:['wheel','#fead59'],
+  14:['ram','#ff7339'],0:['ram','#68ddeb'],1:['pulse','#80bcff'],2:['magnet','#61efff'],3:['wheel','#fead59'],
   4:['piston','#67cfff'],5:['salvo','#80f6fa'],6:['blade','#bcbbff'],7:['piston','#ffb561'],
   8:['coil','#79efff'],9:['twin','#61e8d6'],10:['packet','#82ffd5'],11:['rail','#abffef'],
   12:['ram','#84aaff'],13:['coil','#bba3ff'],15:['wheel','#fa6046'],18:['claw','#74e7c2'],
@@ -72,7 +72,9 @@ export function makeStrikes(ctx,{line,rect,oval,diamond,stamp,discharge,reduced}
 
   return function draw(fx,t) {
     const {actor,side,x,y,toX,toY,kind,seed}=fx;
-    const profile=(side===0?tech:magic)[actor];
+    // The second projectile in an orbital volley has no coat in the combat event.
+    const secondary=kind==='ARROW'&&side===0&&actor===-1;
+    const profile=secondary?tech[5]:(side===0?tech:magic)[actor];
     if(!profile) return false;
     const [style,color]=profile;
     const dx=toX-x,dy=toY-y;
@@ -81,7 +83,16 @@ export function makeStrikes(ctx,{line,rect,oval,diamond,stamp,discharge,reduced}
     if(kind==='SWING') {
       ctx.translate(x+(dx<0?-1:1)*(8+p*7),y-13+dy*.28);
       ctx.scale(dx<0?-1:1,1);
-      melee(style,color,8+6*p,reduced()?.5:p);
+      if(actor===6) {
+        for(const d of [-1,1]) line(-7,d*6,9,0,d===1?'#99e4ff':'#edbcff',1.7);
+        diamond(10,0,3,white);
+      } else if(side===0&&actor===14) {
+        stamp('ember',2,0,17);
+        for(const d of [-1,1]) line(-8,d*6,8,d*3,color,2);
+      } else if(side===1&&actor===28) {
+        sweep(ctx,15,p,color,-.92);
+        line(-9,7,11,-8,white,1.15);
+      } else melee(style,color,8+6*p,reduced()?.5:p);
       return true;
     }
     const lift=style==='meteor'?29:kind==='RUNE'?10:0;
@@ -99,7 +110,7 @@ export function makeStrikes(ctx,{line,rect,oval,diamond,stamp,discharge,reduced}
     switch(style) {
       case 'salvo': case 'pulse': case 'tracer': case 'rail': case 'arrow':
         rect(-6,-1,9,2,white);
-        if(style==='salvo') for(const d of [-1,1]) rect(-11,d*3,7,1,color);
+        if(style==='salvo'&&!secondary) for(const d of [-1,1]) rect(-11,d*3,7,1,color);
         if(style==='pulse') oval(-4,0,2,4,color);
         if(style==='rail') rect(-15,0,18,1,white);
         if(style==='arrow') for(const d of [-1,1]) line(3,0,-2,d*3,color,1.5);

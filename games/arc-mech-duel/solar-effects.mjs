@@ -125,6 +125,17 @@ export function makeSolarEffects(ctx,reduced) {
       if(back) {
         const px=talent==='PYRE'?toX:x,py=talent==='PYRE'?toY:y;
         crown(px,py,17+p*8,age,1);
+      } else {
+        const cy=y-21-9*p;
+        if(talent==='PYRE') {
+          for(const d of [-1,1]) flame(x+d*14,cy+8,10,9+12*t,age+d*.22+1);
+        } else {
+          arc(x,cy,7+5*t,7+5*t,'#ffc067',1.6);
+          for(let i=0;i<8;i++) {
+            const a=i*TAU/8+(reduced()?0:age);
+            square(x+Math.cos(a)*15-1,cy+Math.sin(a)*15-1,2,2,'#ffda8e');
+          }
+        }
       }
     } else {
       const seal=talent==='PYRE', birth=kind==='REBIRTH', fireball=talent==='SOLAR_FIREBALL';
@@ -142,6 +153,23 @@ export function makeSolarEffects(ctx,reduced) {
           flame(px+d*r*.46,py+3,width*.48,height*.51,age*1.6+seed+d*.3);
         }
         if(fireball) arc(px,py,r*p,r*.73*p,'#ffc567',1.6);
+        if(birth) {
+          const cy=py-height*.78;
+          ctx.beginPath();ctx.arc(px,cy,12*build,0,TAU);
+          ctx.fillStyle='#301931';ctx.fill();
+          arc(px,cy,12*build,12*build,'#ffbd60',2.2);
+          arc(px,cy,14*build,14*build,'#fff2cb',1.2,0,PI*.77);
+        } else if(seal) {
+          for(let i=0;i<5;i++){
+            const a=i*TAU/5+(reduced()?0:t);
+            flame(px+Math.cos(a)*r*.71,py+Math.sin(a)*r*.51,9,12*build,age+i*.17);
+          }
+        } else if(!fireball) {
+          for(const d of [-1,1]) {
+            const h=height*.72;
+            arc(px,py-h*.48,9,h*.44,'#ffd782',1.3,d<0?PI:0,d<0?PI*1.85:PI*.85);
+          }
+        }
         sparks(px,py-height*.24,t,r*1.03,seed,birth?19:9);
       }
     }
