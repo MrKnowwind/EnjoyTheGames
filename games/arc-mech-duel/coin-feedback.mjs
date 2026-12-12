@@ -1,12 +1,12 @@
 const clamp = value => Math.max(0, Math.min(1, value));
 const random = (min,max) => min+Math.random()*(max-min);
 
-function paintCoin(ctx,x,y,size,spin,opacity) {
-  const radius=size*2, bevel=Math.ceil(size*.66);
-  ctx.save();
-  ctx.translate(Math.round(x),Math.round(y));
-  ctx.scale(.28+.72*Math.abs(Math.cos(spin)),1);
-  ctx.globalAlpha=opacity;
+function makeCoin() {
+  const sprite=document.createElement('canvas');
+  sprite.width=sprite.height=26;
+  const ctx=sprite.getContext('2d'), size=6;
+  ctx.translate(13,13);
+  const radius=size*2, bevel=4;
   ctx.fillStyle='#985023';
   ctx.fillRect(-radius+bevel,-radius,2*(radius-bevel),radius*2+1);
   ctx.fillRect(-radius,-radius+bevel,radius*2,2*(radius-bevel)+1);
@@ -18,14 +18,14 @@ function paintCoin(ctx,x,y,size,spin,opacity) {
   ctx.fillRect(-radius,-radius+bevel,bevel,bevel);
   ctx.fillStyle='#d99233';
   ctx.fillRect(0,-size,size,size*2);
-  ctx.restore();
+  return sprite;
 }
 
-function paintSeal(ctx,x,y,size,spin,opacity) {
-  ctx.save();
-  ctx.translate(Math.round(x),Math.round(y));
-  ctx.scale(.40+.60*Math.abs(Math.cos(spin)),1);
-  ctx.globalAlpha=opacity;
+function makeSeal() {
+  const sprite=document.createElement('canvas');
+  sprite.width=sprite.height=26;
+  const ctx=sprite.getContext('2d'), size=6;
+  ctx.translate(13,13);
   for (const [scale,color] of [[2,'#603776'],[1.62,'#bf7cda'],[1.18,'#845096'],[.78,'#f5c2ff'],[.40,'#68447f']]) {
     const r=size*scale, n=r*.45;
     ctx.fillStyle=color;
@@ -33,11 +33,20 @@ function paintSeal(ctx,x,y,size,spin,opacity) {
     ctx.fillRect(-r,-n,r*2,n*2);
     ctx.fillRect(-r*.77,-r*.77,r*1.54,r*1.54);
   }
-  ctx.restore();
+  return sprite;
 }
 
 export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,sealSource,sealTarget) {
   const ctx=canvas.getContext('2d');
+  const coin=makeCoin(), seal=makeSeal();
+
+  function stamp(sprite,x,y,size,spin,opacity) {
+    const min=sprite===seal ? .45 : .30;
+    const h=Math.round(size*4.33), w=Math.round(h*(min+(1-min)*Math.abs(Math.cos(spin))));
+    ctx.globalAlpha=opacity;
+    ctx.drawImage(sprite,Math.round(x-w/2),Math.round(y-h/2),w,h);
+  }
+
   let balance, shown, frame=0, change;
 
   function paintBalance(value) {
@@ -72,17 +81,19 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
 
     if (change.particles.length) {
       const width=canvas.clientWidth,height=canvas.clientHeight;
-      const resolution=Math.min(2,window.devicePixelRatio||1);
+      const resolution=Math.min(1.5,window.devicePixelRatio||1);
       if (canvas.width!==Math.round(width*resolution) || canvas.height!==Math.round(height*resolution)) {
         canvas.width=Math.round(width*resolution);
         canvas.height=Math.round(height*resolution);
       }
       ctx.setTransform(resolution,0,0,resolution,0,0);
+      ctx.imageSmoothingEnabled=false;
       ctx.clearRect(0,0,width,height);
       const card=source.getBoundingClientRect(), hud=wallet.getBoundingClientRect();
       const targetX=hud.left+hud.width*.45, targetY=hud.top+hud.height*.54;
       const sealOrigin=sealSource.getBoundingClientRect();
       const sealHud=sealTarget.getBoundingClientRect();
+      const spread=Math.min(1,Math.max(0,card.left-10)/130);
       for (const part of change.particles) {
         const age=t-part.delay, time=age/part.life;
         if (time<0 || time>=1) continue;
@@ -95,17 +106,17 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
           const arc=Math.sin(time*Math.PI);
           const flyX=launch+(sealHud.left+sealHud.width*.5-launch)*u+arc*part.vx;
           const flyY=rise+(sealHud.top+sealHud.height*.5-rise)*u-arc*part.vy;
-          paintSeal(ctx,flyX,flyY,part.size*(1-time*.38),age*16,clamp(time*12));
+          stamp(seal,flyX,flyY,part.size*(1-time*.38),age*16,clamp(time*12)*(.15+.85*clamp((rise-flyY-8)/40)));
         } else if (part.kind==='collect') {
           const u=time*time;
-          const flyX=x+(targetX-x)*u+Math.sin(time*Math.PI)*part.vx;
+          const flyX=x+(targetX-x)*u+Math.sin(time*Math.PI)*part.vx*spread;
           const flyY=y+(targetY-y)*u-Math.sin(time*Math.PI)*part.vy;
-          paintCoin(ctx,flyX,flyY,Math.max(1.5,part.size*(1-time*.40)),age*15,clamp(time*9));
+          stamp(coin,flyX,flyY,Math.max(1.5,part.size*(1-time*.40)),age*15,clamp(time*9));
         } else {
-          const flyX=x+part.vx*age;
+          const flyX=x+part.vx*age*spread;
           const flyY=y+part.vy*age+240*age*age;
           const opacity=clamp((1-time)*3);
-          if (part.kind==='coin') paintCoin(ctx,flyX,flyY,part.size,age*18,opacity);
+          if (part.kind==='coin') stamp(coin,flyX,flyY,part.size,age*18,opacity);
           else {
             ctx.globalAlpha=opacity;
             ctx.fillStyle=part.kind==='ember'?'#fa8d70':'#fff0a3';
@@ -128,32 +139,39 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
     const gain=value-from;
     const tone=result||(gain<0?'spend':'draw');
     const particles=[];
+    let duration=.54;
     if (!loot && (tone==='win' || (tone==='draw' && gain>0))) {
       const win=tone==='win';
-      const spray=win?Math.min(150,Math.round(34+20*Math.log2(1+gain/25))):0;
-      const flights=win?Math.min(34,Math.round(spray/4)):6;
+      // Extend the fountain in waves so a jackpot doesn't land in one frame.
+      const intensity=win ? clamp(Math.log2(1+gain/100)/8) : 0;
+      duration+=intensity*1.95;
+      const spray=win ? Math.round(54+intensity*360) : 0;
+      const flights=win ? Math.round(12+intensity*68) : 6;
       for (let i=0;i<flights;i++) {
         const left=i%2===0;
-        particles.push({kind:'collect',origin:left ? .09 : .91,delay:.19+i*(win ? .60/flights : .035),
-          life:random(.49,.66),vx:random(30,82)*(left?-1:1),vy:random(37,100),size:random(2.2,3.5)});
+        particles.push({kind:'collect',origin:left ? .09 : .91,delay:.19+i*(win ? duration/flights : .035),
+          life:random(.49,.66),vx:random(30,82)*(left?-1:1),vy:random(37,100),size:random(3.8,5.4)});
       }
       for (let i=0;i<spray;i++) {
         const left=i%2===0;
-        const wave=i%3;
-        particles.push({kind:i%5?'coin':'spark',origin:left ? .04 : .96,delay:random(.08,.23)+wave*.16,
-          life:random(.57,1.06),vx:random(52,192)*(left?-1:1),vy:random(-255,-71),size:random(1.7,3.3)});
+        const wave=Math.floor(i/24);
+        const spark=i%6===0;
+        particles.push({kind:spark?'spark':'coin',origin:left ? .04 : .96,
+          delay:.08+wave*duration/Math.ceil(spray/24)+random(0,.13),
+          life:random(.65,1.05),vx:random(15,143)*(left?-1:1),vy:random(-345,-138),
+          size:spark?random(2,4):random(3.4,5.4)});
       }
     } else if (tone==='loss') {
       for (let i=0;i<9;i++) particles.push({kind:'ember',origin:random(.19,.81),delay:random(.08,.27),
         life:random(.34,.58),vx:random(-64,64),vy:random(-42,22),size:random(2,4)});
     }
     for (let index=0;index<seals;index++) {
-      particles.push({kind:'seal',delay:.12+index/Math.max(1,seals)*.54,life:random(.56,.84),
-        vx:random(22,95)*(index%2===0?-1:1),vy:random(24,99),size:random(2.3,3.6)});
+      particles.push({kind:'seal',delay:.12+index/seals*Math.max(.54,seals*.023),life:random(.56,.84),
+        vx:random(28,96)*(index%2===0?-1:1),vy:random(55,105),size:random(4.6,6.1)});
     }
     if (!gain && particles.length===0) return;
     const countAt=gain>0 && !loot ? .63 : 0;
-    const countFor=gain>0 && !loot ? .54 : .29;
+    const countFor=gain>0 && !loot ? duration : .29;
     change={from,tone,countAt,countFor,particles,pulsed:false,start:performance.now(),
       end:Math.max(countAt+countFor,.62,...particles.map(part=>part.delay+part.life))+.18};
     delta.textContent=(gain>0?'+':'')+format(gain);

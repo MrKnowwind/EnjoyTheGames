@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=chest-priority';
 import { paintShutter } from './battlefield.mjs?v=weather-light';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=seal-payout';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=reward-fountain';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=map-music';
