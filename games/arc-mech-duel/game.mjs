@@ -1,6 +1,6 @@
-import { loadSprites, makeArena } from './arena.mjs?v=sandstorm-flow';
-import { paintShutter } from './battlefield.mjs?v=sandstorm-flow';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=all-in-glow';
+import { loadSprites, makeArena } from './arena.mjs?v=treasure-event';
+import { paintShutter } from './battlefield.mjs?v=treasure-event';
+import { makeCoinFeedback } from './coin-feedback.mjs?v=treasure-event';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=eclipse-warden';
@@ -283,10 +283,16 @@ const itemBar = byId('item-bar');
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const weatherButton = byId('weather');
+const treasureButton = byId('treasure-event');
 weatherButton.onclick = () => {
   const [,title,description] = weatherInfo[state.weather];
   const wind=state.weather==='SANDSTORM'?'<p>本轮风向'+windDirections[Math.round(state.windAngle/(Math.PI/4))%8]+'。</p>':'';
   popup(title,'<p>'+description+'</p>'+wind,'weather');
+};
+treasureButton.onclick = () => {
+  const reward=number.format(100+Math.floor(state.stake/10));
+  popup('战场宝箱','<p>开战满 10 秒后有概率出现 3–5 个宝箱，双方都能攻击。你支持的阵营打出最后一击时，你立即获得 100 金币加下注金额的 10%。</p>'+
+    (state.stake?'<p>本场每个宝箱奖励 '+reward+' 金币。</p>':''),'treasure');
 };
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
 const stakePreview = byId('stake-preview');
@@ -652,7 +658,7 @@ function tutorialCue() {
     return ['shop',[sealShop],reward+'每猜中一场获得 1 枚。打开「商店」，试着购买空袭。'];
   }
   if (!tutorial.viewedWeather) {
-    return ['weather',[weatherButton],'点计时器下方的天气图标，查看本局天气和它对战斗的影响。'];
+    return ['weather',[weatherButton],'点计时器下方的天气图标，查看本局天气。战斗中遇到随机事件时，旁边也会出现可点击的事件图标。'];
   }
   if (state.chips && selectedSide<0) {
     return ['faction',controls('.support:not([hidden])'),'上方显示回合、金币和战况。选择你看好的一方。'];
@@ -1021,6 +1027,7 @@ function paint() {
   const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?
     String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'结束';
   if (clock.textContent!==timer) clock.textContent=timer;
+  treasureButton.hidden=!state.treasureEvent;
   if (weatherButton.dataset.weather!==state.weather) {
     const [icon,label]=weatherInfo[state.weather];
     weatherButton.dataset.weather=state.weather;
@@ -1134,7 +1141,12 @@ function step(now) {
     if (arena.stopped) { pending=0; break; }
   }
   const previousSupport=state.support;
+  const previousChestCoins=state.chestCoins;
   state=api.state();
+  if (state.chestCoins>previousChestCoins) {
+    challengePeak=Math.max(challengePeak,state.chips);
+    coinFeedback.sync(state.chips,{animate:true,loot:true});
+  }
   if (state.phase!==previousPhase) {
     verdictDelay=.7;
     update();
@@ -1166,6 +1178,10 @@ function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId)
     return;
   }
   arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
+  if (kind==='CHEST_OPEN') {
+    audio.play(value>0?'coin':'stone');
+    return;
+  }
   audio.combat(kind,x,talent,side,value);
 }
 
@@ -1316,7 +1332,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden] = await Promise.all([
-    import('./engine.mjs?v=eclipse-warden'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=treasure-event'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

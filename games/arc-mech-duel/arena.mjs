@@ -4,10 +4,11 @@ import {makeWardEffects} from './ward-effects.mjs?v=prayer-pulse';
 import {makeThreatEffects} from './threat-effects.mjs?v=arena-flow';
 import {makeSolarEffects} from './solar-effects.mjs?v=solar-fire';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=unit-cards';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=sandstorm-flow';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=treasure-event';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=blood-crescents';
 import {makeWardenEffects} from './warden-effects.mjs?v=eclipse-warden';
+import {paintChest,paintChestLoot} from './treasure-effects.mjs';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -275,6 +276,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
     const wardenEffect=kind.startsWith('WARDEN_');
+    const chestLoot=kind==='CHEST_OPEN';
     if (side===2) { side=-1; actor=-1; }
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
@@ -304,14 +306,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
     const countershot=kind==='ARROW'&&talent==='CLOAK'&&value===1;
-    const prominent=wardenEffect||newFx||heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
+    const prominent=chestLoot||wardenEffect||newFx||heavy||countershot||repair||talent==='PHASE_GUARD'||castFx||special||notice||['OPENING','CRIT','RING','FRENZY','RESULT','BLAST','MINE_BLAST','SUMMON','ROOT','PRAY','MISSILE_IMPACT',
       'LIGHTNING','GROUND_IMPACT','COMBO','CHARGE_HIT','SHIELD_BREAK'].includes(kind);
     if (effects.length>=112) {
       if (!prominent) return;
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
-    const duration=wardenEffect?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
+    const duration=wardenEffect||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const simulated=newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
@@ -517,6 +519,10 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   }
 
   function paintEffect(fx,back,units) {
+    if (fx.kind==='CHEST_OPEN') {
+      if (!back) paintChestLoot(ctx,fx,reducedMotion.matches);
+      return;
+    }
     if (warden.effect(fx,back,reducedMotion.matches)) return;
     if (back && fx.kind==='BLOOD_STEP') {
       const unit=units.find(unit=>unit.id===fx.actorId);
@@ -671,7 +677,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
-        if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
+        if (unit.treasure) paintChest(ctx,unit,state.time,reducedMotion.matches);
+        else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
         else paintUnit(unit,animationTime);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);

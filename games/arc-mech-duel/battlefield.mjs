@@ -194,7 +194,7 @@ export function makeFogSight(ctx) {
     shade.clearRect(0,0,320,156);
     shade.save();
     for(const unit of units) {
-      if(unit.hp<=0) continue;
+      if(unit.hp<=0 || unit.treasure) continue;
       const x=positionX(unit), y=floorY(unit.y);
       shade.drawImage(light,x-radius,y-height,radius*2,height*2);
       const scout=unit.vine??unit.mortarScout;

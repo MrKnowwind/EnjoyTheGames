@@ -93,7 +93,7 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     frame=requestAnimationFrame(tick);
   }
 
-  function sync(value,{animate=false,result}={}) {
+  function sync(value,{animate=false,result,loot=false}={}) {
     if (value===balance && !result) return;
     finish();
     const from=shown;
@@ -103,7 +103,7 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
     const gain=value-from;
     const tone=result||(gain<0?'spend':'draw');
     const particles=[];
-    if (tone==='win' || (tone==='draw' && gain>0)) {
+    if (!loot && (tone==='win' || (tone==='draw' && gain>0))) {
       const win=tone==='win';
       const spray=win?Math.min(150,Math.round(34+20*Math.log2(1+gain/25))):0;
       const flights=win?Math.min(34,Math.round(spray/4)):6;
@@ -123,8 +123,8 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format)
         life:random(.34,.58),vx:random(-64,64),vy:random(-42,22),size:random(2,4)});
     }
     if (!gain && particles.length===0) return;
-    const countAt=gain>0 ? .63 : 0;
-    const countFor=gain>0 ? .54 : .29;
+    const countAt=gain>0 && !loot ? .63 : 0;
+    const countFor=gain>0 && !loot ? .54 : .29;
     change={from,tone,countAt,countFor,particles,pulsed:false,start:performance.now(),
       end:Math.max(countAt+countFor,.62,...particles.map(part=>part.delay+part.life))+.18};
     delta.textContent=(gain>0?'+':'')+format(gain);

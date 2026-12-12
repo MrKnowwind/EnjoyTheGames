@@ -10,15 +10,50 @@ function positions(state) {
 
 // Keep the original seeded lineups stable for the focused combat regressions.
 const openFullChallenge = (seed, arena, seals, inventory, includeReserve=true) =>
-  openBattle(seed,arena,seals,inventory,includeReserve,"CLEAR");
+  openBattle(seed,arena,seals,inventory,includeReserve,"CLEAR",false);
 const openChallenge = (seed, arena, seals, inventory) => openFullChallenge(seed, arena, seals, inventory, false);
 const setup = seed => openChallenge(seed, "COURTYARD");
+
+test("treasure chests spawn once after ten seconds and only reward the finishing side's backer", () => {
+  function watch(seed, side) {
+    const duel=openBattle(seed,"COURTYARD",0,null,true,"CLEAR");
+    duel.start(side,1);
+    const opened=[], reward=112;
+    let count=0;
+    for (let tick=0;tick<2400;tick++) {
+      duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,killer)=>{
+        if (cue!=="CHEST_OPEN") return;
+        assert.equal(value,killer===side?reward:0);
+        opened.push(killer);
+        assert.equal(duel.state().chips,375+opened.filter(credit=>credit===side).length*reward);
+      });
+      const state=duel.state();
+      if (!count && state.treasureEvent) {
+        assert.ok(state.time>=10 && state.time<10.04);
+        const chests=state.units.filter(unit=>unit.treasure);
+        count=chests.length;
+        assert.ok(count>=3 && count<=5);
+        assert.ok(chests.every(unit=>unit.side===2 && unit.hp===1 && unit.maxHp===80));
+        assert.equal(state.hp.length,2);
+      }
+      if (state.phase!=="FIGHT") break;
+    }
+    const result=duel.state();
+    assert.equal(result.phase,"SETTLED");
+    assert.equal(result.chips,375+opened.filter(credit=>credit===side).length*reward+
+      (result.winner===side?250:result.winner<0?125:0));
+    return {count,opened};
+  }
+  const left=watch(25,0);
+  assert.ok(left.opened.includes(0) && left.opened.includes(1));
+  assert.deepEqual(watch(25,1),left);
+});
 
 test("a challenge keeps its weather across rounds and sandstorms can change wind", () => {
   const drawn=new Set();
   for (let seed=0;seed<24;seed++) drawn.add(openBattle(seed).state().weather);
   assert.deepEqual(drawn,new Set(["CLEAR","THUNDERSTORM","SANDSTORM","ECLIPSE"]));
-  const duel=openBattle(3,"COURTYARD",0,null,true,"SANDSTORM");
+  const duel=openBattle(3,"COURTYARD",0,null,true,"SANDSTORM",false);
   const winds=new Set();
   for (let round=1;round<=3;round++) {
     const {arena,weather,windAngle}=duel.state();
@@ -33,7 +68,7 @@ test("a challenge keeps its weather across rounds and sandstorms can change wind
 });
 
 test("thunderstorms warn for one second and triple their strikes from twenty seconds", () => {
-  const duel=openBattle(3,"FOG",0,null,true,"THUNDERSTORM");
+  const duel=openBattle(3,"FOG",0,null,true,"THUNDERSTORM",false);
   const waves=new Map();
   let damage=0;
   duel.start(0,0);
@@ -60,7 +95,7 @@ test("thunderstorms warn for one second and triple their strikes from twenty sec
 
 test("eclipse boosts attack and movement while sandstorm speed follows the wind", () => {
   const step = weather => {
-    const duel=openBattle(3,"COURTYARD",0,null,true,weather);
+    const duel=openBattle(3,"COURTYARD",0,null,true,weather,false);
     const before=duel.state();
     duel.start(0,0);
     duel.step(1/60,()=>{});
@@ -85,7 +120,7 @@ test("eclipse boosts attack and movement while sandstorm speed follows the wind"
 });
 
 test("an eclipse warden warns before landing and follows its wide sweep with five fireballs", () => {
-  const duel=openBattle(138,"COURTYARD",0,null,true,"ECLIPSE");
+  const duel=openBattle(138,"COURTYARD",0,null,true,"ECLIPSE",false);
   duel.start(0,0);
   let warnedAt, landedAt, sweep;
   const warnings=new Set(), impacts=new Set();
