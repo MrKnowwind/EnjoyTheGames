@@ -159,8 +159,8 @@ export function makeGameAudio() {
   const volumes=readVolumes();
   const lastEffect=new Map();
   const tracks=new Map();
-  let context, music, effects, duck, samples, activeTrack;
-  let wanted='home', muted=false, loadId=0, voices=0, ducked=false;
+  let context, music, effects, duck, samples, activeTrack, pendingTrack;
+  let wanted='home', muted=false, voices=0, ducked=false;
 
   function setGain(node,value,time=.035) {
     node.gain.setTargetAtTime(value,context.currentTime,time);
@@ -172,9 +172,22 @@ export function makeGameAudio() {
     setGain(effects,muted?0:.49*(volumes.effects/100)**2);
   }
 
+  function retireTrack() {
+    if (!activeTrack) return;
+    const {source,gain}=activeTrack;
+    const time=context.currentTime;
+    gain.gain.cancelScheduledValues(time);
+    setGain(gain,0,.12);
+    source.stop(time+.60);
+    activeTrack=null;
+  }
+
   async function switchTrack() {
-    if (!context || context.state!=='running' || muted || !volumes.music || activeTrack?.theme===wanted) return;
-    const id=++loadId, theme=wanted;
+    if (!context || context.state!=='running' || muted || !volumes.music ||
+        activeTrack?.theme===wanted || pendingTrack?.theme===wanted) return;
+    const theme=wanted;
+    const request={theme};
+    pendingTrack=request;
     try {
       if (!tracks.has(theme)) {
         const asset=new URL('./assets/music-'+themes[theme]+'.mp3',import.meta.url);
@@ -187,14 +200,7 @@ export function makeGameAudio() {
         }));
       }
       const buffer=await tracks.get(theme);
-      if (id!==loadId || muted || !volumes.music || activeTrack?.theme===theme) return;
-      const time=context.currentTime;
-      if (activeTrack) {
-        const {source,gain}=activeTrack;
-        gain.gain.cancelScheduledValues(time);
-        setGain(gain,0,.16);
-        source.stop(time+.78);
-      }
+      if (pendingTrack!==request || context.state!=='running' || muted || !volumes.music) return;
       const source=context.createBufferSource(), gain=context.createGain();
       source.buffer=buffer;
       source.loop=true;
@@ -204,7 +210,8 @@ export function makeGameAudio() {
       source.start();
       setGain(gain,1,.22);
       activeTrack={source,gain,theme};
-    } catch { /* The game can run without an available music track. */ }
+    } catch { /* Retry unavailable music on the next interaction. */ }
+    finally { if (pendingTrack===request) pendingTrack=null; }
   }
 
   function unlock() {
@@ -225,9 +232,10 @@ export function makeGameAudio() {
       duck.connect(music).connect(limiter);
       effects.connect(limiter);
       applyVolumes();
+      context.addEventListener?.('statechange',switchTrack);
     }
     if (context.state!=='running') context.resume().then(switchTrack,()=>{});
-    else if (!activeTrack) switchTrack();
+    else switchTrack();
   }
 
   function play(name,{x=160,combat=false,level=1}={}) {
@@ -273,7 +281,8 @@ export function makeGameAudio() {
       const next=Object.hasOwn(themes,theme)?theme:'home';
       if (wanted===next) return;
       wanted=next;
-      loadId++;
+      pendingTrack=null;
+      retireTrack();
       switchTrack();
     },
     setDucked(active) {

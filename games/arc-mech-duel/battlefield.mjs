@@ -210,8 +210,11 @@ export function makeFogSight(ctx) {
     for (const bolt of bolts) {
       if (!bolt.landed) continue;
       const beam=bolt.lightRadius, rise=beam*.73;
+      if (beam<=0) continue;
+      shade.globalAlpha=Math.min(1,beam/12);
       shade.drawImage(light,bolt.x-beam,floorY(bolt.y)-rise,beam*2,rise*2);
     }
+    shade.globalAlpha=1;
     shade.clearRect(0,0,320,52); // The harbor floor starts at row 104 of the 640 × 312 backdrop.
 
     // Lift the deep night tint around light sources before adding their glow.

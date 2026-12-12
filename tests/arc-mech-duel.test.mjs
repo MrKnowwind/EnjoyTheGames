@@ -70,6 +70,7 @@ test("a challenge keeps its weather across rounds and sandstorms can change wind
 test("thunderstorms warn for one second and triple their strikes from twenty seconds", () => {
   const duel=openBattle(3,"FOG",0,null,true,"THUNDERSTORM",false);
   const waves=new Map();
+  const lightSamples=[];
   let damage=0;
   duel.start(0,0);
   for (let tick=0;tick<1270;tick++) {
@@ -85,12 +86,17 @@ test("thunderstorms warn for one second and triple their strikes from twenty sec
       } else if (strike && cue==="HIT" && side===-1) damage++;
     });
     const {time,weatherBolts}=duel.state();
+    if ([5.35,5.85,6.35].some(second=>Math.abs(time-second)<.008)) {
+      lightSamples.push(weatherBolts.find(bolt=>bolt.landed).lightRadius);
+    }
     if ([4,8,12,16,20].some(second=>Math.abs(time-second-.5)<.008)) {
       assert.equal(weatherBolts.filter(bolt=>!bolt.landed).length,time>=20?3:1);
     }
   }
   assert.deepEqual([...waves],[[5,1],[9,1],[13,1],[17,1],[21,3]]);
   assert.ok(damage>0);
+  assert.equal(lightSamples.length,3);
+  assert.ok(lightSamples[0]>lightSamples[1] && lightSamples[1]>lightSamples[2] && lightSamples[2]>0);
 });
 
 test("eclipse boosts attack and movement while sandstorm speed follows the wind", () => {

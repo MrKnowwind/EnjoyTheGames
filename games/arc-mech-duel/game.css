@@ -331,7 +331,6 @@ main { min-height: 100dvh; background: #1c1824; }
 #weather[data-weather=ECLIPSE] { color:#eca5ff; }
 #arena-alert { position:absolute; inset: 69px auto auto 50%; translate:-50% 0; padding:.18rem .55rem; border:1px solid #ec9a6e; background:#39232def; color:#ffc6a1; font-size:clamp(.66rem,1.8vw,.82rem); font-weight:850; white-space:nowrap; pointer-events:none; }
 #arena-alert:not([hidden]) { animation: rise-in .25s var(--ease-out) both; }
-#arena-alert[data-zone="ring"] { color:#ffd2cf; border-color:#ef8d88; }
 .skill-callouts { position: absolute; inset: auto 9px 9px; pointer-events: none; }
 .skill-callouts > div {
   position: absolute; inset-inline-start: 0; bottom: calc(var(--slot) * 28px);

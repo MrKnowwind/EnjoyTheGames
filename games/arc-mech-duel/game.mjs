@@ -1,9 +1,9 @@
-import { loadSprites, makeArena } from './arena.mjs?v=chest-art';
-import { paintShutter } from './battlefield.mjs?v=treasure-event';
+import { loadSprites, makeArena } from './arena.mjs?v=weather-light';
+import { paintShutter } from './battlefield.mjs?v=weather-light';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=treasure-event';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=eclipse-warden';
+import { makeGameAudio } from './game-audio.mjs?v=map-music';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
@@ -26,7 +26,7 @@ const windDirections=['向右','向右下','向下','向左下','向左','向左
 const skills = {
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
   MORTAR:['区域炮击','固定在原地，向敌军阵地炮击。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
-  SHREDDER:['全向破片扫射','没有普攻。蓄力 1 秒后边移动边扫射，每 0.25 秒发射一道扇形破片。朝周围随机发射，共 10 次。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
+  SHREDDER:['全向破片扫射','没有普攻。施法期间移速降至 50%，蓄力 1 秒后每 0.25 秒发射一道扇形破片。朝周围随机发射，共 10 次。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
   GOLEM:['巨石投掷','举石 0.64 秒后，向 82 场地单位内的敌人投出巨石。巨石飞行 0.59 秒后落地，对半径 24 内的敌人造成 80% 攻击力伤害并眩晕 0.9 秒，首领为 0.45 秒。'],
   STORM:['三相风暴','没有普攻，每次施法随机选择龙卷、落雷或聚风场。'],
   STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
@@ -1038,12 +1038,11 @@ function paint() {
     mark.setAttribute('aria-hidden','true');
     weatherButton.replaceChildren(mark);
   }
-  const zone = state.phase==='FIGHT'
-    ? state.time>=45?'ring':state.time>=30?'frenzy':'' : '';
+  const zone = state.phase==='FIGHT' && state.time>=30 && state.time<45?'frenzy':'';
   if (alert.dataset.zone!==zone) {
     alert.dataset.zone = zone;
     alert.hidden = !zone;
-    alert.textContent = zone==='ring'?'毒圈收缩 · 圈外持续伤害':zone==='frenzy'?'双方攻击提升':'';
+    alert.textContent = zone?'双方攻击提升':'';
   }
   arena.draw(state,performance.now()/1000,gate?.opened===true);
   const casts = arena.casts;
@@ -1332,7 +1331,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=treasure-event'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=weather-light'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
