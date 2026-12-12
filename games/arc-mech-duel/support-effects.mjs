@@ -7,18 +7,6 @@ function plating(ctx,color,points) {
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
 }
 
-function bomber(ctx) {
-  plating(ctx,'#1b172e',[[-27,-3],[-25,-9],[-17,-10],[-10,-4],[-3,-7],[12,-7],[26,-3],[27,1],[18,5],[5,6],[-7,15],[-20,13],[-17,5],[-26,2]]);
-  plating(ctx,'#83639a',[[4,1],[-4,11],[-12,14],[-18,12],[-10,2]]);
-  plating(ctx,'#b284d1',[[1,1],[-6,8],[-16,11],[-12,6],[-8,1]]);
-  plating(ctx,'#648698',[[-24,-4],[-22,-8],[-17,-8],[-10,-3],[-4,-5],[12,-5],[24,-2],[25,0],[16,3],[-21,3]]);
-  plating(ctx,'#adc3ca',[[-19,-4],[-8,-3],[0,-5],[12,-5],[19,-3],[16,-1],[-18,0]]);
-  ctx.fillStyle='#303a59';ctx.fillRect(9,-5,8,3);ctx.fillRect(-18,0,10,4);
-  ctx.fillStyle='#77eff1';ctx.fillRect(10,-5,5,1);ctx.fillRect(-24,-1,5,2);
-  ctx.fillStyle='#f2ce91';ctx.fillRect(-12,2,22,1);ctx.fillRect(-18,4,7,1);
-  ctx.fillStyle='#efc0ff';ctx.fillRect(-10,7,5,1);ctx.fillRect(-8,5,1,5);
-}
-
 export function paintSupportGround(ctx,effect,reduced) {
   if (!effect) return;
   const {item,time}=effect;
@@ -117,7 +105,7 @@ export function paintSupportGround(ctx,effect,reduced) {
   ctx.restore();
 }
 
-export function paintSupportSky(ctx,effect,reduced) {
+export function paintSupportSky(ctx,effect,reduced,cruiser) {
   if (reduced || effect?.item!=='AIRSTRIKE') return;
   for (let flyby=0;flyby<effect.waves*4;flyby++) {
     const wave=Math.floor(flyby/4), plane=flyby%4;
@@ -125,13 +113,18 @@ export function paintSupportSky(ctx,effect,reduced) {
     const elapsed=(effect.time-wave*effect.waveInterval-.17-Math.floor(plane/2)*.54)/2.95;
     if (elapsed<0 || elapsed>1) continue;
     const x=direction===1?-38+396*elapsed:358-396*elapsed;
-    const y=41+(plane+(wave%2)*.45)*10+Math.sin(elapsed*Math.PI)*5;
+    const y=41+(plane%2)*26+Math.floor(plane/2)*5+(wave%2)*3+Math.sin(elapsed*Math.PI)*5;
     ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(direction,1);
-    for(let i=0;i<6;i++) {
-      const color=i%2?'#c18dfa66':'#80e8ed73';
-      ctx.fillStyle=color;ctx.fillRect(-29-i*4,-2+i%2*2,4,1);
+    const pulse=Math.round(2*Math.sin(elapsed*96+plane));
+    for (const offset of [-2,2.5]) {
+      ctx.fillStyle='#9662ef50';
+      ctx.fillRect(-43-pulse,offset-1,23+pulse,2);
+      ctx.fillStyle='#56dfffbe';
+      ctx.fillRect(-35-pulse,offset-.75,14+pulse,1.5);
+      ctx.fillStyle='#daffff';
+      ctx.fillRect(-29-pulse,offset-.5,8+pulse,1);
     }
-    bomber(ctx);
+    ctx.drawImage(cruiser,-26,-13.5,52,27);
     ctx.restore();
   }
 }

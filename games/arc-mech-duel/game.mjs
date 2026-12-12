@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.3';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.4';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=reward-fountain';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -1389,7 +1389,7 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig] = await Promise.all([
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
     import('./engine.mjs?v=1.0.3'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
@@ -1399,11 +1399,12 @@ try {
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
     decode('./assets/treasure-chest.webp?v=pixel-grid'),
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
+    decode('./assets/airstrike-cruiser.png'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
-  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig});
+  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));

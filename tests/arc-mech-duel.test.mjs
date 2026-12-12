@@ -4,6 +4,23 @@ import { setup as openBattle } from "../games/arc-mech-duel/engine.mjs";
 import { healthSegments, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
+import { paintSupportSky } from "../games/arc-mech-duel/support-effects.mjs";
+
+test("airstrike draws two mirrored pairs from the aircraft sprite in each wave",()=>{
+  const sprite={}, draws=[];
+  let facing;
+  const ctx={save(){},restore(){},translate(){},scale(x){facing=x},fillRect(){},
+    drawImage(image){assert.equal(image,sprite); draws.push(facing)}};
+  const effect={item:"AIRSTRIKE",waves:3,waveInterval:2.4};
+  for(let wave=0;wave<3;wave++){
+    effect.time=wave*effect.waveInterval+1.6;
+    paintSupportSky(ctx,effect,true,sprite);
+    assert.equal(draws.length,0);
+    paintSupportSky(ctx,effect,false,sprite);
+    assert.deepEqual(draws.splice(0),[1,-1,1,-1]);
+  }
+});
+
 function positions(state) {
   return state.units.map(({ name, side, x, y, facing }) => ({ name, side, x, y, facing }));
 }

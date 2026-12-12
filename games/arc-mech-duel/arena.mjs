@@ -5,7 +5,7 @@ import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.0.3';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.0.3';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.0.4';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
 import {makeWardenEffects} from './warden-effects.mjs?v=1.0.2';
 import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.0.3';
@@ -231,7 +231,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets) {
+export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets, cruiser) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -723,7 +723,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (fx.kind==='RESULT') settlement=fx;
         else if (fx.prominent) paintEffect(fx,false,state.units);
       }
-      for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches);
+      for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches,cruiser);
       warden.arrival(state.wardenArrival,true,reducedMotion.matches);
       if (state.phase==='FIGHT') for (const warning of state.warnings) warden.falling(warning,reducedMotion.matches);
       if (!hideUnits && state.phase!=='SETTLED' && state.phase!=='FINAL') {
