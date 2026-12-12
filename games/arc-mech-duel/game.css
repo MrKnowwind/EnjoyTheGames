@@ -67,6 +67,10 @@ main { min-height: 100dvh; background: #1c1824; }
   border-color:#b98362; background:linear-gradient(150deg,#513349,#271d34);
 }
 #home { padding-top:58px; }
+#home .version {
+  position:absolute; right:max(16px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom));
+  color:#dfcdbf; font:600 13px ui-monospace,monospace; text-shadow:1px 2px var(--ink);
+}
 #play { min-width:min(208px,75vw); padding-inline:1.3rem; font-size:1.1rem; }
 #home:not([hidden]) .logo { animation: rise-in .38s var(--ease-out) both; }
 #home:not([hidden]) .showcase { animation: rise-in .44s var(--ease-out) 75ms both; }
