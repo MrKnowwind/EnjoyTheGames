@@ -138,17 +138,12 @@ export function makeCombatEffects(ctx,motion) {
     motes(x,y-11,t,seed,tone,7,24);
   }
 
-  function windup({x,y,toX,toY,talent,side,age,duration,seed},t) {
+  function windup({x,y,talent,side,age,duration,seed},t) {
     const tech=side===0, r=19-8*out(t);
     const tone=skills[talent]?.[2] ?? (tech?cyan:violet);
     ctx.globalAlpha=.65+.32*t;
     const spin=reduced()?0:t*Math.PI;
-    if(talent==='VINE') {
-      const px=mix(x,toX,t),py=mix(y,toY,t);
-      line(x,y,px,py,'#385133',2.5);
-      line(x,y-1,px,py-1,'#bcd570');
-      stamp('bloom',px,py-3,10+5*t);
-    } else if(talent==='CHAIN'||talent==='RAGE'||talent==='FROST') {
+    if(talent==='CHAIN'||talent==='RAGE'||talent==='FROST') {
       const magic=talent==='CHAIN';
       const cy=y-(magic?26:14);
       if(magic) diamond(x,cy,r*.57,tone);

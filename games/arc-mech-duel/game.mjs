@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.4';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=1.0.6';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';

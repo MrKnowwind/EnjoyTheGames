@@ -1,4 +1,4 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.2';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.7';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.0.2';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
@@ -275,6 +275,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   };
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
+    // drawVineTrail follows the live tip, including turns and retraction.
+    if (kind==='WINDUP' && talent==='VINE') return;
     const wardenEffect=kind.startsWith('WARDEN_');
     const chestLoot=kind==='CHEST_OPEN'||kind==='PIG_HIT'||kind==='SUPPLY_OPEN';
     if (side===2) { side=-1; actor=-1; }
