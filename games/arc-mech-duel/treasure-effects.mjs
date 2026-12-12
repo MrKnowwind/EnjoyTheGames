@@ -12,7 +12,7 @@ export function paintChest(ctx,sheet,unit,time,reduced) {
   ctx.translate(0,open||reduced?0:Math.round(-8*(1-age)**2));
   ctx.imageSmoothingEnabled=false;
   if (!open && unit.flash) ctx.filter='brightness(1.35)';
-  ctx.drawImage(sheet,open?48:0,0,48,48,-12,-22,24,24);
+  ctx.drawImage(sheet,open?32:0,0,32,32,-12,-22,24,24);
   ctx.filter='none';
   if (!open) {
     ctx.fillStyle='#211923';

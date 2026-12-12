@@ -323,7 +323,7 @@ main { min-height: 100dvh; background: #1c1824; }
 .battle-markers button > span { display:grid; place-items:center; width:29px; height:25px; border:1px solid currentColor;
   border-radius:5px; background:#251e32f5; font:900 17px/1 system-ui,sans-serif; }
 .chest-icon {
-  width:20px; height:20px; background:url('./assets/treasure-chest.webp') no-repeat 0 -2px / 40px 20px;
+  width:20px; height:20px; background:url('./assets/treasure-chest.webp?v=pixel-grid') no-repeat 0 -2px / 40px 20px;
   image-rendering:pixelated;
 }
 #weather[data-weather=THUNDERSTORM] { color:#c4ddff; }

@@ -1,4 +1,4 @@
-import { loadSprites, makeArena } from './arena.mjs?v=weather-light';
+import { loadSprites, makeArena } from './arena.mjs?v=chest-priority';
 import { paintShutter } from './battlefield.mjs?v=weather-light';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=treasure-event';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
@@ -291,7 +291,7 @@ weatherButton.onclick = () => {
 };
 treasureButton.onclick = () => {
   const reward=number.format(100+Math.floor(state.stake/10));
-  popup('战场宝箱','<p>开战满 10 秒后有概率出现 3–5 个宝箱，双方都能攻击。你支持的阵营打出最后一击时，你立即获得 100 金币加下注金额的 10%。</p>'+
+  popup('战场宝箱','<p>开战满 10 秒后有概率出现 3–5 个宝箱，双方会优先攻击发现的宝箱。你支持的阵营打出最后一击时，你立即获得 100 金币加下注金额的 10%。</p>'+
     (state.stake?'<p>本场每个宝箱奖励 '+reward+' 金币。</p>':''),'treasure');
 };
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
@@ -1331,14 +1331,14 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=weather-light'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=chest-priority'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
-    decode('./assets/treasure-chest.webp'),
+    decode('./assets/treasure-chest.webp?v=pixel-grid'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);

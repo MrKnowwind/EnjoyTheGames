@@ -1,6 +1,6 @@
 treasure-chest.webp contains original artwork generated with OpenAI ImageGen
-for 械术对决. The two poses share a 32-color palette, transparent sprite grid
-and ground anchor.
+for 械术对决. The source was reduced to two 32×32 frames, with a shared
+15-color palette, redrawn latch and metal highlights, and a common ground anchor.
 
 Art brief: a closed and open three-quarter-view fantasy oak coffer, with aged
 bronze straps, a gold square latch, and coins in the open pose. Keep both poses

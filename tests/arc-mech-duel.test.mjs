@@ -49,6 +49,28 @@ test("treasure chests spawn once after ten seconds and only reward the finishing
   assert.deepEqual(watch(25,1),left);
 });
 
+test("both factions prefer an in-range chest before shooting enemy units", () => {
+  const duel=openBattle(25,"COURTYARD",0,null,true,"CLEAR");
+  duel.start(0,1);
+  const shots=[0,0];
+  for (let tick=0;tick<1800 && duel.state().phase==="FIGHT";tick++) {
+    duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,actor,radius,id)=>{
+      if (!["ARROW","RUNE"].includes(cue) || side<0 || side>1 || id<0) return;
+      const state=duel.state();
+      if (state.time<10.8) return;
+      const unit=state.units.find(unit=>unit.id===id);
+      const range=state.teams[side].roster.find(row=>row.art===unit?.art)?.attackReach;
+      if (!(range>30)) return;
+      const inRange=state.units.filter(target=>target.treasure && target.hp>0 &&
+        Math.hypot(target.x-x,target.y-y)<range-4);
+      if (!inRange.length) return;
+      assert.ok(state.units.some(target=>target.treasure && target.x===tx && target.y===ty));
+      shots[side]++;
+    });
+  }
+  assert.ok(shots.every(count=>count>0));
+});
+
 test("a challenge keeps its weather across rounds and sandstorms can change wind", () => {
   const drawn=new Set();
   for (let seed=0;seed<24;seed++) drawn.add(openBattle(seed).state().weather);
