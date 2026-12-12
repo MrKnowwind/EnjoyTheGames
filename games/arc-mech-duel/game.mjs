@@ -1331,7 +1331,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=chest-priority'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=chest-frequency'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

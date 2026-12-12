@@ -44,13 +44,13 @@ test("treasure chests spawn once after ten seconds and only reward the finishing
       (result.winner===side?250:result.winner<0?125:0));
     return {count,opened};
   }
-  const left=watch(25,0);
+  const left=watch(2,0);
   assert.ok(left.opened.includes(0) && left.opened.includes(1));
-  assert.deepEqual(watch(25,1),left);
+  assert.deepEqual(watch(2,1),left);
 });
 
 test("both factions prefer an in-range chest before shooting enemy units", () => {
-  const duel=openBattle(25,"COURTYARD",0,null,true,"CLEAR");
+  const duel=openBattle(5,"COURTYARD",0,null,true,"CLEAR");
   duel.start(0,1);
   const shots=[0,0];
   for (let tick=0;tick<1800 && duel.state().phase==="FIGHT";tick++) {
