@@ -2543,31 +2543,37 @@ test("winning doubles the stake, losing forfeits it and a draw returns it", () =
   assert.ok(outcomes.has("win") && outcomes.has("loss"));
 });
 
-function earnSeals(arena = "COURTYARD",seed=1) {
+function earnSeals(arena = "COURTYARD",seed=1,rounds=5) {
   const probe = openChallenge(seed, arena);
   const duel = openChallenge(seed, arena);
   assert.equal(duel.state().seals, 0);
   assert.equal(duel.buy("AIRSTRIKE"), false);
-  for (let round = 1; round <= 5; round++) {
+  const rewards = [1,2,4,8,16,32,64,64,64,64];
+  let total=0;
+  for (let round = 1; round <= rounds; round++) {
     probe.start(0, 0);
     const { winner } = settle(probe);
     assert.ok(winner >= 0);
     probe.advance();
     duel.start(winner, 0);
     assert.equal(duel.buy("AIRSTRIKE"), false);
-    assert.equal(settle(duel).seals, round);
+    total+=rewards[round-1];
+    assert.equal(settle(duel).seals, total);
     duel.advance();
   }
   return duel;
 }
 
+test("consecutive wins double the seal reward up to 64 per round", () => {
+  earnSeals("COURTYARD",1,8);
+});
+
 test("correct picks award seals and a five-seal purchase stores an item until manually used", () => {
   const duel = earnSeals();
   assert.equal(duel.buy("UNKNOWN"), false);
   assert.equal(duel.buy("AIRSTRIKE"), true);
-  assert.equal(duel.state().seals, 0);
+  assert.equal(duel.state().seals, 26);
   assert.deepEqual(duel.state().items, ["AIRSTRIKE"]);
-  assert.equal(duel.buy("SPOTLIGHT"), false);
   assert.equal(duel.useItem(0),false);
   duel.reset("COURTYARD");
   assert.deepEqual(duel.state().items, ["AIRSTRIKE"]);

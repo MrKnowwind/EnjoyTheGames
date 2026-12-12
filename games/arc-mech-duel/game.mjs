@@ -279,6 +279,7 @@ const winStreak = byId('win-streak');
 const streakCount = byId('streak-count');
 const sealShop = byId('seal-shop');
 const sealCount = byId('seals');
+const sealDelta = byId('seal-delta');
 const itemBar = byId('item-bar');
 const alert = byId('arena-alert');
 const clock = byId('clock');
@@ -305,6 +306,7 @@ let advancing=false, battleSpeed=1, verdictDelay=0;
 let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
+sealCount.textContent=progress.seals;
 const tutorialSeen=new Set();
 const tutorialSeals=10;
 const tutorialItem='AIRSTRIKE';
@@ -385,7 +387,7 @@ function showShop(page=0) {
       if (!api.buy(choice)) return;
       audio.play('purchase');
       state=api.state();
-      sealCount.textContent=state.seals;
+      refreshSeals();
       updateItemBar();
       saveChallengeProgress(false);
       showShop(page);
@@ -593,7 +595,7 @@ function showDeveloper() {
       api.grantSeals(10);
       state=api.state();
       progress.seals=state.seals;
-      sealCount.textContent=state.seals;
+      refreshSeals();
     } else {
       progress.seals=Math.min(2147483647,progress.seals+10);
     }
@@ -655,7 +657,7 @@ function tutorialCue() {
   if (tutorial.round===3) {
     if (tutorial.openedShop) return null;
     const reward=tutorial.reward?'已获得 '+tutorialSeals+' 枚印章。':'';
-    return ['shop',[sealShop],reward+'每猜中一场获得 1 枚。打开「商店」，试着购买空袭。'];
+    return ['shop',[sealShop],reward+'支持的阵营获胜即可获得印章。打开「商店」，试着购买空袭。'];
   }
   if (!tutorial.viewedWeather) {
     return ['weather',[weatherButton],'点计时器下方的天气图标，查看本局天气。战斗中遇到随机事件时，旁边也会出现可点击的事件图标。'];
@@ -870,22 +872,45 @@ function showUnit(unit, side) {
   showDescription(false);
 }
 
+function bounceHudNumber(element,increased) {
+  element.getAnimations().forEach(animation=>animation.cancel());
+  if (motion.matches) return;
+  element.animate([
+    {transform:'translateY(3px) scale(.8)',opacity:.55},
+    {transform:increased?'translateY(-6px) scale(1.42)':'translateY(3px) scale(.91)',opacity:1,offset:.32},
+    {transform:'translateY(1px) scale(.96)',offset:.72},
+    {transform:'none'},
+  ],{duration:560,easing:'ease-out'});
+}
+
 function updateStreak(wins) {
   const previous=Number(streakCount.textContent);
   if (wins===previous) return;
   if (wins>previous && wins>=3) audio.play('streak');
   streakCount.textContent=wins;
+  bounceHudNumber(streakCount,wins>previous);
   winStreak.toggleAttribute('data-hot',wins>=3);
   game.toggleAttribute('data-streak-aura',wins>=3);
   winStreak.classList.toggle('celebrating',wins>previous&&!motion.matches);
 }
 
 function refreshSeals() {
-  const previousSeals=Number(sealCount.textContent);
+  const amount=state.seals-Number(sealCount.textContent);
+  if (!amount) return;
   sealCount.textContent=state.seals;
-  if (state.seals>previousSeals && !motion.matches) {
-    sealCount.animate([{transform:'scale(.8)'},{transform:'scale(1.38)'},{transform:'scale(1)'}],{duration:470});
-  }
+  bounceHudNumber(sealCount,amount>0);
+  sealDelta.getAnimations().forEach(animation=>animation.cancel());
+  sealDelta.hidden=motion.matches;
+  if (motion.matches) return;
+  sealDelta.toggleAttribute('data-spent',amount<0);
+  sealDelta.textContent=sign(amount);
+  const offset=amount>0?1:-1;
+  sealDelta.animate([
+    {transform:'translateY(0) scale(.82)',opacity:0},
+    {transform:`translateY(${7*offset}px) scale(1.14)`,opacity:1,offset:.22},
+    {opacity:1,offset:.72},
+    {transform:`translateY(${19*offset}px)`,opacity:0},
+  ],{duration:830,easing:'ease-out'}).onfinish=()=>{sealDelta.hidden=true;};
 }
 
 function update() {
@@ -1331,7 +1356,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=chest-chance-10'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=streak-seals'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
