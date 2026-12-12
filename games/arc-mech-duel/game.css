@@ -134,6 +134,22 @@ main { min-height: 100dvh; background: #1c1824; }
   background:#1c1429; color:#ffdf9e; font:800 .65rem/1.15 ui-monospace,monospace;
 }
 .item-slot[data-empty] .item-count { color:#b6abbc; }
+.item-recharge:not([hidden]) {
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  display:grid; place-items:center; padding-bottom:8px;
+  background:conic-gradient(#14102536 var(--sweep), #ffdda6 var(--sweep), #fff6cb calc(var(--sweep) + 3deg), #100b21b8 calc(var(--sweep) + 4deg));
+  font:900 1.14rem/1 ui-monospace,monospace; color:#fff6dd;
+  text-shadow:0 2px 2px #10091a,0 0 4px #10091a;
+}
+#item-bar .item-count { z-index:1; }
+#item-bar .item-slot > span { position:relative; z-index:1; }
+@media (prefers-reduced-motion:no-preference) {
+  .item-slot.recharged { animation:item-ready .48s ease-out; }
+  @keyframes item-ready {
+    0% { border-color:#fff9ce; box-shadow:inset 0 0 26px #fff5ad,0 0 6px #ffc755; }
+    40% { transform:translateY(-2px); border-color:#ffdf95; }
+  }
+}
 #item-bar button:focus-visible { outline-offset:-3px; }
 .coin-icon {
   display: inline-block; flex: none; width: .92em; height: .92em;
@@ -476,6 +492,8 @@ dialog::backdrop { background: #171020df; }
 dialog[data-view="shop"] {
   padding:0; border:0; box-shadow:none; background:transparent; clip-path:none;
 }
+dialog[data-view="shop"] #dialog-content { grid-template-columns:minmax(0,1fr); }
+.shop-panel, .shop-inventory { min-width:0; }
 .shop-panel {
   position:relative; display:grid; gap:10px; padding:.78rem; border:3px solid #cc945e;
   background:#38263e; box-shadow:inset 0 2px #efbd84; clip-path:var(--cut);
@@ -503,6 +521,8 @@ dialog[data-view="shop"] {
 .shop-items p { color:#e4cdda; font-size:.79rem; }
 .shop-items button { white-space:nowrap; padding-inline:.45em; color:#ffe5ac; }
 .shop-item-icon { width:32px; aspect-ratio:1; background:center / contain no-repeat; image-rendering:pixelated; }
+.shop-item-icon[data-item=SUPPLY_DROP] { background-image:url('./assets/icon-supply-drop.png'); }
+.shop-item-icon[data-item=PIGGY_BANK] { background-image:url('./assets/icon-piggy-bank.png'); }
 .shop-item-icon[data-item=AIRSTRIKE] { background-image:url('./assets/item-airstrike.png'); }
 .shop-item-icon[data-item=SPOTLIGHT] { background-image:url('./assets/item-spotlight.png'); }
 .shop-item-icon[data-item=LIFE_MIST] { background-image:url('./assets/item-life-mist.png'); }

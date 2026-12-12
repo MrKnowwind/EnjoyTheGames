@@ -4,11 +4,11 @@ import {makeWardEffects} from './ward-effects.mjs?v=1.0.2';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=arcs';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=spreading-mist';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.0.3';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.0.3';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
 import {makeWardenEffects} from './warden-effects.mjs?v=1.0.2';
-import {paintChest,paintChestLoot} from './treasure-effects.mjs?v=chest-priority';
+import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.0.3';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -231,7 +231,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet) {
+export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -276,7 +276,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
     const wardenEffect=kind.startsWith('WARDEN_');
-    const chestLoot=kind==='CHEST_OPEN';
+    const chestLoot=kind==='CHEST_OPEN'||kind==='PIG_HIT'||kind==='SUPPLY_OPEN';
     if (side===2) { side=-1; actor=-1; }
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
     const notice = castLabels[kind];
@@ -543,7 +543,11 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       fx.x=caster.x;
       fx.y=floorY(caster.y);
     }
-    if (fx.kind==='CHEST_OPEN') {
+    if (fx.kind==='SUPPLY_OPEN') {
+      if (back) paintSupplyBurst(ctx,fx,reducedMotion.matches);
+      return;
+    }
+    if (fx.kind==='CHEST_OPEN'||fx.kind==='PIG_HIT') {
       if (!back) paintChestLoot(ctx,fx,reducedMotion.matches);
       return;
     }
@@ -642,9 +646,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       ctx.translate(dx/2,dy/2);
       paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
       const bolts=state.phase==='FIGHT'?state.weatherBolts??[]:[];
-      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.support,bolts);
+      if (state.fogSight) paintFogSight(state.fogSight,hideUnits?[]:state.units,formationX,state.supports,bolts);
       paintWeatherGround(ctx,bolts);
-      paintSupportGround(ctx,state.support,reducedMotion.matches);
+      for (const effect of state.supports) paintSupportGround(ctx,effect,reducedMotion.matches);
       warden.arrival(state.wardenArrival,false,reducedMotion.matches);
       let wardenCasting=false;
       if (state.phase==='FIGHT') {
@@ -705,9 +709,11 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
-        if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);
+        if (unit.pickup) paintPickup(ctx,pickupSheets[unit.pickup],unit,state.time,reducedMotion.matches);
+        else if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);
         else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
         else paintUnit(unit,animationTime);
+        if (unit.supplyBuff>0 && unit.hp>0) paintSupplyBoost(ctx,unit,reducedMotion.matches);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
       depleted.clear();
@@ -717,7 +723,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (fx.kind==='RESULT') settlement=fx;
         else if (fx.prominent) paintEffect(fx,false,state.units);
       }
-      paintSupportSky(ctx,state.support,reducedMotion.matches);
+      for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches);
       warden.arrival(state.wardenArrival,true,reducedMotion.matches);
       if (state.phase==='FIGHT') for (const warning of state.warnings) warden.falling(warning,reducedMotion.matches);
       if (!hideUnits && state.phase!=='SETTLED' && state.phase!=='FINAL') {

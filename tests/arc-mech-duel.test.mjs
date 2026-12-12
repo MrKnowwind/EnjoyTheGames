@@ -14,6 +14,70 @@ const openFullChallenge = (seed, arena, seals, inventory, includeReserve=true) =
 const openChallenge = (seed, arena, seals, inventory) => openFullChallenge(seed, arena, seals, inventory, false);
 const setup = seed => openChallenge(seed, "COURTYARD");
 
+test("supports overlap and only the used item enters cooldown",()=>{
+  const keys=["LIFE_MIST","SPOTLIGHT","AIRSTRIKE","SUPPLY_DROP","PIGGY_BANK"];
+  const duel=openFullChallenge(1,"FOG",0,[...keys,...keys]);
+  duel.start(0,1);
+  for(const key of keys){
+    assert.ok(duel.useItem(0));
+    assert.equal(duel.useItem(4),false);
+    assert.ok(duel.state().cooldowns[key].remaining>0);
+  }
+  assert.deepEqual(duel.state().items,keys);
+  assert.equal(duel.state().supports.length,3);
+  for(let i=0;i<125;i++) duel.step(1/30,()=>{});
+  assert.ok(duel.useItem(0));
+  assert.equal(duel.useItem(0),false);
+  assert.equal(duel.state().supports.filter(s=>s.item==="LIFE_MIST").length,2);
+  assert.ok(duel.useItem(1));
+  assert.equal(duel.state().supports.filter(s=>s.item==="AIRSTRIKE").length,2);
+});
+
+test("supply drop and piggy banks use inventory independently of random chest events", () => {
+  const duel=openFullChallenge(1,"COURTYARD",10);
+  for(const item of ["SUPPLY_DROP","PIGGY_BANK"]) assert.equal(duel.buy(item),true);
+  assert.equal(duel.state().seals,0);
+  duel.start(0,1);
+  assert.ok(duel.useItem(0));
+  const crate=duel.state().units.find(u=>u.pickup==="SUPPLY_DROP");
+  assert.ok(crate.arrival>0 && crate.hp===1);
+  for(let i=0;i<45;i++) duel.step(1/30,()=>{});
+  assert.ok(duel.useItem(0));
+  const pigs=duel.state().units.filter(u=>u.pickup==="PIGGY_BANK");
+  assert.equal(pigs.length,2);
+  assert.ok(pigs[0].x<30 && pigs[1].x>290);
+  assert.equal(duel.state().treasureEvent,false);
+  assert.deepEqual(duel.state().items,[]);
+});
+
+test("piggy payouts stop at ten hits per pig and supply crates grant a timed boost without coins",()=>{
+  let escaped=false,boosted=false,paid=false;
+  for(let seed=1;seed<=12;seed++){
+    const duel=openFullChallenge(seed,"COURTYARD",0,["PIGGY_BANK","SUPPLY_DROP"]);
+    duel.start(0,1);
+    duel.useItem(0);
+    const hits=new Map();
+    let gold=0;
+    for(let tick=0;tick<600 && duel.state().phase==="FIGHT";tick++){
+      if(tick===45) assert.ok(duel.useItem(0));
+      duel.step(1/30,(cue,x,y,tx,ty,life,talent,value,side,actor,radius,id)=>{
+        assert.notEqual(cue,"CHEST_OPEN");
+        if(cue!=="PIG_HIT") return;
+        hits.set(id,(hits.get(id)??0)+1);
+        assert.ok(hits.get(id)<=10);
+        assert.equal(value,side===0?11:0);
+        gold+=value;
+      });
+      const state=duel.state();
+      if(state.phase==="FIGHT")assert.equal(state.chips,375+gold);
+      paid ||= gold>0;
+      escaped ||= state.units.some(u=>u.leaving && hits.get(u.id)===10);
+      boosted ||= state.units.some(u=>u.supplyBuff>0 && u.side!==2);
+    }
+  }
+  assert.ok(escaped && boosted && paid);
+});
+
 test("treasure chests spawn once after ten seconds and only reward the finishing side's backer", () => {
   function watch(seed, side) {
     const duel=openBattle(seed,"COURTYARD",0,null,true,"CLEAR");

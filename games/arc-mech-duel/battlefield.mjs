@@ -190,7 +190,7 @@ export function makeFogSight(ctx) {
   lamp.fillStyle=falloff;
   lamp.fillRect(0,0,96,96);
 
-  return function paintSight(radius, units, positionX, support, bolts) {
+  return function paintSight(radius, units, positionX, supports, bolts) {
     const height=radius*.73;
     shade.clearRect(0,0,320,156);
     shade.save();
@@ -204,7 +204,7 @@ export function makeFogSight(ctx) {
         shade.drawImage(light,scout.x-scout.sight,tipY-tipHeight,scout.sight*2,tipHeight*2);
       }
     }
-    if (support?.item==='SPOTLIGHT') {
+    for (const support of supports) if (support.item==='SPOTLIGHT') {
       const beam=support.radius*1.27, rise=beam*.73;
       shade.drawImage(light,support.x-beam,floorY(support.y)-rise,beam*2,rise*2);
     }

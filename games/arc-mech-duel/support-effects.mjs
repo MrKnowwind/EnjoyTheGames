@@ -72,6 +72,7 @@ export function paintSupportGround(ctx,effect,reduced) {
     }
     return;
   }
+  if (item!=='LIFE_MIST') return;
   const drift=reduced?0:time;
   const fade=Math.min(1,Math.max(0,(7-time)/1.15));
   ctx.save();

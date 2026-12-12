@@ -1,12 +1,12 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.2';
-import { paintShutter } from './battlefield.mjs?v=arcs';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.3';
+import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=reward-fountain';
 import { readProgress, writeProgress } from './local-records.mjs?v=training';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=map-music';
 
 const audio=makeGameAudio();
-const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist'};
+const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
 
 const byId = id => document.getElementById(id);
 const faction = ['科技军团', '魔法议会'];
@@ -15,6 +15,8 @@ const battleItems = {
   AIRSTRIKE:['空袭','发起 3 轮空袭，每轮投下 6 枚炸弹，落点主要集中在战场中部，也可能波及两翼。双方都可能受伤。'],
   SPOTLIGHT:['探照灯','快速随机移动，持续 30 秒。照亮的单位伤害提高 25%，在迷雾中会暴露位置。'],
   LIFE_MIST:['生命喷雾','双方存活单位每秒回复 15 点生命，持续 7 秒。'],
+  SUPPLY_DROP:['空投物资','附近单位优先攻击。击碎者和箱子周围双方单位回复 30% 最大生命。击碎者攻击力提升 50%，攻击间隔缩短 25%，持续 8 秒。'],
+  PIGGY_BANK:['存钱罐','两侧各钻出一只小猪，吸引附近单位攻击。我方每次命中获得 10 金币加投入的 1%。每只受击 10 次后无敌退场。'],
 };
 const weatherInfo = {
   CLEAR: ['☀','晴天','天气平稳，双方按常规规则作战。'],
@@ -417,9 +419,36 @@ function makeItemSlot(key,name,interactive=false) {
     slot.type='button';
     slot.dataset.item=key;
     slot.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
-    slot.disabled=quantity===0 || Boolean(state.support);
+    slot.disabled=quantity===0;
+    const timer=document.createElement('em');
+    timer.className='item-recharge';
+    timer.hidden=true;
+    slot.append(timer);
   }
   return slot;
+}
+
+function updateCooldowns() {
+  if (itemBar.hidden) return;
+  for (const slot of itemBar.children) {
+    const timer=slot.lastElementChild;
+    const cooldown=state.cooldowns[slot.dataset.item];
+    if (cooldown) {
+      if (timer.hidden) {
+        timer.hidden=false;
+        slot.disabled=true;
+        slot.classList.remove('recharged');
+      }
+      const remaining=Math.ceil(cooldown.remaining*10)/10;
+      const text=remaining.toFixed(1);
+      if (timer.textContent!==text) timer.textContent=text;
+      timer.style.setProperty('--sweep',Math.round(360*(1-cooldown.remaining/cooldown.duration))+'deg');
+    } else if (!timer.hidden) {
+      timer.hidden=true;
+      slot.disabled=slot.hasAttribute('data-empty');
+      if (!slot.disabled) slot.classList.add('recharged');
+    }
+  }
 }
 
 function updateItemBar() {
@@ -442,6 +471,7 @@ function updateItemBar() {
     };
     return button;
   }));
+  updateCooldowns();
 }
 
 function historyRow(record,index,featured=false) {
@@ -1167,7 +1197,7 @@ function step(now) {
     pending-=1/60;
     if (arena.stopped) { pending=0; break; }
   }
-  const previousSupport=state.support;
+  const previousSupports=state.supports;
   const previousChestCoins=state.chestCoins;
   state=api.state();
   if (state.chestCoins>previousChestCoins) {
@@ -1183,18 +1213,18 @@ function step(now) {
     verdictDelay=Math.max(0,verdictDelay-dt);
     if (!verdictDelay) { update(); return; }
   }
-  const supportEnded=previousSupport && !state.support;
-  if (supportEnded && state.items.length) updateItemBar();
-  const support=state.support;
-  if (support?.item==='AIRSTRIKE') {
+  updateCooldowns();
+  for (const support of state.supports) {
+    if (support.item!=='AIRSTRIKE') continue;
+    const previous=previousSupports.find(effect=>effect.id===support.id);
     const wave=Math.floor(support.time/support.waveInterval);
-    if (wave<support.waves && wave>Math.floor((previousSupport?.time??0)/support.waveInterval)) {
+    if (wave<support.waves && wave>Math.floor((previous?.time??0)/support.waveInterval)) {
       audio.play('airstrike',{level:.72});
     }
   }
   paint();
   if (tutorial?.round===3 && state.time>=airstrikeTutorialAt &&
-      (previousTime<airstrikeTutorialAt || supportEnded)) renderTutorial();
+      previousTime<airstrikeTutorialAt) renderTutorial();
   if (state.phase!=='FIGHT' && !arena.active && !verdictDelay) last=0;
   queue();
 }
@@ -1205,7 +1235,8 @@ function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId)
     return;
   }
   arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
-  if (kind==='CHEST_OPEN') {
+  if (kind==='SUPPLY_OPEN') { audio.play('mist'); return; }
+  if (kind==='CHEST_OPEN'||kind==='PIG_HIT') {
     audio.play(value>0?'coin':'stone');
     return;
   }
@@ -1358,8 +1389,8 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest] = await Promise.all([
-    import('./engine.mjs?v=seal-payout'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig] = await Promise.all([
+    import('./engine.mjs?v=1.0.3'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
@@ -1367,11 +1398,12 @@ try {
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
     decode('./assets/treasure-chest.webp?v=pixel-grid'),
+    decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/logo-pixel.webp'),
   ]);
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
-  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest);
+  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig});
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
