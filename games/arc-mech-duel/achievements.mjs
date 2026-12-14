@@ -78,17 +78,17 @@ function icon(key) {
 }
 
 const pages=[
-  ['初试身手',['first','profit','last','all']],
-  ['阵营与对决',['tech50','tech100','tech500','duels']],
-  ['阵营与险胜',['arcane50','arcane100','arcane500','narrow']],
-  ['特殊与隐藏',['spring','nine','king']]
+  ['first','profit','last','all'],
+  ['tech50','tech100','tech500','duels'],
+  ['arcane50','arcane100','arcane500','narrow'],
+  ['spring','nine','king']
 ];
 export function awardsView(a,page=0) {
   const total=list.filter(row=>earned(a,row)).length;
-  const [title,keys]=pages[page];
+  const keys=pages[page];
   const rows=keys.map(key=>list.find(row=>row[0]===key));
-  return '<div class="award-total"><strong>'+total+' / '+list.length+'</strong><progress aria-label="成就解锁进度" max="'+list.length+'" value="'+total+'"></progress></div>'+
-    '<div class="award-heading">'+title+'<span>本页 '+rows.filter(row=>earned(a,row)).length+' / '+rows.length+'</span></div>'+
+  return '<div class="award-total">已解锁 <strong>'+total+' / '+list.length+'</strong><progress aria-label="成就解锁进度" max="'+list.length+'" value="'+total+'"></progress>'+
+    '<span>本页 '+rows.filter(row=>earned(a,row)).length+' / '+rows.length+'</span></div>'+
     '<div class="award-list" aria-live="polite">'+rows.map(row=>{
       const [key,name,hint,counter,goal]=row;
       const type=category(key), done=earned(a,row), mask=type==='hidden'&&!done;

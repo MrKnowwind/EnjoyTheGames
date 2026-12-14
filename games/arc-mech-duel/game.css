@@ -836,14 +836,13 @@ dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 }
 
 /* Achievement cabinet and unlock notifications */
-.award-total {display:flex;align-items:center;gap:12px;font-size:1.05rem;color:#ddc4df}
-.award-total strong {color:#ffdb8e}
+.award-total {display:flex;align-items:center;gap:6px;font-size:.92rem;white-space:nowrap;color:#ddc4df;padding-bottom:6px}
+.award-total strong {color:#ffdb8e;font-size:1.05rem}
 .award-total progress {flex:1;width:0;height:10px;appearance:none;border:1px solid #755471;background:#1a1225;accent-color:#ffcc75}
 .award-total progress::-webkit-progress-bar {background:#1a1225}
 .award-total progress::-webkit-progress-value {background:linear-gradient(90deg,#e48750,#ffe191)}
-.award-heading,.award-row footer {display:flex;justify-content:space-between;align-items:center}
-.award-heading {color:#ffdfaa;font-size:1.08rem;padding:5px 0;border-block:1px solid #84617d}
-.award-heading span {font-size:.9rem;color:#dbc0db}
+.award-row footer {display:flex;justify-content:space-between;align-items:center}
+.award-total span {font-size:.9rem;color:#dbc0db}
 .award-list {display:grid;grid-auto-rows:minmax(max-content,1fr);gap:6px;height:clamp(88px,calc(100dvh - 248px),430px);overflow:auto;scrollbar-width:thin;scrollbar-color:#936c97 #291e31}
 .award-row,.award-toast {position:relative;isolation:isolate;display:flex;gap:10px;align-items:center;border:1px solid #6d536f;padding:7px 9px;background:#251b30;color:#fff1d8;clip-path:var(--cut)}
 .award-row {font-size:1.05rem;line-height:1.25;min-height:84px}
