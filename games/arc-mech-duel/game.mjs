@@ -340,7 +340,7 @@ function popup(title, body, view='') {
   cancelHelpHold?.();
   cancelHelpHold=null;
   dialog.dataset.view = view;
-  const close=view==='shop'||view==='help'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
+  const close=view==='shop'?'':'<button type="button" class="dialog-close" aria-label="关闭" data-close>×</button>';
   content.innerHTML = close+'<h2 id="dialog-title">'+title+'</h2>'+body;
   if (!dialog.open) dialog.showModal();
   audio.setDucked(true);
@@ -793,15 +793,67 @@ function enter() {
 }
 
 function showHelp() {
+  const pages=[
+    {
+      title:'选择阵营', scene:'duel',
+      picture:'<span>科技军团</span><b>VS</b><span>魔法议会</span>',
+      tips:[
+        ['看阵容','每轮阵容随机。点头像看属性和技能。'],
+        ['选一边','选阵营和投入比例，点「锁定并开战」。'],
+        ['看对战','双方自动战斗。点 1× / 2× 切换速度，点 Ⅱ 暂停。']
+      ]
+    },
+    {
+      title:'金币结算', scene:'coins',
+      picture:'<strong><i class="coin-icon"></i> 投入 50 金币</strong><div><span>猜中<b>收回 100</b></span><span>平局<b>收回 50</b></span><span>猜错<b>收回 0</b></span></div>',
+      tips:[
+        ['算收益','猜中净赚一倍，平局退本金，猜错损失投入。'],
+        ['ALL IN','全押剩余金币。第 4 轮解锁，开局两连胜则第 3 轮解锁。'],
+        ['看成绩','起始 500 虚拟金币。满 10 轮或金币用完，按余额计分。']
+      ]
+    },
+    {
+      title:'战斗节奏', scene:'power',
+      picture:'<div><span>生命<i></i></span><span>技力<i></i></span></div>',
+      tips:[
+        ['放技能','技力靠普攻或随时间回复，满后择机施放。首领追加技能独立冷却。'],
+        ['范围伤害','最多 4 个目标受全额伤害，其余减半。'],
+        ['看时间','30 秒双方增攻，45 秒开始缩圈，圈外持续掉血。']
+      ]
+    },
+    {
+      title:'天气与道具', scene:'items',
+      picture:['AIRSTRIKE','SPOTLIGHT','LIFE_MIST','SUPPLY_DROP','PIGGY_BANK'].map(key=>'<i class="shop-item-icon" data-item="'+key+'"></i>').join(''),
+      tips:[
+        ['看天气','点计时器下的图标，查看天气和事件。'],
+        ['拿印章','猜中得印章，连胜翻倍，单轮最多 64 枚。可用印章买道具。'],
+        ['用道具','开战后点道具使用，效果影响双方。冷却后可再用。']
+      ]
+    }
+  ];
   popup('如何观战',
-    '<ol><li>观察双方随机抽出的阵容，点按兵种查看详情。有主动技能的单位，生命条下方会显示技力条。</li>'+
-    '<li>分配虚拟金币后观战。单位自动行动，点按暂停键旁的倍率可切换观战速度。</li>'+
-    '<li>技力会通过普攻或随时间积攒。满条后择机施放小技能。首领的追加技能使用独立冷却。</li>'+
-    '<li>30 秒后双方攻击上升，45 秒后毒圈开始收缩，圈外持续掉血。</li>'+
-    '<li>范围伤害最多对 4 名目标造成全额伤害，其余目标伤害减半。</li>'+
-    '<li>猜中返还两倍投入（含本金），猜错损失投入，平局退回本金。第 4 场起可用 ALL IN，前两场都猜中则第 3 场可用。</li>'+
-    '<li>每局最多十场，最后以剩余金币计分。</li></ol>'+
+    '<section id="rule-sheet" aria-live="polite" aria-atomic="true"></section>'+
+    '<nav class="shop-pages" aria-label="规则翻页"><button id="rule-prev" aria-label="上一页">◀</button>'+
+    '<span id="rule-page"></span><button id="rule-next" aria-label="下一页">▶</button></nav>'+
     '<button id="help-ok" class="primary" autofocus>了解了</button>','help');
+  const sheet=byId('rule-sheet'), prev=byId('rule-prev'), next=byId('rule-next');
+  function renderPage(index) {
+    const {title,scene,picture,tips}=pages[index];
+    sheet.innerHTML='<h3>'+title+'</h3><div class="rule-art '+scene+'">'+picture+'</div>'+
+      tips.map(([label,text])=>'<p><b>'+label+'</b><span>'+text+'</span></p>').join('');
+    sheet.scrollTop=0;
+    const art=sheet.querySelector('.rule-art');
+    if(scene==='duel') {
+      art.firstElementChild.prepend(sprites.portrait(0,4));
+      art.lastElementChild.prepend(sprites.portrait(1,4,true));
+    } else if(scene==='power') art.prepend(sprites.portrait(1,10));
+    byId('rule-page').textContent=(index+1)+' / '+pages.length;
+    prev.disabled=index===0;
+    next.disabled=index===pages.length-1;
+    prev.onclick=()=>renderPage(index-1);
+    next.onclick=()=>renderPage(index+1);
+  }
+  renderPage(0);
   const button=byId('help-ok');
   let timer, origin;
   const cancel=()=>{
