@@ -343,7 +343,7 @@ function popup(title, body, view='') {
   tutorialOverlay.hide();
 }
 
-function showConsent() {
+function showConsent(onAccept=enter) {
   popup('开始前请确认',
     '<p>本游戏使用虚拟金币，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
     '<label><input id="age" type="checkbox">我已达到居住地的法定博彩年龄。</label>'+
@@ -354,7 +354,7 @@ function showConsent() {
     consent = true;
     try { localStorage.setItem('arc-mech-duel:consent','1'); } catch {}
     dialog.close();
-    enter();
+    onAccept();
   };
 }
 
@@ -472,6 +472,110 @@ function updateItemBar() {
     return button;
   }));
   updateCooldowns();
+}
+
+const wheelLabels=['随机道具 ×1','印章 ×5','空','印章 ×15','随机道具 ×3','印章 ×10'];
+
+function showWheel() {
+  if (!consent) { showConsent(showWheel); return; }
+  const model=api??createChallenge();
+  popup('印章转盘',
+    '<div class="wheel-balance"><i class="seal-icon"></i> 印章 <strong id="wheel-count"></strong></div>'+
+    '<div class="wheel-frame"><div class="wheel-disc">'+wheelLabels.map((label,i)=>
+      '<span style="--angle:'+i*60+'deg"><b><i class="'+(i===2?'empty-star':i===0||i===4?'gift-box':'seal-icon')+'"></i>'+label+'</b></span>').join('')+
+    '</div><div class="wheel-hub">✦</div></div>'+
+    '<div id="wheel-results" aria-live="polite">六种奖励等概率 · 道具随机发放</div>'+
+    '<div class="wheel-actions"><button data-draw="1">抽一次<small>10 印章</small></button>'+
+    '<button class="primary" data-draw="10">十连抽<small>90 印章</small></button></div>','wheel');
+  const disc=content.querySelector('.wheel-disc'), results=byId('wheel-results');
+  const buttons=content.querySelectorAll('[data-draw]');
+  let angle=0;
+  function refresh(busy) {
+    byId('wheel-count').textContent=number.format(progress.seals);
+    buttons.forEach(button=>button.disabled=busy || progress.seals<(button.dataset.draw==='1'?10:90));
+  }
+  refresh(false);
+  for (const button of buttons) button.onclick=async()=>{
+    const prizes=model.spin(Number(button.dataset.draw));
+    if (!prizes.length) return;
+    const snapshot=model.state();
+    if (api) state=snapshot;
+    progress.items=snapshot.items;
+    progress.seals=snapshot.seals;
+    writeProgress(progress);
+    refresh(true);
+    results.textContent='抽取中…';
+    audio.play('select');
+    const next=angle+1080+(360-prizes[0].slot*60-angle%360)%360;
+    const timing={duration:motion.matches?0:2050,easing:'cubic-bezier(.16,.65,.17,1)'};
+    function turn(element,direction) {
+      const frames=[angle,next].map(a=>({transform:'rotate('+direction*a+'deg)'}));
+      element.style.transform=frames[1].transform;
+      return element.animate(frames,timing);
+    }
+    const spin=turn(disc,1);
+    for(const label of disc.querySelectorAll('b')) turn(label,-1);
+    angle=next;
+    await spin.finished.catch(()=>{});
+    if (!dialog.open || !disc.isConnected) return;
+    const rewards=new Map();
+    let seals=0, empty=0;
+    for (const prize of prizes) {
+      if (prize.slot===2) empty++;
+      seals+=[0,5,0,15,0,10][prize.slot];
+      for (const key of prize.items) rewards.set(key,(rewards.get(key)??0)+1);
+    }
+    results.replaceChildren();
+    function reward(icon,label) {
+      const chip=document.createElement('span');
+      chip.innerHTML=icon;
+      chip.append(label);
+      results.append(chip);
+    }
+    if(seals) reward('<i class="seal-icon"></i>','印章 ×'+seals);
+    for(const [key,n] of rewards) reward('<i class="shop-item-icon" data-item="'+key+'"></i>',battleItems[key][0]+' ×'+n);
+    if(empty) reward('',prizes.length===1?'本次抽空':'空 ×'+empty);
+    audio.play(empty===prizes.length?'ui':'purchase');
+    refresh(false);
+  };
+}
+
+let catalog;
+function showCatalog(side=0,restoreArt) {
+  catalog??=(api??createChallenge()).catalog();
+  const units=catalog[side];
+  popup('单位图鉴','<div class="description-modes">'+faction.map((name,i)=>
+    '<button aria-pressed="'+(side===i)+'">'+name+'</button>').join('')+'</div>'+
+    '<div class="unit-book" data-side="'+side+'"></div>','catalog');
+  content.querySelectorAll('.description-modes button').forEach((b,i)=>b.onclick=()=>showCatalog(i));
+  const book=content.querySelector('.unit-book');
+  for(const tier of [0,1,2]) {
+    const group=units.filter(unit=>unit.tier===tier);
+    const heading=document.createElement('h3');
+    heading.textContent=rank[tier]+' · '+group.length;
+    book.append(heading);
+    for(const unit of group) {
+      const button=document.createElement('button');
+      button.append(sprites.portrait(side,unit.art,side===1),unit.name);
+      button.dataset.art=unit.art;
+      button.onclick=()=>{
+        const scroll=book.scrollTop;
+        showUnit(unit,side);
+        dialog.dataset.view='catalog-detail';
+        content.querySelector('.unit-stats').setAttribute('aria-label','首轮开场面板');
+        content.querySelector('.skill-card small').textContent+=' · 费用 '+unit.cost+' · 首轮';
+        content.querySelector('[data-close]').onclick=event=>{
+          event.stopPropagation();
+          showCatalog(side,{art:unit.art,scroll});
+        };
+      };
+      book.append(button);
+    }
+  }
+  if (restoreArt) {
+    book.scrollTop=restoreArt.scroll;
+    book.querySelector('[data-art="'+restoreArt.art+'"]').focus({preventScroll:true});
+  }
 }
 
 function historyRow(record,index,page,featured=false) {
@@ -1344,6 +1448,8 @@ speedButton.onclick=()=>{
 };
 byId('play').onclick=enter;
 byId('help').onclick=showHelp;
+byId('open-wheel').onclick=showWheel;
+byId('open-book').onclick=()=>showCatalog();
 byId('open-history').onclick=()=>showHistory();
 byId('home-settings').onclick=showSettings;
 byId('retry').onclick=()=>location.reload();
@@ -1358,6 +1464,11 @@ dialog.addEventListener('close',()=>{
   if (gate || state) queue();
 });
 dialog.addEventListener('cancel',event=>{
+  if (dialog.dataset.view==='catalog-detail') {
+    event.preventDefault();
+    content.querySelector('[data-close]').click();
+    return;
+  }
   if (dialog.dataset.view==='settings') {
     event.preventDefault();
     closeSettings();
@@ -1401,7 +1512,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
-    import('./engine.mjs?v=1.0.8'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.9'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

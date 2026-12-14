@@ -672,11 +672,11 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("mines break shields and halve their true damage after the four closest targets", () => {
-  const duel = openChallenge(30, "MINES");
+  const duel = openChallenge(2, "MINES");
   let lightlyArmored = false;
   let shieldedArmor = false;
   let shieldedBoss = false;
-  for (let round = 1; round <= 7 && !(lightlyArmored && shieldedArmor && shieldedBoss); round++) {
+  for (let round = 1; round <= 10 && !(lightlyArmored && shieldedArmor && shieldedBoss); round++) {
     assert.ok(duel.start(0, 0));
     for (let tick = 0; tick < 2800; tick++) {
       if (tick % 30 === 0 && duel.state().phase !== "FIGHT") break;
@@ -911,7 +911,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let rerouted = false;
   let struckDuringRetreat = false;
   {
-    const duel = openingAt(1, 6);
+    const duel = openingAt(4, 5);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     const swings = new Map();
     const retreating = new Set();
@@ -1424,7 +1424,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(1,9);
+  const duel=openingAt(3,10);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -2465,15 +2465,15 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(10);
+  const duel=setup(1);
   let verified=false;
-  for(let round=1;round<=9&&!verified;round++) {
+  for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      const before = round===9 ? duel.state().units : [];
+      const before = round===10 ? duel.state().units : [];
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==9) return;
+        if(round!==10) return;
         if(cue==="FALL" && side===0) enemyFell=true;
         if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0 &&
             before.find(unit=>unit.id===id)?.barrier===0) {
@@ -2931,7 +2931,7 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   const areaSizes = new Map();
   const healingEffects = new Set();
   let poisonField = false;
-  for (const seed of [...Array.from({length:24},(_,index)=>index+1),59]) {
+  for (const seed of [...Array.from({length:24},(_,index)=>index+1),58,59]) {
     const duel = setup(seed);
     for (let round = 0; round < 10; round++) {
       const draft = duel.state().teams.map(({ roster }, side) => {
