@@ -36,7 +36,6 @@ jobs:
         run: |
           node --test
           node scripts/check-locales.mjs games/hyper-tiltvexa/locales
-          node scripts/check-locales.mjs games/star-dash/locales
 
       - uses: actions/configure-pages@v5
 

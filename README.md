@@ -28,8 +28,6 @@ node scripts/check-locales.mjs games/hyper-tiltvexa/locales
 node --test tests/hyper-tiltvexa.test.mjs
 ```
 
-「星轨疾行」保留作为双语接入样例，独立入口为 `games/star-dash/`。
-
 ## GitHub Pages 部署
 
 仓库的 Pages 发布来源设为 GitHub Actions。推送到 `main` 后，[部署工作流](.github/workflows/pages.yml)会检查回合规则和语言包，再发布静态资源。也可以在 Actions 手动运行 **Deploy to GitHub Pages**。

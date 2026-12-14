@@ -10,6 +10,7 @@ const games = [
   },
   {
     id: "arc-mech-duel",
+    cover: "./assets/covers/arc-mech-duel.webp",
     title: "械术对决",
     category: "策略",
     description: "看阵容、猜胜负，观战科技军团与魔法议会的十轮交锋。",
@@ -17,6 +18,7 @@ const games = [
   },
   {
     id: "paper-foldeluna",
+    cover: "./assets/covers/paper-foldeluna.webp",
     title: "月下折纸",
     category: "益智",
     description: "沿折痕拖动彩纸，找出正确的叠放顺序，折出目标样式。",
@@ -24,6 +26,7 @@ const games = [
   },
   {
     id: "tesselloot-fortune",
+    cover: "./assets/covers/tesselloot-fortune.webp",
     title: "幸运方块",
     category: "益智",
     description: "转动宝物转轮获得方块，填满整行整列消除并收集金币。",
@@ -31,6 +34,7 @@ const games = [
   },
   {
     id: "bunny-cluelora",
+    cover: "./assets/covers/bunny-cluelora.webp",
     title: "草地寻兔",
     category: "益智",
     description: "根据颜色、四叶草和数字线索，找出藏在草地里的兔子。",
@@ -38,6 +42,7 @@ const games = [
   },
   {
     id: "parcel-sortivexa",
+    cover: "./assets/covers/parcel-sortivexa.webp",
     title: "包裹分拣",
     category: "益智",
     description: "认准颜色和运输标签，把传送带上的包裹装进对应货箱。",
@@ -45,6 +50,7 @@ const games = [
   },
   {
     id: "lucky-fruvelnora",
+    cover: "./assets/covers/lucky-fruvelnora.webp",
     title: "幸运果园",
     category: "休闲",
     description: "转动果园转轮，把收获的水果放进订单篮，完成每日订单。",
@@ -52,6 +58,7 @@ const games = [
   },
   {
     id: "twisty-cordelora",
+    cover: "./assets/covers/twisty-cordelora.webp",
     title: "绳结工坊",
     category: "益智",
     description: "把绳扣拖进空孔，一点一点解开交错的彩绳。",
@@ -59,6 +66,7 @@ const games = [
   },
   {
     id: "sunny-glossvexa",
+    cover: "./assets/covers/sunny-glossvexa.webp",
     title: "阳光清洗",
     category: "休闲",
     description: "用水枪冲掉旋转玩具上的污渍，积攒能量开启超级水枪。",
@@ -66,6 +74,7 @@ const games = [
   },
   {
     id: "wawawa",
+    cover: "./assets/covers/wawawa.webp",
     title: "一直挖矿",
     category: "休闲",
     description: "长按挖掘，收集并出售矿物，升级工具探索更深的矿区。",
@@ -73,6 +82,7 @@ const games = [
   },
   {
     id: "hyper-tiltvexa",
+    cover: "./assets/covers/hyper-tiltvexa.webp",
     title: "云端弹珠",
     category: "街机",
     description: "拖动圆盘让弹珠滚入亮孔，攒连击开启黄金重力。",
@@ -80,6 +90,7 @@ const games = [
   },
   {
     id: "elsblock",
+    cover: "./assets/covers/elsblock.webp",
     title: "轨道锁落",
     category: "益智",
     description: "引导方块锁定落点，及时躲避并填满整行。",
@@ -87,6 +98,7 @@ const games = [
   },
   {
     id: "roadduck",
+    cover: "./assets/covers/roadduck.webp",
     title: "小鸭子过马路",
     category: "街机",
     description: "带小鸭子躲开车流，安全穿过马路。",
@@ -94,16 +106,10 @@ const games = [
   },
   {
     id: "paoku1",
+    cover: "./assets/covers/paoku1.webp",
     title: "森野疾行",
     category: "动作",
     description: "在森林中跳跃、滑铲，收集沿途的金币。",
     orientation: "landscape",
-  },
-  {
-    id: "star-dash",
-    title: "星轨疾行",
-    category: "街机",
-    description: "切换轨道，闪避陨石。",
-    orientation: "portrait",
   },
 ];

@@ -9,7 +9,6 @@ const recentGameReleases = {
   "paper-foldeluna": 1796203205,
   "parcel-sortivexa": 1796107507,
   "roadduck": 1795157228,
-  "star-dash": 1795147580,
   "sunny-glossvexa": 1795405939,
   "tesselloot-fortune": 1796108856,
   "twisty-cordelora": 1795598414,
