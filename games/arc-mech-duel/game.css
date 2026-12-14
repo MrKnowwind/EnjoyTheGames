@@ -836,20 +836,21 @@ dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 }
 
 /* Achievement cabinet and unlock notifications */
-.award-total {display:flex;align-items:center;gap:8px;font-size:.84rem;color:#ddc4df}
+.award-total {display:flex;align-items:center;gap:12px;font-size:1.05rem;color:#ddc4df}
 .award-total strong {color:#ffdb8e}
 .award-total progress {flex:1;width:0;height:10px;appearance:none;border:1px solid #755471;background:#1a1225;accent-color:#ffcc75}
 .award-total progress::-webkit-progress-bar {background:#1a1225}
 .award-total progress::-webkit-progress-value {background:linear-gradient(90deg,#e48750,#ffe191)}
 .award-heading,.award-row footer {display:flex;justify-content:space-between;align-items:center}
-.award-heading {color:#ffdfaa;font-size:.96rem;padding:5px 0;border-block:1px solid #84617d}
-.award-heading span {font-size:.76rem;color:#dbc0db}
-.award-list {display:grid;grid-auto-rows:minmax(max-content,1fr);gap:6px;height:clamp(88px,calc(100dvh - 240px),378px);overflow:auto;scrollbar-width:thin;scrollbar-color:#936c97 #291e31}
+.award-heading {color:#ffdfaa;font-size:1.08rem;padding:5px 0;border-block:1px solid #84617d}
+.award-heading span {font-size:.9rem;color:#dbc0db}
+.award-list {display:grid;grid-auto-rows:minmax(max-content,1fr);gap:6px;height:clamp(88px,calc(100dvh - 248px),430px);overflow:auto;scrollbar-width:thin;scrollbar-color:#936c97 #291e31}
 .award-row,.award-toast {position:relative;isolation:isolate;display:flex;gap:10px;align-items:center;border:1px solid #6d536f;padding:7px 9px;background:#251b30;color:#fff1d8;clip-path:var(--cut)}
-.award-row {font-size:.88rem;min-height:84px}
+.award-row {font-size:1.05rem;line-height:1.25;min-height:84px}
 .award-row>div {flex:1}
 .award-row small,.award-toast small {display:block;font-size:.75rem;color:#d4c1d7;line-height:1.35;margin:3px 0}
-.award-row footer {font-size:.68rem;color:#c0adc8;line-height:1.3}
+.award-row small {font-size:.91rem;color:#e1d1e4;text-wrap:balance}
+.award-row footer {font-size:.81rem;color:#d4bedb;line-height:1.3}
 .award-row em {font-style:normal;font-variant-numeric:tabular-nums}
 .award-row.earned,.award-toast {background:linear-gradient(110deg,#543443,#261d33);border-color:#cd9056}
 .earned em,.earned b,.award-toast small,[data-award=special] footer {color:#ffcf80}
@@ -859,11 +860,12 @@ dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .award-icon.spring {background:url('./assets/spring-badge.png') center/contain no-repeat,#281934;image-rendering:pixelated}
 .award-row:not(.earned)::before {content:"";position:absolute;inset:0;z-index:1;background:#0007;pointer-events:none}
 .award-row>div {position:relative;z-index:2}
-.award-pages {display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;color:#ffdb9b}
+.award-pages {font-size:1.1rem;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;color:#ffdb9b}
 .award-pages button {padding:0}
 dialog[data-view=awards] #dialog-content {gap:8px}
 @media(max-width:360px) {
-  .award-row {padding:6px;gap:6px;font-size:.82rem}
+  .award-row {padding:6px;gap:6px;font-size:1rem}
+  .award-row small {font-size:.87rem}
   .award-icon {width:40px;height:40px}
   .award-icon i {width:36px;height:36px}
 }

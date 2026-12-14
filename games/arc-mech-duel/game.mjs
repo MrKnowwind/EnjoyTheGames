@@ -2,7 +2,7 @@ import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.17';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.18';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.16';
 

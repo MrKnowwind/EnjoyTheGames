@@ -87,7 +87,7 @@ export function awardsView(a,page=0) {
   const total=list.filter(row=>earned(a,row)).length;
   const [title,keys]=pages[page];
   const rows=keys.map(key=>list.find(row=>row[0]===key));
-  return '<div class="award-total">已解锁 <strong>'+total+' / '+list.length+'</strong><progress max="'+list.length+'" value="'+total+'"></progress></div>'+
+  return '<div class="award-total"><strong>'+total+' / '+list.length+'</strong><progress aria-label="成就解锁进度" max="'+list.length+'" value="'+total+'"></progress></div>'+
     '<div class="award-heading">'+title+'<span>本页 '+rows.filter(row=>earned(a,row)).length+' / '+rows.length+'</span></div>'+
     '<div class="award-list" aria-live="polite">'+rows.map(row=>{
       const [key,name,hint,counter,goal]=row;
