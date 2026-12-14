@@ -834,3 +834,41 @@ dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
   #arena-alert:not([hidden]), dialog[open] { animation: none; }
   button, .health-track i, .health-track i:first-child { transition: none; }
 }
+
+/* Achievement cabinet and unlock notifications */
+.award-total {display:flex;gap:12px;align-items:center;color:#ffdd9c;font-size:.88rem}
+.award-total progress {flex:1;width:0;height:10px;accent-color:#ffc773}
+dialog[data-view="awards"] h3 {font-size:.95rem;margin:14px 0 6px;color:var(--mint)}
+dialog[data-view="awards"] h3:last-of-type {color:var(--rose)}
+.award-row,.award-toast {display:flex;gap:9px;align-items:center;border:1px solid #6d536f;padding:9px;background:#251b30;margin:5px 0}
+.award-row {font-size:.88rem;color:#eddcef}
+.award-row small,.award-toast small {display:block;font-size:.76rem;color:#cbb7d0;line-height:1.4;margin-top:3px}
+.award-row em {margin-left:auto;white-space:nowrap;font-weight:700;font-style:normal;font-size:.73rem;color:#c6abc7}
+.award-row.earned,.award-toast {background:linear-gradient(110deg,#543443,#261d33);border-color:#cd9056}
+.earned em,.earned b,.award-toast small {color:#ffcf80}
+.award-icon {display:grid;place-items:center;flex:none;width:38px;height:38px;font-size:24px;color:#ffce6f;background:#171427;border:2px solid #946e55;box-shadow:inset 0 -3px #392542;clip-path:var(--cut)}
+.award-list {max-height:58dvh;overflow:auto;scrollbar-color:#b28bcc #251a30;scrollbar-width:thin;padding-right:4px}
+.award-icon i {width:34px;height:34px;background:url('./assets/achievement-badges.png') no-repeat;background-size:400% 400%;image-rendering:pixelated}
+.award-icon.spring {background:var(--rabbit) center/120% no-repeat,radial-gradient(#ffa756,#382038 75%);image-rendering:pixelated}
+.award-row:not(.earned) .award-icon {filter:saturate(.7);opacity:.85}
+.award-toast {position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;z-index:999;margin:auto;width:min(280px,94%);overflow:hidden;padding:8px 12px;pointer-events:none;color:#fff2cb;border:2px solid #ffc978;box-shadow:0 4px #22122d,0 0 20px #ffc57052}
+.award-toast small {margin:0 0 2px;letter-spacing:.14em}
+.award-toast .award-icon {width:48px;height:48px}
+.award-toast .award-icon i {width:44px;height:44px}
+[data-award=hidden] {--shine:#5430a4,#c87cff,#faf2ff,#66ceff,#5430a4 46%,#ab62ec,#5430a4;--tint:#482664}
+[data-award=special] {--shine:#cb6533,#ffd643,#fffde1,#ffab36,#a5432c 52%,#fff2b1,#cb6533;--tint:#694022}
+:is(.award-row,.award-toast):is([data-award=hidden],[data-award=special]) {
+  border:2px solid transparent;
+  background:linear-gradient(105deg,var(--tint),#23182f) padding-box,conic-gradient(from var(--all-in-angle),var(--shine)) border-box;
+}
+[data-award=hidden] small {color:#eac8ff}
+@media(prefers-reduced-motion:no-preference) {
+  [data-award=hidden] {animation:all-in-sweep 3s linear infinite reverse}
+  [data-award=special] {animation:all-in-sweep 2.3s linear infinite}
+  .award-toast::after {content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff8,transparent 65%);animation:award-glint .85s .36s both}
+  .award-toast .award-icon {animation:award-pop .62s both}
+  .award-toast div {animation:award-text .4s .18s both}
+}
+@keyframes award-text {from{opacity:0;transform:translateX(-10px)}}
+@keyframes award-pop {0%{scale:.4}55%{scale:1.18;filter:brightness(1.6)}}
+@keyframes award-glint {from{transform:translateX(-100%)}to{transform:translateX(100%)}}

@@ -20,7 +20,7 @@ export function readProgress(itemNames) {
     const progress=JSON.parse(localStorage.getItem(key));
     if (progress?.version!==version) return empty;
     const result={
-      version,
+      version,awards:progress.awards,
       seals:whole(progress.seals)&&progress.seals<=2147483647?progress.seals:0,
       items:Array.isArray(progress.items)?progress.items.filter(item=>itemNames.includes(item)):[],
       history:Array.isArray(progress.history)?progress.history.filter(validRecord):[],

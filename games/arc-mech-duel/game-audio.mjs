@@ -38,7 +38,7 @@ const limits={
   ringHit:.32, shadow:.26, heal:.19, shield:.16,
   spiderFuse:.3, stormCrack:.15, shrapnel:.09, blink:.13, mortarLaunch:.21, riftSlice:.07,
 };
-const important=new Set(['opening','boss','ring','frenzy','win','loss','draw','coin','allIn','streak','airstrike','blast',
+const important=new Set(['award-normal','award-special','award-hidden','opening','boss','ring','frenzy','win','loss','draw','coin','allIn','streak','airstrike','blast',
   'spiderBlast','stoneCrush','stormCrack','riftCut']);
 
 function readVolumes() {
@@ -88,6 +88,9 @@ function soundBank(ctx) {
   };
   sweep('ui','pulse',.073,540,325,.21,.035);
   chime('select',[382,574],.115,.042);
+  chime('award-normal',[659,988,1318],.34,.105,.29);
+  chime('award-hidden',[440,659,932,1318,1864],.54,.12,.23);
+  chime('award-special',[523,784,1046,1318,1568,2093],.48,.095,.27);
   chime('purchase',[493,659,880],.2,.063);
   chime('coin',[987,1318,1760],.18,.052,.29);
   chime('win',[523,659,784,1046,1318],.29,.095,.42);

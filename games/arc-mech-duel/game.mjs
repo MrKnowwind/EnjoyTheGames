@@ -1,9 +1,10 @@
 import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
-import { readProgress, writeProgress } from './local-records.mjs?v=1.0.8';
+import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.16';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=1.0.8';
+import { makeGameAudio } from './game-audio.mjs?v=1.0.16';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -309,6 +310,8 @@ let advancing=false, battleSpeed=1, verdictDelay=0;
 let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
+progress.awards=createAwards(progress);
+let awardRun;
 sealCount.textContent=progress.seals;
 const tutorialSeen=new Set();
 const tutorialSeals=10;
@@ -761,6 +764,11 @@ function saveChallengeProgress(complete) {
   progress.items=state.items;
   if (state.phase==='SCOUT' || state.phase==='SETTLED' || state.phase==='FINAL') {
     challengePeak=Math.max(challengePeak,state.chips);
+  }
+  if ((state.phase==='SETTLED' || state.phase==='FINAL') && state.round>awardRun.round) {
+    awardRun.round=state.round;
+    notifyAwards(settleAwards(progress.awards,state,awardRun),audio);
+    changed=true;
   }
   if (complete && !recorded) {
     recorded=true;
@@ -1484,6 +1492,7 @@ function resetRoundSelection() {
 }
 
 function openNewChallenge() {
+  awardRun={round:0,all:true};
   challengePeak=0;
   recorded=false;
   tutorialSeen.clear();
@@ -1522,6 +1531,7 @@ fight.onclick = () => {
   if (!state || gate || verdictDelay>0) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
+    if (state.allIn && selectedStake!==3) awardRun.all=false;
     showBattleItems=state.items.length>0;
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
@@ -1561,6 +1571,7 @@ byId('help').onclick=showHelp;
 byId('open-wheel').onclick=showWheel;
 byId('open-book').onclick=()=>showCatalog();
 byId('open-history').onclick=()=>showHistory();
+byId('open-awards').onclick=()=>popup('成就',awardsView(progress.awards),'awards');
 byId('home-settings').onclick=showSettings;
 byId('retry').onclick=()=>location.reload();
 dialog.addEventListener('close',()=>{
@@ -1638,6 +1649,7 @@ try {
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
+  document.documentElement.style.setProperty('--rabbit','url('+sprites.portrait(1,22,true).toDataURL()+')');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
   byId('loading').hidden=true;

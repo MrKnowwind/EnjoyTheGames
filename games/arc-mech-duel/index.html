@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.0.15">
+  <link rel="stylesheet" href="./game.css?v=1.0.16">
 </head>
 <body>
 <main>
@@ -18,7 +18,8 @@
   <section id="home" class="entry" hidden>
     <nav class="home-tools" aria-label="游戏选项">
       <button id="help" type="button" aria-label="游戏规则" title="游戏规则" aria-haspopup="dialog"><span class="icon-help" aria-hidden="true">?</span></button>
-      <button id="open-history" type="button" aria-label="历史战绩" title="历史战绩" aria-haspopup="dialog"><span class="pixel-icon icon-trophy" aria-hidden="true"></span></button>
+      <button id="open-history" type="button" aria-label="历史战绩" title="历史战绩" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 1h16v2h2v5h-4v11h-2v2H3v-2H1v-5h4V4H3zM7 4v10h6v4h2V4zM3 16v2h8v-2z"/><path d="M8 6h6v2H8zm0 4h5v2H8z"/></svg></button>
+      <button id="open-awards" type="button" aria-label="成就" title="成就" aria-haspopup="dialog"><span class="pixel-icon icon-trophy" aria-hidden="true"></span></button>
       <button id="home-settings" type="button" aria-label="设置" title="设置" aria-haspopup="dialog"><span class="pixel-icon icon-settings" aria-hidden="true"></span></button>
     </nav>
     <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
@@ -28,7 +29,7 @@
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.0.15</small>
+    <small class="version">v1.0.16</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -124,6 +125,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.0.15"></script>
+<script type="module" src="./game.mjs?v=1.0.16"></script>
 </body>
 </html>
