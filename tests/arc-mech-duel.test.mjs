@@ -712,6 +712,27 @@ test("mines break shields and halve their true damage after the four closest tar
   assert.ok(lightlyArmored && shieldedArmor && shieldedBoss);
 });
 
+test("upper ruins rocks leave a walkable lane above their collision margin",()=>{
+  const {cover}=openChallenge(2,"RUINS").state();
+  for(const rock of cover.filter(r=>r.x<124 || r.x>202))
+    assert.ok(rock.y-rock.radius-3>=32);
+});
+
+test("an exosuit moves with its frontline and covers the clustered allies",()=>{
+  const duel=openChallenge(224,"COURTYARD");
+  duel.start(0,0);
+  for(let tick=0;tick<500;tick++){
+    duel.step(1/30,()=>{});
+    const {units,beacons:[b]}=duel.state();
+    if(!b) continue;
+    const allies=units.filter(u=>u.side===0 && u.hp>0 && u.identity!=="EXOSUIT");
+    assert.ok(allies.length>=2);
+    assert.ok(allies.every(u=>Math.hypot(u.x-b.x,u.y-b.y)<=b.radius));
+    return;
+  }
+  assert.fail("no beacon");
+});
+
 test("ruins intercept a straight shot at the edge of cover", () => {
   const duel = setup(2);
   duel.reset("MINES");
@@ -1403,7 +1424,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(23,9);
+  const duel=openingAt(1,9);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -1940,7 +1961,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [8, 5], [4, 10]]) {
+  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -2444,15 +2465,15 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(4);
+  const duel=setup(10);
   let verified=false;
-  for(let round=1;round<=8&&!verified;round++) {
+  for(let round=1;round<=9&&!verified;round++) {
     duel.start(0,0);
     for(let tick=0;tick<5100&&!verified&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
-      const before = round===8 ? duel.state().units : [];
+      const before = round===9 ? duel.state().units : [];
       let enemyFell=false;
       duel.step(1/60,(cue,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-        if(round!==8) return;
+        if(round!==9) return;
         if(cue==="FALL" && side===0) enemyFell=true;
         if(enemyFell && cue==="SIGNATURE" && talent==="EXECUTE" && value>0 &&
             before.find(unit=>unit.id===id)?.barrier===0) {

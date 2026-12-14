@@ -182,6 +182,23 @@ export function makeGameAudio() {
     activeTrack=null;
   }
 
+  // Fetch compressed tracks up front. Decode only the selected map after audio unlock.
+  const downloads=new Map();
+  function download(theme) {
+    if (!downloads.has(theme)) {
+      const asset=new URL('./assets/music-'+themes[theme]+'.mp3',import.meta.url);
+      downloads.set(theme,fetch(asset).then(response=>{
+        if (!response.ok) throw new Error('Music unavailable');
+        return response.arrayBuffer();
+      }).catch(error=>{
+        downloads.delete(theme);
+        throw error;
+      }));
+    }
+    return downloads.get(theme);
+  }
+  if (volumes.music) for (const theme of Object.keys(themes)) download(theme).catch(()=>{});
+
   async function switchTrack() {
     if (!context || context.state!=='running' || muted || !volumes.music ||
         activeTrack?.theme===wanted || pendingTrack?.theme===wanted) return;
@@ -190,11 +207,10 @@ export function makeGameAudio() {
     pendingTrack=request;
     try {
       if (!tracks.has(theme)) {
-        const asset=new URL('./assets/music-'+themes[theme]+'.mp3',import.meta.url);
-        tracks.set(theme,fetch(asset).then(response=>{
-          if (!response.ok) throw new Error('Music unavailable');
-          return response.arrayBuffer();
-        }).then(data=>context.decodeAudioData(data)).catch(error=>{
+        tracks.set(theme,download(theme).then(data=>{
+          downloads.delete(theme);
+          return context.decodeAudioData(data);
+        }).catch(error=>{
           tracks.delete(theme);
           throw error;
         }));

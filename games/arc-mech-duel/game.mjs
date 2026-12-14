@@ -1,9 +1,9 @@
 import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback } from './coin-feedback.mjs?v=1.0.6';
-import { readProgress, writeProgress } from './local-records.mjs?v=training';
+import { readProgress, writeProgress } from './local-records.mjs?v=1.0.8';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=map-music';
+import { makeGameAudio } from './game-audio.mjs?v=1.0.8';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -347,7 +347,7 @@ function showConsent() {
   popup('开始前请确认',
     '<p>本游戏使用虚拟金币，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
     '<label><input id="age" type="checkbox">我已达到居住地的法定博彩年龄。</label>'+
-    '<label><input id="terms" type="checkbox">我同意仅使用游戏内虚拟金币参与模拟竞猜。</label>'+
+    '<label><input id="terms" type="checkbox">我已阅读并接受游戏条款及免责声明，仅使用虚拟金币参与模拟竞猜。</label>'+
     '<div><button data-close>返回</button><button id="accept" class="primary" disabled>进入竞技场</button></div>');
   content.onchange = () => { byId('accept').disabled = !byId('age').checked || !byId('terms').checked; };
   byId('accept').onclick = () => {
@@ -474,7 +474,7 @@ function updateItemBar() {
   updateCooldowns();
 }
 
-function historyRow(record,index,featured=false) {
+function historyRow(record,index,page,featured=false) {
   const button=document.createElement('button');
   button.type='button';
   button.className=featured?'history-best':'history-row';
@@ -487,21 +487,30 @@ function historyRow(record,index,featured=false) {
   const wins=record.rounds.filter(([,winner,pick])=>winner>=0 && winner===pick).length;
   info.textContent=(featured?recordDate.format(record.when)+' · ':'')+record.rounds.length+'/10 轮 · '+wins+' 胜';
   button.append(title,score,info);
-  button.onclick=()=>showHistoryDetail(record,button.dataset.historyPick);
+  button.onclick=()=>showHistoryDetail(record,button.dataset.historyPick,page);
   return button;
 }
 
-function showHistory(focus='') {
+function showHistory(page=0,focus='') {
+  const size=5;
+  const {history,best}=progress;
+  const pages=Math.max(1,Math.ceil(history.length/size));
+  const start=page*size;
   popup('历史战绩',
-    '<div id="history-featured"></div><ol id="history-list"></ol><p id="history-empty">暂无已结束的挑战</p>','history');
-  const {history}=progress;
+    '<div id="history-featured"></div><ol id="history-list"></ol><p id="history-empty">暂无已结束的挑战</p>'+
+    '<nav class="shop-pages" aria-label="战绩页码"><button id="history-prev" aria-label="上一页">‹</button>'+
+    '<span aria-live="polite">'+(page+1)+' / '+pages+'</span><button id="history-next" aria-label="下一页">›</button></nav>','history');
+  const prev=byId('history-prev'),next=byId('history-next');
+  prev.disabled=page===0;
+  next.disabled=page+1===pages;
+  prev.onclick=()=>showHistory(page-1);
+  next.onclick=()=>showHistory(page+1);
   byId('history-empty').hidden=history.length>0;
+  if (best) byId('history-featured').append(historyRow(best,0,page,true));
   if (history.length) {
-    const best=history.reduce((record,next)=>next.peak>record.peak?next:record);
-    byId('history-featured').append(historyRow(best,history.indexOf(best),true));
-    byId('history-list').append(...history.map((record,index)=>{
+    byId('history-list').append(...history.slice(start,start+size).map((record,index)=>{
       const row=document.createElement('li');
-      row.append(historyRow(record,index));
+      row.append(historyRow(record,start+index,page));
       return row;
     }));
   }
@@ -509,7 +518,7 @@ function showHistory(focus='') {
     content.querySelector('[data-close]')).focus();
 }
 
-function showHistoryDetail(record,returnTo) {
+function showHistoryDetail(record,returnTo,page) {
   popup('对局详情',
     '<p id="history-detail-date"></p><p class="history-detail-totals"><span id="history-final"></span><span id="history-peak"></span></p>'+
     '<ol id="history-rounds"></ol><div><button id="history-back" class="primary">返回战绩</button></div>','history-detail');
@@ -527,7 +536,7 @@ function showHistoryDetail(record,returnTo) {
     byId('history-rounds').append(row);
   }
   const back=byId('history-back');
-  back.onclick=()=>showHistory(returnTo);
+  back.onclick=()=>showHistory(page,returnTo);
   back.focus();
 }
 
@@ -1392,7 +1401,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
-    import('./engine.mjs?v=1.0.3'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.8'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

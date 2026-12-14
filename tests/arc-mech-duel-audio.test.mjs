@@ -22,20 +22,25 @@ test("a map change retires the old track and retries a failed load on the next g
   }
   t.mock.method(globalThis,"fetch",async url=>{
     const theme=url.pathname.split("/").at(-1);
+    requests.push(theme);
     if (theme==="music-ruins.mp3" && attempts++===0) return {ok:false};
     return {ok:true,arrayBuffer:async()=>theme};
   });
-  let attempts=0;
+  let attempts=0; const requests=[];
   globalThis.window={AudioContext};
   t.after(()=>delete globalThis.window);
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const audio=makeGameAudio();
+  await flush();
+  assert.equal(new Set(requests).size,5);
+  assert.deepEqual(started,[]);
   audio.setTheme("FOG");
   audio.unlock();
   await flush();
   assert.deepEqual(started,["music-fog.mp3"]);
   audio.setTheme("RUINS");
   await flush();
+  assert.equal(requests.filter(name=>name==="music-fog.mp3").length,1);
   assert.deepEqual(stopped,["music-fog.mp3"]);
   audio.unlock();
   await flush();
