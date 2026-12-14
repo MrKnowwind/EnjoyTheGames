@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "frozen-dj",
+    title: "一路听到校区",
+    category: "动作",
+    description: "戴上头盔跟着鼓点骑，跳路障、躲横杆，赶到校区打卡。",
+    cover: "./games/frozen-dj/cover.png",
+    orientation: "landscape",
+  },
+  {
     id: "arc-mech-duel",
     title: "械术对决",
     category: "策略",

@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>一路听到校区</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;overflow:hidden;background:#232044;color:white;font:bold clamp(13px,2.5vmin,22px) system-ui,"Microsoft Yahei",sans-serif;--ink:#232044;--yellow:#ffe350}
+canvas,#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[hidden]{display:none!important}
+button{cursor:pointer;border:.15em solid var(--ink);background:#fff8e8;color:var(--ink);font:inherit;border-radius:1em;box-shadow:0 .22em var(--ink);padding:.55em 1.1em;font-weight:950}
+button:active{transform:translateY(.2em);box-shadow:none}
+button:disabled{filter:grayscale(1);opacity:.55}
+.primary{background:var(--yellow);font-size:1.32em;min-width:8em}
+nav{position:absolute;right:3%;top:4%;display:flex;gap:.5em}
+nav button,#close{padding:.42em .72em}
+#home{position:absolute;left:7%;top:49%;transform:translateY(-50%) rotate(-4deg);color:var(--ink)}
+.tag,#tip,#stats,#route{background:var(--ink);border-radius:.65em;color:white;padding:.38em .85em;width:fit-content}
+.tag{letter-spacing:.12em;color:var(--yellow);font-size:.92em}
+h1{font-size:min(13vmin,10vw);line-height:1.08;margin:.16em 0;font-weight:1000;letter-spacing:-.05em;transform:skew(-8deg);color:white;-webkit-text-stroke:.105em var(--ink);paint-order:stroke fill;text-shadow:0 .09em var(--ink),.025em .135em #ff5273}
+h1 span{color:var(--yellow)}
+#home p{background:#fff9e8;padding:.38em .7em;border-radius:.45em;width:fit-content;margin:1.6em 0 1em}
+#modal{position:absolute;inset:0;background:#20183677;display:grid;place-items:center}
+article{background:#fff9ef;color:var(--ink);padding:1.5em;border:.2em solid;border-radius:1.45em;box-shadow:0 .4em;width:min(94vw,26em);position:relative;text-align:center}
+h2{font-size:1.6em;margin:0 0 .55em}
+#copy{line-height:1.65;margin-bottom:1em}
+label{display:flex;gap:.5em;text-align:left;margin-top:.7em;align-items:center;cursor:pointer}
+input{width:1.5em;height:1.5em;flex:none;accent-color:#ef5065}
+#close{position:absolute;right:.65em;top:.65em}
+#hud>*{position:absolute}
+#stats{top:4%;left:3%;font-variant-numeric:tabular-nums}
+#life{color:#ff6685;letter-spacing:.12em}
+#heat{margin:.3em 0;height:.38em;background:#656087;border-radius:1em;overflow:hidden}
+#fill{height:100%;background:var(--yellow)}
+#route{top:4%;left:50%;transform:translateX(-50%);text-align:center}
+#track{height:.4em;background:#665d86;border-radius:1em;width:22vw;margin:.38em 0}
+#progress{background:#67ffe7;height:100%;border-radius:inherit}
+#tip{left:64%;top:20%;transform:translateX(-50%);color:var(--yellow);font-size:1.15em;white-space:nowrap}
+#pop{top:40%;left:10%;font-size:1.7em;text-shadow:0 2px 3px #272145,1px -1px #272145;transform:rotate(-7deg)}
+.pad{bottom:4%;font-size:1.15em;min-width:7em;opacity:.94}
+#down{left:4%;background:#72eee9}
+#jump{right:4%;background:var(--yellow)}
+#beats{bottom:6%;left:50%;transform:translateX(-50%);display:flex;gap:1.4vmin}
+i{background:#fff;border:.15em solid var(--ink);width:1em;height:1em;border-radius:50%}
+@media(max-aspect-ratio:1/1){#home{top:27%}nav{top:1%}#route{top:12%}#stats{top:1%}#beats{bottom:14%}}
+@media(max-height:420px){article{font-size:12px;padding:1em}#home p{margin:1em 0}}
+</style>
+<canvas id="scene"></canvas><canvas id="snow"></canvas>
+<section id="home"><div class="tag">♫　海洋的通勤日记　/　120 BPM</div><h1>一路<br><span>听到校区</span></h1><p>手冻僵了。耳机里的 DJ 还没停。</p><button class="primary" id="start">▶　出发</button> <button id="rules">玩法</button></section>
+<div id="hud" hidden><div id="stats"><span id="life"></span>　<span id="score"></span><div id="heat"><div id="fill"></div></div><small id="combo"></small></div><div id="route"><span id="place"></span><div id="track"><div id="progress"></div></div></div><div id="tip"></div><div id="pop"></div><button class="pad" id="down">↓ 按住低头</button><button class="pad" id="jump">↑ 跳跃</button><div id="beats"><i></i><i></i><i></i><i></i></div></div>
+<nav><button id="sound">♫ 开</button><button id="pause" hidden>Ⅱ 暂停</button></nav>
+<div id="modal" hidden><article><button id="close">✕</button><h2 id="heading"></h2><div id="copy"></div><button class="primary" id="ok"></button> <button id="back">主页</button></article></div>
+<script src="./game.js"></script></html>
