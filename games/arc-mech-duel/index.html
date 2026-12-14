@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.0.10">
+  <link rel="stylesheet" href="./game.css?v=1.0.11">
 </head>
 <body>
 <main>
@@ -28,7 +28,7 @@
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.0.10</small>
+    <small class="version">v1.0.11</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -111,6 +111,7 @@
   </aside>
 </div>
 <dialog aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+<dialog id="wheel-panel" aria-labelledby="wheel-title"></dialog>
 <dialog id="stats-dialog" aria-labelledby="stats-title">
   <button id="stats-close" class="dialog-close" type="button" aria-label="关闭" autofocus>×</button>
   <h2 id="stats-title">属性图标说明</h2>
@@ -123,6 +124,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.0.10"></script>
+<script type="module" src="./game.mjs?v=1.0.11"></script>
 </body>
 </html>

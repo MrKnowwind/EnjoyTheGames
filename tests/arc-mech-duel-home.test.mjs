@@ -4,6 +4,8 @@ import {setup} from "../games/arc-mech-duel/engine.mjs";
 
 test("wheel charges the full price once and credits each rolled reward",()=>{
   const duel=setup(7,"FOG",100);
+  assert.equal(duel.wheelWeights.reduce((a,b)=>a+b),1000);
+  assert.equal(duel.wheelWeights[6],5);
   assert.deepEqual(duel.spin(9),[]);
   for(const n of [10,1]){
     const before=duel.state();
@@ -11,9 +13,9 @@ test("wheel charges the full price once and credits each rolled reward",()=>{
     assert.equal(prizes.length,n);
     let seals=before.seals-(n===10?90:10);
     for(const prize of prizes){
-      assert.ok([0,1,2,3,4,5].includes(prize.slot));
-      seals+=[0,5,0,15,0,10][prize.slot];
-      assert.equal(prize.items.length,[1,0,0,0,3,0][prize.slot]);
+      assert.ok([0,1,2,3,4,5,6].includes(prize.slot));
+      seals+=[0,5,0,15,0,10,666][prize.slot];
+      assert.equal(prize.items.length,[1,0,0,0,3,0,0][prize.slot]);
     }
     assert.equal(duel.state().seals,seals);
     assert.deepEqual(duel.state().items,before.items.concat(prizes.flatMap(p=>p.items)));
