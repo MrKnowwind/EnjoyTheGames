@@ -490,11 +490,11 @@ function showWheel() {
   const disc=content.querySelector('.wheel-disc'), statusLine=byId('draw-status');
   const panel=byId('wheel-panel'), help=byId('wheel-help');
   function showPanel(title,body) {
-    panel.innerHTML='<button class="dialog-close" aria-label="关闭">×</button><h2 id="wheel-title">'+title+'</h2>'+body;
-    panel.querySelector('.dialog-close').onclick=()=>panel.close();
+    panel.innerHTML='<h2 id="wheel-title">'+title+'</h2>'+body;
+    panel.querySelector('button').onclick=()=>panel.close();
     panel.showModal();
   }
-  help.onclick=()=>showPanel('概率公示','<p>每抽独立计算，十连抽与单抽概率相同。</p>'+
+  help.onclick=()=>showPanel('概率公示','<button class="dialog-close" aria-label="关闭">×</button><p>每抽独立计算，十连抽与单抽概率相同。</p>'+
     [6,4,3,5,0,1,2].map(i=>'<div class="odds"><span>'+wheelLabels[i]+'</span><b>'+model.wheelWeights[i]/10+'%</b></div>').join('')+
     '<p>随机道具从五种道具中等概率抽取，每件独立抽取，可重复获得。</p>');
   const buttons=content.querySelectorAll('[data-draw]');
@@ -555,7 +555,6 @@ function showWheel() {
     statusLine.textContent='';
     showPanel(seals>=666?'大奖降临':empty===prizes.length?'本次抽空':'获得奖励',
       '<div id="wheel-results"></div><button class="primary" id="collect">'+(empty===prizes.length?'知道了':'收下奖励')+'</button>');
-    byId('collect').onclick=()=>panel.close();
     const results=byId('wheel-results');
     function reward(icon,label) {
       const chip=document.createElement('span');
@@ -1546,7 +1545,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
-    import('./engine.mjs?v=1.0.11'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.12'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
