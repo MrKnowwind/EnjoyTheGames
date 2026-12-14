@@ -1563,6 +1563,7 @@ itemBar.addEventListener('wheel',event=>{
 speedButton.onclick=()=>{
   battleSpeed=battleSpeed===1?2:1;
   speedButton.textContent=battleSpeed+'×';
+  if (!motion.matches) speedButton.animate([{scale:'.88'},{scale:'1.08'},{scale:'1'}],{duration:240,easing:'ease-out'});
   speedButton.setAttribute('aria-pressed',String(battleSpeed===2));
   if (game.dataset.tutorial==='speed') byId('tutorial-dismiss').click();
 };
