@@ -135,10 +135,9 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 .wheel-frame::before {background:repeating-conic-gradient(#fff6bc 0 3deg,transparent 3deg 10deg)}
 .wheel-disc::before {box-shadow:inset 15px 0 15px -12px #63eaff,inset -15px 0 15px -12px #ee91ff}
 .wheel-hub {background:linear-gradient(125deg,#208aa7,#312c5d 48%,#a44dc4);border-color:#eddaff}
-.wheel-balance::before,.wheel-balance::after {position:absolute;pointer-events:none;font-size:16px}
-.wheel-balance::before {content:"◈ ━╱━";right:calc(100% + 12px);color:#88ecff;text-shadow:0 0 7px #45deff}
-.wheel-balance::after {content:"✧ ◇ ✦";left:calc(100% + 34px);color:#eebaff;text-shadow:0 0 7px #ce71ff}
-@media(max-width:380px){.wheel-balance::before,.wheel-balance::after {display:none}}
+.wheel-account {display:flex;align-items:center;justify-content:center;gap:10px;padding-inline:8px}
+.wheel-account svg {width:64px;min-width:0;filter:drop-shadow(0 0 3px #ad9cff66)}
+.wheel-account .wheel-balance {flex:none;margin:0 24px 0 0}
 .wheel-trim,#draw-status {height:28px;margin:23px auto 0}
 .wheel-trim svg {display:block;width:100%;height:100%}
 .wheel-trim:has(+ #draw-status:not(:empty)),#draw-status:empty {display:none}
@@ -769,6 +768,18 @@ dialog:is([data-view="pause"],[data-view="restart"],[data-view="settings"]) h2 {
 .skill-card h3 { margin: 0; color: #aef2df; }
 dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .skill-card small, .skill-timing { color: var(--muted); font-size: .82rem; }
+#dialog-content .description-modes.factions button {
+  --tone:var(--mint); --base:#182e45; --lit:#287193;
+  display:flex;align-items:center;justify-content:center;gap:.45em;padding-inline:2px;
+  color:var(--tone);background:var(--base);border-color:color-mix(in srgb,var(--tone) 38%,var(--base));
+}
+#dialog-content .description-modes.factions button:last-child {--tone:var(--rose);--base:#362440;--lit:#854693}
+#dialog-content .description-modes.factions button[aria-pressed=true] {
+  color:white;border-color:var(--tone);background:linear-gradient(115deg,var(--lit),var(--base));
+  box-shadow:inset 0 -3px var(--tone),inset 0 0 12px var(--lit);text-shadow:0 2px #171628;
+}
+.factions svg {color:var(--tone)}
+.factions [aria-pressed=true] svg {filter:drop-shadow(0 0 4px var(--tone))}
 .description-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; padding:3px; background:#251c30; }
 #dialog-content .description-modes button { margin:0; color:var(--muted); font-size:.84rem; box-shadow:none; }
 #dialog-content .description-modes button[aria-pressed=true] { color:#ffe8b9; background:#55384a; border-color:#d39e6e; }

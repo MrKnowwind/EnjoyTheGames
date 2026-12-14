@@ -540,7 +540,10 @@ function showWheel() {
   if (!consent) { showConsent(showWheel); return; }
   const model=api??createChallenge();
   popup('印章转盘',
+    '<div class="wheel-account">'+
+    '<svg aria-hidden="true" viewBox="0 0 64 18" stroke="#85e5ff" fill="none" stroke-width="1.5"><path d="M4 6h24l6 6h28M14 12h10m14-6h16l4 4"/><path fill="#85e5ff" d="M2 4h4v4H2zM36 4h4v4h-4z"/></svg>'+
     '<div class="wheel-balance"><i class="seal-icon"></i> 印章 <strong id="wheel-count"></strong><button id="wheel-help" aria-label="概率公示">?</button></div>'+
+    '<svg aria-hidden="true" viewBox="0 0 64 18" stroke="#e4acff" fill="none" stroke-width="1.5"><path d="M2 9h20l8-7 8 7-8 7-8-7m16 0h16l4-4 4 4-4 4-4-4"/><path fill="#f8dfff" d="M30 5l3 4-3 4-3-4z"/></svg></div>'+
     '<div class="wheel-frame"><div class="wheel-circuit" aria-hidden="true"></div><div class="wheel-disc">'+wheelLabels.map((label,i)=>
       '<span style="--angle:'+i*360/wheelLabels.length+'deg"><b><i class="'+(i===2?'empty-star':i===0||i===4?'gift-box':'seal-icon')+'"></i>'+label+'</b></span>').join('')+
     '</div><div class="wheel-flare"></div><div class="jackpot-banner">✦ 666 印章 ✦</div><div class="wheel-hub">✦</div></div>'+
@@ -644,8 +647,11 @@ let catalog;
 function showCatalog(side=0,restoreArt) {
   catalog??=(api??createChallenge()).catalog();
   const units=catalog[side];
-  popup('单位图鉴','<div class="description-modes">'+faction.map((name,i)=>
-    '<button aria-pressed="'+(side===i)+'">'+name+'</button>').join('')+'</div>'+
+  popup('单位图鉴','<div class="description-modes factions" role="group" aria-label="选择阵营">'+faction.map((name,i)=>
+    '<button aria-pressed="'+(side===i)+'"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">'+
+      (i===0?'<path fill-rule="evenodd" d="M3 3h14v14H3zM5 5v10h10V5zM7 7h6v6H7z"/><path stroke="currentColor" stroke-width="2" d="M7 0v4m6-4v4M7 16v4m6-4v4M0 7h4m-4 6h4m12-6h4m-4 6h4"/>':
+        '<path d="M10 0l3 7 6 3-6 3-3 7-3-7-6-3 6-3zM3 1l2 2-2 2-2-2zm14 14 2 2-2 2-2-2z"/>')+
+      '</svg>'+name+'</button>').join('')+'</div>'+
     '<div class="book-body"><div class="unit-book" data-side="'+side+'"></div><input class="book-scroll" aria-label="滚动单位图鉴" type="range" min="0" max="1000" value="0"></div>','catalog');
   content.querySelectorAll('.description-modes button').forEach((b,i)=>b.onclick=()=>showCatalog(i));
   const book=content.querySelector('.unit-book');
