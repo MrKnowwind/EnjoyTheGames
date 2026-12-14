@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
-import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.13';
+import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.8';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.8';
@@ -326,6 +326,7 @@ let challengePeak=0, recorded=false;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+document.documentElement.style.setProperty('--seal-sprite','url('+makeSeal().toDataURL()+')');
 const coinFeedback = makeCoinFeedback(byId('coin-effects'),byId('wallet'),byId('coins'),
   byId('coin-delta'),verdict,motion,value=>number.format(value),verdictSeals,sealShop.querySelector('.seal-icon'));
 winStreak.addEventListener('animationend',event=>{

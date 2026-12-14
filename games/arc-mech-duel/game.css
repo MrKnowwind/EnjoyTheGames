@@ -112,8 +112,8 @@ main { min-height: 100dvh; background: #1c1824; }
 .wheel-actions {position:relative;margin-top:13px}
 .wheel-actions::after {content:"9 折";position:absolute;right:-4px;top:-12px;transform:rotate(14deg);background:#bb344f;color:#fff4be;border:2px solid #ffbd6c;padding:1px 8px;box-shadow:0 3px #521e39;pointer-events:none;font-size:.8rem;font-weight:900}
 #draw-status:not(:empty) {text-align:center;font-size:.8rem;color:#ffe5b2}
-#dialog-content #wheel-help {position:absolute;left:calc(100% + 4px);top:-7px;display:grid;place-items:center;border:1px solid #efbd89;color:#ffdb98;border-radius:50%;clip-path:none;min-height:0;width:18px;height:18px;font:900 12px/1 sans-serif;padding:0;margin:0;box-shadow:0 2px #211328}
-#wheel-help::after {content:"";position:absolute;inset:-10px}
+#dialog-content #wheel-help {position:absolute;left:calc(100% + 4px);top:-5px;display:grid;place-items:center;border:1px solid #efbd89;color:#ffdb98;border-radius:50%;clip-path:none;min-height:0;width:14px;height:14px;font:900 10px/1 sans-serif;padding:0;margin:0;box-shadow:0 2px #211328}
+#wheel-help::after {content:"";position:absolute;inset:-12px}
 #wheel-panel {width:min(340px,90%);text-align:center}
 #wheel-panel::backdrop {background:#000b}
 #wheel-title {text-align:center;color:#ffdf98;font-size:1.2rem;margin:8px 0 20px}
@@ -228,7 +228,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 .shop-label { color:#dfb1ef; border-inline-start:1px solid #a679b685; padding-inline-start:.44em; }
 .seal-icon {
   display:inline-block; flex:none; width:1.05em; aspect-ratio:1;
-  background:radial-gradient(ellipse,#f4d0ff 0 18%,#965da4 22% 36%,#e9a8f8 39% 52%,#7f477e 57%);
+  background:var(--seal-sprite) center / contain no-repeat;
   clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
 }
 .battle-panel { min-width:0; display:grid; justify-items:stretch; gap:6px; }

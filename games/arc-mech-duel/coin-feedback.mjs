@@ -23,16 +23,37 @@ function makeCoin() {
 
 export function makeSeal() {
   const sprite=document.createElement('canvas');
-  sprite.width=sprite.height=26;
-  const ctx=sprite.getContext('2d'), size=6;
-  ctx.translate(13,13);
-  for (const [scale,color] of [[2,'#603776'],[1.62,'#bf7cda'],[1.18,'#845096'],[.78,'#f5c2ff'],[.40,'#68447f']]) {
-    const r=size*scale, n=r*.45;
-    ctx.fillStyle=color;
-    ctx.fillRect(-n,-r,n*2,r*2);
-    ctx.fillRect(-r,-n,r*2,n*2);
-    ctx.fillRect(-r*.77,-r*.77,r*1.54,r*1.54);
+  sprite.width=sprite.height=32;
+  const ctx=sprite.getContext('2d');
+  ctx.translate(16,16);
+  function octagon(r,left,right) {
+    const corner=Math.round(r*.43);
+    for (const side of [-1,1]) {
+      ctx.fillStyle=side<0?left:right;
+      ctx.beginPath();
+      ctx.moveTo(0,-r);
+      ctx.lineTo(side*corner,-r);
+      ctx.lineTo(side*r,-corner);
+      ctx.lineTo(side*r,corner);
+      ctx.lineTo(side*corner,r);
+      ctx.lineTo(0,r);
+      ctx.fill();
+    }
   }
+  octagon(16,'#15326e','#472175');
+  octagon(14,'#9af4ff','#f5c0ff');
+  ctx.translate(0,1);
+  octagon(13,'#34baff','#b55aff');
+  octagon(10,'#1559ab','#7332ba');
+  ctx.fillStyle='#fff5ff';
+  ctx.beginPath();
+  ctx.moveTo(0,-9);
+  for(let i=0;i<4;i++) {
+    ctx.lineTo(3,-3);
+    ctx.lineTo(9,0);
+    ctx.rotate(Math.PI/2);
+  }
+  ctx.fill();
   return sprite;
 }
 
