@@ -5,7 +5,7 @@ const list=[
   ['first','首胜','首次下注获胜'],
   ['profit','笑到最后','打完 10 轮，结算金币超过初始的 500 枚'],
   ['last','一招误判，满盘皆输','第 10 轮选择 ALL IN 并落败'],
-  ['all','梭哈是门艺术','打满 10 轮，每次可选 ALL IN 时都选择全押'],
+  ['all','梭哈是门艺术','打满 10 轮，可全押时均选 ALL IN'],
   ...careers('arcane','奥术'),...careers('tech','科技'),
   ['duels','王不见王','完成 100 场双方均有首领的对战','duels',100],
   ['narrow','险胜','支持的阵营以不足 1% 的总生命获胜'],
@@ -77,20 +77,28 @@ function icon(key) {
   return '<span class="award-icon"><i style="background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></i></span>';
 }
 
-export function awardsView(a) {
+const pages=[
+  ['初试身手',['first','profit','last','all']],
+  ['阵营与对决',['tech50','tech100','tech500','duels']],
+  ['阵营与险胜',['arcane50','arcane100','arcane500','narrow']],
+  ['特殊与隐藏',['spring','nine','king']]
+];
+export function awardsView(a,page=0) {
   const total=list.filter(row=>earned(a,row)).length;
-  return '<div class="award-total">已解锁 '+total+' / '+list.length+'<progress max="'+list.length+'" value="'+total+'"></progress></div><div class="award-list">'+
-    Object.entries(categories).map(([type,title])=>{
-      const rows=list.filter(([key])=>category(key)===type);
-      return '<h3>'+title+' · '+rows.filter(row=>earned(a,row)).length+' / '+rows.length+'</h3>'+
-        rows.map(row=>{
-          const [key,name,hint,counter,goal]=row;
-          const done=earned(a,row), mask=type==='hidden'&&!done;
-          const label=done?'已达成':mask?'?':counter?a[counter]+' / '+goal:'未达成';
-          return '<article data-award="'+type+'" class="award-row'+(done?' earned':'')+'">'+icon(mask?null:key)+
-            '<div><b>'+(mask?'???':name)+'</b><small>'+(mask?'???':hint)+'</small></div><em>'+label+'</em></article>';
-        }).join('');
-    }).join('')+'</div>';
+  const [title,keys]=pages[page];
+  const rows=keys.map(key=>list.find(row=>row[0]===key));
+  return '<div class="award-total">已解锁 <strong>'+total+' / '+list.length+'</strong><progress max="'+list.length+'" value="'+total+'"></progress></div>'+
+    '<div class="award-heading">'+title+'<span>本页 '+rows.filter(row=>earned(a,row)).length+' / '+rows.length+'</span></div>'+
+    '<div class="award-list" aria-live="polite">'+rows.map(row=>{
+      const [key,name,hint,counter,goal]=row;
+      const type=category(key), done=earned(a,row), mask=type==='hidden'&&!done;
+      const label=done?'✓ 已达成':mask?'?':counter?a[counter]+' / '+goal:'未达成';
+      return '<article data-award="'+type+'" class="award-row'+(done?' earned':'')+'">'+icon(mask?null:key)+
+        '<div><b>'+(mask?'???':name)+'</b><small>'+(mask?'???':hint)+'</small>'+
+        '<footer>'+categories[type]+'<em>'+label+'</em></footer></div></article>';
+    }).join('')+'</div><nav class="award-pages" aria-label="成就翻页">'+
+    '<button aria-label="上一页"'+(page===0?' disabled':'')+'>◀</button><strong>'+(page+1)+' / '+pages.length+'</strong>'+
+    '<button aria-label="下一页"'+(page===pages.length-1?' disabled':'')+'>▶</button></nav>';
 }
 
 const queue=[];
@@ -111,9 +119,9 @@ function nextToast(audio) {
   document.body.append(toast);
   audio?.play('award-'+type);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const entrance=reduced?{}:{transform:'translateY(-8px) scale(.93)',clipPath:'inset(0 78% 0 0)'};
-  toast.animate([{opacity:0,...entrance},{opacity:1,transform:'none',clipPath:'inset(0)',offset:.13},
-    {opacity:1,clipPath:'inset(0)',offset:.76},{opacity:0,clipPath:'inset(0)'}],{duration:4100,fill:'both'}).onfinish=()=>{
+  const entrance=reduced?{}:{transform:'translateY(-8px) scale(.93)',clipPath:'inset(0 74% 0 0)'};
+  toast.animate([{opacity:0,...entrance},{opacity:1,transform:'none',clipPath:'inset(0)',offset:.17},
+    {opacity:1,clipPath:'inset(0)',offset:.76},{opacity:0,clipPath:'inset(0)'}],{duration:4350,fill:'both'}).onfinish=()=>{
     toast.remove();
     queue.shift();
     if(queue.length) nextToast(audio);

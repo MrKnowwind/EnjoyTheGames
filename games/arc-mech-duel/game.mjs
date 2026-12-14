@@ -2,7 +2,7 @@ import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.16';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.17';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.16';
 
@@ -1571,7 +1571,13 @@ byId('help').onclick=showHelp;
 byId('open-wheel').onclick=showWheel;
 byId('open-book').onclick=()=>showCatalog();
 byId('open-history').onclick=()=>showHistory();
-byId('open-awards').onclick=()=>popup('成就',awardsView(progress.awards),'awards');
+function showAwards(page=0) {
+  popup('成就',awardsView(progress.awards,page),'awards');
+  const [prev,next]=content.querySelectorAll('.award-pages button');
+  prev.onclick=()=>showAwards(page-1);
+  next.onclick=()=>showAwards(page+1);
+}
+byId('open-awards').onclick=()=>showAwards();
 byId('home-settings').onclick=showSettings;
 byId('retry').onclick=()=>location.reload();
 dialog.addEventListener('close',()=>{
@@ -1649,7 +1655,6 @@ try {
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
-  document.documentElement.style.setProperty('--rabbit','url('+sprites.portrait(1,22,true).toDataURL()+')');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
   byId('loading').hidden=true;

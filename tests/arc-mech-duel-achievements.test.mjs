@@ -49,3 +49,12 @@ test('spring requires 20 rabbits, arcane support and a win in the same round',()
     assert.ok(!settleAwards(a,s,{}).includes('spring'));
   }
 });
+test('pages cover all achievements once, with anonymous hidden rows and bounded navigation',()=>{
+  const pages=Array.from({length:4},(_,page)=>awardsView(createAwards({}),page));
+  assert.deepEqual(pages.map(html=>html.match(/<article /g)?.length),[4,4,4,3]);
+  assert.match(pages[0],/aria-label="上一页" disabled/);
+  assert.match(pages[3],/aria-label="下一页" disabled/);
+  assert.match(pages[3],/春天是繁殖的季节/);
+  assert.doesNotMatch(pages[3],/擒王|十赌九输/);
+  assert.equal(new Set(pages.flatMap(html=>Array.from(html.matchAll(/data-award="normal".*?<b>(.*?)<\/b>/g),m=>m[1]))).size,12);
+});
