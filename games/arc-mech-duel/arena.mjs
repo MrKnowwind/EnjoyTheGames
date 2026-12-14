@@ -1,6 +1,6 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.7';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.0.2';
+import {makeWardEffects} from './ward-effects.mjs?v=1.0.22';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';

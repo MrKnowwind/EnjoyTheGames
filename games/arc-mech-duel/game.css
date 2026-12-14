@@ -935,14 +935,18 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   color:#442019; border-color:#fff2af; background:linear-gradient(#fff2a6,#ffbb45 56%,#f17a29);
   box-shadow:inset 0 2px #fffadc,inset 0 -3px #c65b22,0 0 9px #ffa43585;
 }
+#battle-speed[aria-pressed=true]::before,
 #battle-speed::after {
   content:""; position:absolute; bottom:5px; width:7px; height:7px;
   background:#78eaff; clip-path:polygon(0 0,100% 50%,0 100%);
 }
+#battle-speed[aria-pressed=true]::before,
 #battle-speed[aria-pressed=true]::after {
-  width:16px; background:#692c16;
-  clip-path:polygon(0 0,27% 0,50% 50%,50% 0,77% 0,100% 50%,77% 100%,50% 100%,50% 50%,27% 100%,0 100%,23% 50%);
+  height:8px; background:#562009;
+  clip-path:polygon(0 0,3px 0,100% 50%,3px 100%,0 100%,4px 50%);
 }
+#battle-speed[aria-pressed=true]::before { right:calc(50% + 1px); }
+#battle-speed[aria-pressed=true]::after { left:calc(50% + 1px); }
 .arena {
   background:linear-gradient(90deg,#417fa1,#262037 34%,#262037 66%,#9560b1);
   box-shadow:inset 0 1px #ffe4afaa,0 3px #130e20,0 0 9px #e6a97524;
@@ -960,8 +964,9 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 .battle-markers button > span { box-shadow:inset 0 2px #ffffff2b,0 2px 3px #160d24aa; }
 .team > header {
   background:linear-gradient(90deg,color-mix(in srgb,var(--faction) 17%,transparent),transparent);
-  border-color:var(--faction); text-shadow:0 2px #171326;
+  border-color:var(--faction);
 }
+.team > header > b { text-shadow:0 2px #171326; }
 .team:not([data-backed]) > header::after {
   content:""; float:right; width:28px; height:12px; margin-top:4px; background:var(--faction); opacity:.8;
   clip-path:polygon(0 40%,36% 40%,53% 0,100% 0,100% 24%,60% 24%,43% 64%,0 64%,0 40%,70% 40%,100% 40%,100% 100%,70% 100%,70% 40%);
@@ -999,7 +1004,9 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   .magic .health-track i:last-child::after { animation-direction:reverse; animation-delay:2.8s; }
   .hud button,.team button,#controls button,.battle-markers button { transition:scale .14s ease-out,filter .14s; }
   :is(.hud,.team,#controls,.battle-markers) button:enabled:active { scale:.95; filter:brightness(1.3); }
-  #battle-speed[aria-pressed=true]::after { animation:boost-arrows .78s ease-in-out infinite; }
+  #battle-speed[aria-pressed=true]::before,
+  #battle-speed[aria-pressed=true]::after { animation:boost-arrows 1.05s ease-in-out infinite; }
+  #battle-speed[aria-pressed=true]::after { animation-delay:.16s; }
   #game[data-phase=scout] #clock { animation:duel-light 2.6s ease-in-out infinite; }
   .battle-markers button > span { animation:marker-in .4s ease-out; }
   :is(#fight:enabled,#play)::after { animation:panel-glint 3.5s ease-in-out infinite; }
@@ -1010,8 +1017,8 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   16%,100% { transform:translateX(100%); }
 }
 @keyframes boost-arrows {
-  0%,100% { transform:translateX(-3px); opacity:.55; }
-  55% { transform:translateX(3px); opacity:1; }
+  0%,62%,100% { opacity:.48; }
+  28% { opacity:1; }
 }
 @keyframes duel-light { 50% { color:#fff9dc; text-shadow:0 0 8px #ffb035,0 0 3px #ffba51; } }
 @keyframes marker-in { from { transform:translateY(-5px) scale(.7); opacity:0; } 70% { transform:scale(1.1); } }

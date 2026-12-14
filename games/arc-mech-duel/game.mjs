@@ -1,8 +1,8 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.20';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.22';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.19';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.22';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.20';
 
@@ -1492,7 +1492,7 @@ function resetRoundSelection() {
 }
 
 function openNewChallenge() {
-  awardRun={round:0,all:true};
+  awardRun={round:0,allInCount:0};
   challengePeak=0;
   recorded=false;
   tutorialSeen.clear();
@@ -1531,7 +1531,6 @@ fight.onclick = () => {
   if (!state || gate || verdictDelay>0) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
-    if (state.allIn && selectedStake!==3) awardRun.all=false;
     showBattleItems=state.items.length>0;
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);

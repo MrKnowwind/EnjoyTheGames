@@ -5,7 +5,7 @@ const list=[
   ['first','首胜','首次下注获胜'],
   ['profit','笑到最后','打完 10 轮，结算金币超过初始的 500 枚'],
   ['last','一招误判，满盘皆输','第 10 轮选择 ALL IN 并落败'],
-  ['all','梭哈是门艺术','打满 10 轮，可全押时均选 ALL IN'],
+  ['all','梭哈是门艺术','单局内选择 8 次 ALL IN'],
   ...careers('arcane','奥术'),...careers('tech','科技'),
   ['duels','王不见王','完成 100 场双方均有首领的对战','duels',100],
   ['narrow','险胜','支持的阵营以不足 1% 的总生命获胜'],
@@ -58,10 +58,11 @@ export function settleAwards(a,s,run) {
     if(p===1 && s.teams[1].roster.some(u=>u.identity==='HORN_RABBIT' && u.count>=20)) a.spring=true;
     if(s.hp[p]<Math.fround(.01)) a.narrow=true;
   }
+  if(s.stakeAll) run.allInCount=(run.allInCount??0)+1;
   if(s.round===10 && s.stakeAll && w>=0 && p>=0 && p!==w) a.last=true;
   if(s.round===10 && s.results.length===10) {
     finish(a,s.results,s.chips);
-    if(run.all && s.stakeAll) a.all=true;
+    if(run.allInCount>=8) a.all=true;
   }
   return list.filter(row=>!earned(before,row)&&earned(a,row)).map(row=>row[0]);
 }

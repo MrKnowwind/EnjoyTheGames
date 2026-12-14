@@ -13,13 +13,12 @@ test('wins, hidden kingslayer and strict one percent boundary',()=>{
   assert.equal(a.tech,1);
   assert.ok(!settleAwards(createAwards({}),state(1,1,1),{}).includes('narrow'));
 });
-test('final loss, all eligible rounds and one win nine losses',()=>{
+test('final loss and one win nine losses',()=>{
   const a=createAwards({});
   const s=state(10,1,0);
   s.results=Array.from({length:10},(_,i)=>[i+1,i?1:0,0,0]);
   s.stakeAll=true;
-  assert.deepEqual(settleAwards(a,s,{all:true}).sort(),['all','last','nine']);
-  assert.deepEqual(settleAwards(createAwards({}),s,{all:false}).sort(),['last','nine']);
+  assert.deepEqual(settleAwards(a,s,{}).sort(),['last','nine']);
 });
 test('historical wins import once and dual boss rounds accumulate',()=>{
   const record={when:1,coins:501,rounds:Array.from({length:10},(_,i)=>[i+1,1,1,1])};
@@ -30,14 +29,19 @@ test('historical wins import once and dual boss rounds accumulate',()=>{
   const s=state(1,1,1);s.teams=[team(true),team(true)];
   assert.deepEqual(settleAwards(a,s,{}).sort(),['arcane50','duels']);
 });
-test('early elimination and skipping an eligible round block all-in, hidden rows stay anonymous',()=>{
+test('eight ALL IN rounds in one run, including a final loss',()=>{
   const a=createAwards({});
   assert.doesNotMatch(awardsView(a),/擒王|十赌九输|击败拥有首领/);
-  const s={...state(9,1,0),phase:'FINAL',stakeAll:true};
-  assert.ok(!settleAwards(a,s,{all:true}).includes('all'));
-  s.round=10;s.results=Array.from({length:10},(_,i)=>[i+1,1,0,0]);
-  assert.ok(!settleAwards(a,s,{all:false}).includes('all'));
-  assert.ok(settleAwards(a,s,{all:true}).includes('all'));
+  for(const start of [4,3]) {
+    const run={},results=[];
+    for(let round=1;round<=10;round++) {
+      const s=state(round,round===10?1:0,0);
+      results.push(s.results[0]);
+      s.results=results;
+      s.stakeAll=round>=start;
+      assert.equal(settleAwards(a,s,run).includes('all'),start===3 && round===10);
+    }
+  }
   assert.deepEqual(createAwards({awards:a}),a);
 });
 test('spring requires 20 rabbits, arcane support and a win in the same round',()=>{
