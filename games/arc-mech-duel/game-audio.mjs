@@ -200,7 +200,10 @@ export function makeGameAudio() {
     }
     return downloads.get(theme);
   }
-  if (volumes.music) for (const theme of Object.keys(themes)) download(theme).catch(()=>{});
+  const homeReady=volumes.music?download('home').then(()=>{},()=>{}):Promise.resolve();
+  if (volumes.music) for (const theme of Object.keys(themes)) {
+    if (theme!=='home') download(theme).catch(()=>{});
+  }
 
   async function switchTrack() {
     if (!context || context.state!=='running' || muted || !volumes.music ||
@@ -281,7 +284,7 @@ export function makeGameAudio() {
   }
 
   return {
-    unlock, play, volumes,
+    unlock, play, volumes, homeReady,
     combat(cue,x,talent,side,value) {
       const skill=['CAST','SIGNATURE','REINFORCEMENT'].includes(cue)?skillSounds[talent]:null;
       let sound=skill??combatSounds[cue];

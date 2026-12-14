@@ -31,6 +31,8 @@ test("a map change retires the old track and retries a failed load on the next g
   t.after(()=>delete globalThis.window);
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const audio=makeGameAudio();
+  assert.ok(audio.homeReady instanceof Promise);
+  await audio.homeReady;
   await flush();
   assert.equal(new Set(requests).size,5);
   assert.deepEqual(started,[]);

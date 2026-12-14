@@ -1,10 +1,10 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.20';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.19';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=1.0.16';
+import { makeGameAudio } from './game-audio.mjs?v=1.0.20';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -1638,7 +1638,7 @@ async function decode(path) {
 }
 
 try {
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
+  const resources=[
     import('./engine.mjs?v=1.0.13'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
@@ -1649,18 +1649,40 @@ try {
     decode('./assets/treasure-chest.webp?v=pixel-grid'),
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
+    decode('./assets/rabbit-idle.png'),
     decode('./assets/logo-pixel.webp'),
-  ]);
+    decode('./assets/achievement-badges.png').catch(()=>null),
+    decode('./assets/spring-badge.png').catch(()=>null),
+    Promise.race([audio.homeReady,new Promise(resolve=>setTimeout(resolve,1800))]),
+  ];
+  const bar=byId('load-bar'), caption=byId('loading').querySelector('p');
+  function report(value) {
+    bar.setAttribute('aria-valuenow',value);
+    bar.firstElementChild.style.width=value+'%';
+    byId('load-percent').textContent=value+'%';
+  }
+  let completed=0;
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle] = await Promise.all(resources.map(async task=>{
+    const result=await task;
+    report(Math.floor(++completed*100/(resources.length+1)));
+    return result;
+  }));
+  caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));
   showcase.append(sprites.portrait(1,4,true));
+  report(100);
+  caption.textContent='战场就绪';
+  if (!motion.matches) await new Promise(resolve=>setTimeout(resolve,260));
   byId('loading').hidden=true;
   byId('home').hidden=false;
 } catch(error) {
   console.error(error);
   byId('loading').querySelector('p').textContent='战场资源加载失败，请重试。';
+  byId('load-bar').hidden=true;
+  byId('load-percent').hidden=true;
   byId('retry').hidden=false;
 }

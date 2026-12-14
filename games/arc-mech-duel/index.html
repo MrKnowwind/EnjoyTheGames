@@ -6,13 +6,16 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.0.19">
+  <link rel="stylesheet" href="./game.css?v=1.0.20">
 </head>
 <body>
 <main>
   <section id="loading" class="entry">
     <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
-    <p role="status">正在连接战场…</p>
+    <div class="load-panel">
+      <div class="load-caption"><p role="status">正在连接战场</p><strong id="load-percent">0%</strong></div>
+      <div id="load-bar" role="progressbar" aria-label="战场加载进度" aria-valuenow="0"><i></i></div>
+    </div>
     <button id="retry" hidden>重试</button>
   </section>
   <section id="home" class="entry" hidden>
@@ -29,7 +32,7 @@
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.0.19</small>
+    <small class="version">v1.0.20</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -125,6 +128,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.0.19"></script>
+<script type="module" src="./game.mjs?v=1.0.20"></script>
 </body>
 </html>

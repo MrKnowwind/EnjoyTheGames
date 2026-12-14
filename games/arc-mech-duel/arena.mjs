@@ -83,7 +83,7 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle) {
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
@@ -126,13 +126,15 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     if (art===6) return fighters[12+side];
     return fighters[14+side*7+art-7];
   };
+  if (rabbitIdle) lookup(1,22).still=rabbitIdle;
   const portrait = (side, art, mirrored=false) => {
     const icon = makeCanvas(CELL,CELL);
     icon.setAttribute('aria-hidden','true');
     const ctx=icon.getContext('2d');
     ctx.imageSmoothingEnabled=false;
     if(mirrored){ctx.translate(CELL,0);ctx.scale(-1,1);}
-    ctx.drawImage(lookup(side,art).ready,0,0);
+    const pose=lookup(side,art);
+    ctx.drawImage(pose.still??pose.ready,0,0);
     return icon;
   };
   return {lookup, portrait, beacon};
@@ -385,6 +387,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
       : walking ? cycle
+      : pose.still ? (march||unit.moving?pose.ready:pose.still)
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
     const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
