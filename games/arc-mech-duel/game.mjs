@@ -483,7 +483,7 @@ function showWheel() {
     '<div class="wheel-balance"><i class="seal-icon"></i> 印章 <strong id="wheel-count"></strong></div>'+
     '<div class="wheel-frame"><div class="wheel-disc">'+wheelLabels.map((label,i)=>
       '<span style="--angle:'+i*60+'deg"><b><i class="'+(i===2?'empty-star':i===0||i===4?'gift-box':'seal-icon')+'"></i>'+label+'</b></span>').join('')+
-    '</div><div class="wheel-hub">✦</div></div>'+
+    '</div><div class="wheel-flare"></div><div class="wheel-hub">✦</div></div>'+
     '<div id="wheel-results" aria-live="polite">六种奖励等概率 · 道具随机发放</div>'+
     '<div class="wheel-actions"><button data-draw="1">抽一次<small>10 印章</small></button>'+
     '<button class="primary" data-draw="10">十连抽<small>90 印章</small></button></div>','wheel');
@@ -504,20 +504,37 @@ function showWheel() {
     progress.seals=snapshot.seals;
     writeProgress(progress);
     refresh(true);
+    const frame=disc.parentElement, hub=frame.querySelector('.wheel-hub');
+    const labels=disc.querySelectorAll('b');
+    frame.classList.add('rolling');
     results.textContent='抽取中…';
-    audio.play('select');
-    const next=angle+1080+(360-prizes[0].slot*60-angle%360)%360;
-    const timing={duration:motion.matches?0:2050,easing:'cubic-bezier(.16,.65,.17,1)'};
-    function turn(element,direction) {
-      const frames=[angle,next].map(a=>({transform:'rotate('+direction*a+'deg)'}));
-      element.style.transform=frames[1].transform;
-      return element.animate(frames,timing);
+    for (const [index,prize] of prizes.entries()) {
+      const last=index===prizes.length-1;
+      const single=prizes.length===1;
+      frame.classList.remove('landed');
+      hub.textContent=single?'✦':(index+1)+'/10';
+      audio.play('select');
+      const next=angle+(single?1080:360)+(360-prize.slot*60-angle%360)%360;
+      const timing={duration:motion.matches?0:single?1850:last?720:340,easing:'cubic-bezier(.22,.55,.24,1)'};
+      function turn(element,direction) {
+        const frames=[angle,next].map(a=>({transform:'rotate('+direction*a+'deg)'}));
+        element.style.transform=frames[1].transform;
+        return element.animate(frames,timing);
+      }
+      const spin=turn(disc,1);
+      for(const label of labels) turn(label,-1);
+      angle=next;
+      await spin.finished.catch(()=>{});
+      if (!dialog.open || !disc.isConnected) return;
+      frame.classList.add('landed');
+      if (!last) {
+        results.textContent='第 '+(index+1)+' 抽  ·  '+(prize.items.length?prize.items.map(k=>battleItems[k][0]).join('、'):wheelLabels[prize.slot]);
+        await new Promise(resolve=>setTimeout(resolve,motion.matches?80:175));
+        if (!dialog.open || !disc.isConnected) return;
+      }
     }
-    const spin=turn(disc,1);
-    for(const label of disc.querySelectorAll('b')) turn(label,-1);
-    angle=next;
-    await spin.finished.catch(()=>{});
-    if (!dialog.open || !disc.isConnected) return;
+    frame.classList.remove('rolling');
+    hub.textContent='✦';
     const rewards=new Map();
     let seals=0, empty=0;
     for (const prize of prizes) {
@@ -546,7 +563,7 @@ function showCatalog(side=0,restoreArt) {
   const units=catalog[side];
   popup('单位图鉴','<div class="description-modes">'+faction.map((name,i)=>
     '<button aria-pressed="'+(side===i)+'">'+name+'</button>').join('')+'</div>'+
-    '<div class="unit-book" data-side="'+side+'"></div>','catalog');
+    '<div class="book-body"><div class="unit-book" data-side="'+side+'"></div><input class="book-scroll" aria-label="滚动单位图鉴" type="range" min="0" max="1000" value="0"></div>','catalog');
   content.querySelectorAll('.description-modes button').forEach((b,i)=>b.onclick=()=>showCatalog(i));
   const book=content.querySelector('.unit-book');
   for(const tier of [0,1,2]) {
@@ -572,6 +589,9 @@ function showCatalog(side=0,restoreArt) {
       book.append(button);
     }
   }
+  const rail=content.querySelector('.book-scroll');
+  rail.oninput=()=>book.scrollTop=(book.scrollHeight-book.clientHeight)*rail.valueAsNumber/1000;
+  book.onscroll=()=>rail.value=Math.round(1000*book.scrollTop/Math.max(1,book.scrollHeight-book.clientHeight));
   if (restoreArt) {
     book.scrollTop=restoreArt.scroll;
     book.querySelector('[data-art="'+restoreArt.art+'"]').focus({preventScroll:true});
@@ -1512,7 +1532,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
-    import('./engine.mjs?v=1.0.9'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.10'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
