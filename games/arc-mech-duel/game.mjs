@@ -1,6 +1,6 @@
 import { loadSprites, makeArena } from './arena.mjs?v=1.0.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
-import { makeCoinFeedback } from './coin-feedback.mjs?v=1.0.6';
+import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.8';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.8';
@@ -476,14 +476,79 @@ function updateItemBar() {
 
 const wheelLabels=['随机道具 ×1','印章 ×5','空','印章 ×15','随机道具 ×3','印章 ×10','印章 ×666'];
 
+const wheelSeals=[0,5,0,15,0,10,666];
+
+function wheelFountain(hub) {
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  canvas.className='wheel-fountain';
+  canvas.setAttribute('aria-hidden','true');
+  const seal=makeSeal(), icons={}, live=[];
+  for(const key of Object.keys(battleItems)) {
+    const icon=document.createElement('i');
+    icon.className='shop-item-icon';
+    icon.dataset.item=key;
+    hub.append(icon);
+    icons[key]=new Image();
+    icons[key].src=getComputedStyle(icon).backgroundImage.slice(5,-2);
+    icon.remove();
+  }
+  function paint(now) {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if (!dialog.open || !hub.isConnected) live.length=0;
+    for(let i=live.length-1;i>=0;i--) {
+      const p=live[i], t=(now-p.start)/1000;
+      if(t<0) continue;
+      const u=t/p.duration;
+      if(u>=1) {live.splice(i,1);continue}
+      const x=p.x+p.dx*(1-(1-u)**3), y=p.y+(canvas.height-p.y-p.size*.6)*u*u-p.arc*u*(1-u);
+      const w=p.sprite===seal?p.size*(.32+.68*Math.abs(Math.cos(t*8))):p.size;
+      ctx.globalAlpha=Math.min(1,(1-u)*4);
+      if(p.sprite.width)ctx.drawImage(p.sprite,x-w/2,y-p.size/2,w,p.size);
+    }
+    if(live.length) requestAnimationFrame(paint);
+    else canvas.remove();
+  }
+  return prize=>{
+    if(motion.matches || prize.slot===2) return;
+    if(!live.length) {
+      canvas.width=innerWidth;
+      canvas.height=innerHeight;
+      ctx.imageSmoothingEnabled=false;
+      ctx.imageSmoothingEnabled=false;
+      if(canvas.showPopover) {
+        canvas.popover='manual';
+        dialog.append(canvas);
+        canvas.showPopover();
+      } else dialog.append(canvas);
+      requestAnimationFrame(paint);
+    }
+    const box=hub.getBoundingClientRect(), x=box.left+box.width/2,y=box.top+box.height/2;
+    const jackpot=prize.slot===6, n=jackpot?96:prize.items.length||wheelSeals[prize.slot];
+    const start=performance.now();
+    for(let i=0;i<n;i++) {
+      const a=Math.PI*(n===1 ? .4+Math.random()*.2:((i*0.618+Math.random()*.12)%1));
+      const size=prize.items.length?44:jackpot?18+Math.random()*17:30;
+      live.push({sprite:icons[prize.items[i]]||seal,x,y,size,
+        dx:Math.cos(a)*(innerWidth/2-size)*(.6+Math.random()*.4),
+        arc:Math.sin(a)*Math.min(y*4,innerHeight*2)*(.55+Math.random()*.45),
+        start:start+i*(jackpot?10:14),duration:1.05+Math.random()*.3});
+    }
+  };
+}
+
 function showWheel() {
   if (!consent) { showConsent(showWheel); return; }
   const model=api??createChallenge();
   popup('印章转盘',
     '<div class="wheel-balance"><i class="seal-icon"></i> 印章 <strong id="wheel-count"></strong><button id="wheel-help" aria-label="概率公示">?</button></div>'+
-    '<div class="wheel-frame"><div class="wheel-disc">'+wheelLabels.map((label,i)=>
+    '<div class="wheel-frame"><div class="wheel-circuit" aria-hidden="true"></div><div class="wheel-disc">'+wheelLabels.map((label,i)=>
       '<span style="--angle:'+i*360/wheelLabels.length+'deg"><b><i class="'+(i===2?'empty-star':i===0||i===4?'gift-box':'seal-icon')+'"></i>'+label+'</b></span>').join('')+
-    '</div><div class="wheel-flare"></div><div class="wheel-hub">✦</div></div>'+
+    '</div><div class="wheel-flare"></div><div class="jackpot-banner">✦ 666 印章 ✦</div><div class="wheel-hub">✦</div></div>'+
+    '<div class="wheel-trim" aria-hidden="true">'+
+    '<svg viewBox="0 0 300 30" fill="none" stroke-width="1.6">'+
+    '<g stroke="#77dbff"><path d="M0 8h40l9 9h44l6-6h33m-120 3h24l10 10h62l7-7h15M65 10h22l7-7h14"/><path fill="#b0faff" d="M3 5h6v6H3zM60 7h6v6h-6zM108 1h5v5h-5z"/></g>'+
+    '<g stroke="#df9aff"><path d="M169 15h45m20 0h50m-111 5h27l13 5h23l14-5h20M224 1l11 14-11 13-11-13zM280 15l8-7 8 7-8 7z"/><path fill="#f3ccff" d="M224 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM259 1l4 6-4 5-4-5z"/></g>'+
+    '<path d="M150 2l14 13-14 13-14-13z" stroke="#ffca80"/><path fill="#ffe9a6" d="M150 7l6 8-6 8-6-8z"/></svg></div>'+
     '<div id="draw-status" aria-live="polite"></div>'+
     '<div class="wheel-actions"><button data-draw="1">抽一次<small><i class="seal-icon"></i>10 印章</small></button>'+
     '<button class="primary" data-draw="10">十连抽<small><i class="seal-icon"></i>90 印章</small></button></div>','wheel');
@@ -498,10 +563,11 @@ function showWheel() {
     [6,4,3,5,0,1,2].map(i=>'<div class="odds"><span>'+wheelLabels[i]+'</span><b>'+model.wheelWeights[i]/10+'%</b></div>').join('')+
     '<p>随机道具从五种道具中等概率抽取，每件独立抽取，可重复获得。</p>');
   const buttons=content.querySelectorAll('[data-draw]');
+  const burst=wheelFountain(content.querySelector('.wheel-hub'));
   let angle=0;
   function refresh(busy) {
     help.disabled=busy;
-    byId('wheel-count').textContent=number.format(progress.seals);
+    if(!busy) byId('wheel-count').textContent=number.format(progress.seals);
     buttons.forEach(button=>button.disabled=busy || progress.seals<(button.dataset.draw==='1'?10:90));
   }
   refresh(false);
@@ -537,10 +603,14 @@ function showWheel() {
       await spin.finished.catch(()=>{});
       if (!dialog.open || !disc.isConnected) return;
       frame.classList.add('landed');
-      if (!last) {
+      const jackpot=prize.slot===6;
+      if(jackpot) {frame.classList.add('jackpot');audio.play('purchase')}
+      burst(prize);
+      if (!last || jackpot || prize.slot!==2) {
         statusLine.textContent='第 '+(index+1)+' 抽  ·  '+(prize.items.length?prize.items.map(k=>battleItems[k][0]).join('、'):wheelLabels[prize.slot]);
-        await new Promise(resolve=>setTimeout(resolve,motion.matches?80:175));
+        await new Promise(resolve=>setTimeout(resolve,jackpot?2400:motion.matches?80:last?1450:175));
         if (!dialog.open || !disc.isConnected) return;
+        frame.classList.remove('jackpot');
       }
     }
     frame.classList.remove('rolling');
@@ -549,7 +619,7 @@ function showWheel() {
     let seals=0, empty=0;
     for (const prize of prizes) {
       if (prize.slot===2) empty++;
-      seals+=[0,5,0,15,0,10,666][prize.slot];
+      seals+=wheelSeals[prize.slot];
       for (const key of prize.items) rewards.set(key,(rewards.get(key)??0)+1);
     }
     statusLine.textContent='';
@@ -1545,7 +1615,7 @@ async function decode(path) {
 
 try {
   const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser] = await Promise.all([
-    import('./engine.mjs?v=1.0.12'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.13'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

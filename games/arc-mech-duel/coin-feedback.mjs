@@ -21,7 +21,7 @@ function makeCoin() {
   return sprite;
 }
 
-function makeSeal() {
+export function makeSeal() {
   const sprite=document.createElement('canvas');
   sprite.width=sprite.height=26;
   const ctx=sprite.getContext('2d'), size=6;

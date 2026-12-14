@@ -109,7 +109,7 @@ main { min-height: 100dvh; background: #1c1824; }
 .wheel-hub {position:absolute;inset:39%;display:grid;place-items:center;border:3px solid #ffcc79;border-radius:50%;background:radial-gradient(circle at 40% 28%,#a15781,#502749 62%,#291730);color:#fff0ad;font-size:12cqi;box-shadow:0 0 0 3px #532739,0 0 0 5px #eaa75a,0 4px 10px 5px #25152a77;text-shadow:0 2px #542430}
 .wheel-actions button {flex:1}
 .wheel-actions small {display:flex;align-items:center;justify-content:center;gap:4px;font-size:.8em;margin-top:3px}
-.wheel-actions {position:relative;margin-top:24px}
+.wheel-actions {position:relative;margin-top:13px}
 .wheel-actions::after {content:"9 折";position:absolute;right:-4px;top:-12px;transform:rotate(14deg);background:#bb344f;color:#fff4be;border:2px solid #ffbd6c;padding:1px 8px;box-shadow:0 3px #521e39;pointer-events:none;font-size:.8rem;font-weight:900}
 #draw-status:not(:empty) {text-align:center;font-size:.8rem;color:#ffe5b2}
 #dialog-content #wheel-help {position:absolute;left:calc(100% + 4px);top:-7px;display:grid;place-items:center;border:1px solid #efbd89;color:#ffdb98;border-radius:50%;clip-path:none;min-height:0;width:18px;height:18px;font:900 12px/1 sans-serif;padding:0;margin:0;box-shadow:0 2px #211328}
@@ -128,6 +128,38 @@ main { min-height: 100dvh; background: #1c1824; }
 .wheel-hub {clip-path:polygon(30% 0,70% 0,70% 6%,85% 6%,85% 15%,94% 15%,94% 30%,100% 30%,100% 70%,94% 70%,94% 85%,85% 85%,85% 94%,70% 94%,70% 100%,30% 100%,30% 94%,15% 94%,15% 85%,6% 85%,6% 70%,0 70%,0 30%,6% 30%,6% 15%,15% 15%,15% 6%,30% 6%)}
 #wheel-results {flex-wrap:wrap;column-gap:12px;min-height:44px;font-size:.86rem;background:linear-gradient(90deg,#291d32,#1d1428,#291d32);border-block:1px solid #93657c;padding:7px;color:#ffdfab}
 #wheel-results i.shop-item-icon {width:22px}
+.wheel-fountain {position:fixed;inset:0;margin:0;padding:0;border:none;width:100vw;height:100dvh;background:transparent;pointer-events:none}
+dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,transparent 52%),radial-gradient(ellipse at right,#633879,transparent 52%),#271d38}
+.wheel-circuit {position:absolute;inset:-14px;border-radius:50%;background:linear-gradient(90deg,#68eaff,transparent 45% 55%,#ea93ff);mask:radial-gradient(closest-side,transparent calc(100% - 3px),black calc(100% - 3px))}
+.wheel-frame {isolation:isolate}
+.wheel-frame::before {background:repeating-conic-gradient(#fff6bc 0 3deg,transparent 3deg 10deg)}
+.wheel-disc::before {box-shadow:inset 15px 0 15px -12px #63eaff,inset -15px 0 15px -12px #ee91ff}
+.wheel-hub {background:linear-gradient(125deg,#208aa7,#312c5d 48%,#a44dc4);border-color:#eddaff}
+.wheel-balance::before,.wheel-balance::after {position:absolute;pointer-events:none;font-size:16px}
+.wheel-balance::before {content:"◈ ━╱━";right:calc(100% + 12px);color:#88ecff;text-shadow:0 0 7px #45deff}
+.wheel-balance::after {content:"✧ ◇ ✦";left:calc(100% + 34px);color:#eebaff;text-shadow:0 0 7px #ce71ff}
+@media(max-width:380px){.wheel-balance::before,.wheel-balance::after {display:none}}
+.wheel-trim,#draw-status {height:28px;margin:23px auto 0}
+.wheel-trim svg {display:block;width:100%;height:100%}
+.wheel-trim:has(+ #draw-status:not(:empty)),#draw-status:empty {display:none}
+#draw-status:not(:empty) {display:grid;place-items:center}
+.wheel-fountain {image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference) {
+  .wheel-trim svg {animation:wheel-trim-light 2s ease-in-out infinite alternate}
+}
+@keyframes wheel-trim-light {to{filter:drop-shadow(0 0 4px #b189ff);opacity:.72}}
+.wheel-actions [data-draw="10"] {position:relative;overflow:hidden;background:linear-gradient(115deg,#15547b,#493487,#772d8c);border-color:#ceacff;color:#fff;text-shadow:0 2px #211137;box-shadow:inset 0 0 10px #86dfff80}
+.wheel-actions [data-draw="10"]::before {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,#49caff88 38%,#defaff66 45%,#b079ff99 55%,transparent 76%);transform:translateX(-100%)}
+.jackpot-banner {display:none}
+.jackpot .jackpot-banner {display:block;position:absolute;z-index:1;top:60%;width:100%;text-align:center;background:linear-gradient(90deg,transparent,#391b3cf5 20% 80%,transparent);color:#ffe186;font-size:9cqi;font-weight:900;text-shadow:0 2px #912947,0 0 10px #ff992d}
+.jackpot .wheel-flare {background:repeating-conic-gradient(#ffdc8044 0 6deg,transparent 6deg 15deg);box-shadow:0 0 38px 9px #ffc850}
+@media(prefers-reduced-motion:no-preference) {
+  .wheel-actions [data-draw="10"]:enabled::before {animation:wheel-glint 2.6s linear infinite}
+  .wheel-circuit {animation:wheel-energy 2.4s ease-in-out infinite alternate}
+  .jackpot .wheel-flare {animation:wheel-lamps 4s linear infinite}
+  .jackpot-banner {animation:wheel-hit .45s ease-out}
+}
+@keyframes wheel-energy {to{opacity:.35;scale:1.025}}
 .book-body {display:grid;grid-template-columns:minmax(0,1fr) 15px;gap:3px;--accent:var(--mint)}
 .unit-book {display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:60dvh;overflow:auto;scrollbar-width:none}
 .unit-book::-webkit-scrollbar {display:none}
