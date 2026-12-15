@@ -232,7 +232,7 @@ test("eclipse boosts attack and movement while sandstorm speed follows the wind"
 });
 
 test("an eclipse warden warns before landing and follows its wide sweep with five fireballs", () => {
-  const duel=openBattle(138,"COURTYARD",0,null,true,"ECLIPSE",false);
+  const duel=openBattle(28,"COURTYARD",0,null,true,"ECLIPSE",false);
   duel.start(0,0);
   let warnedAt, landedAt, sweep;
   const warnings=new Set(), impacts=new Set();
@@ -434,7 +434,7 @@ test("nano repair heals several allies and moves some of their damage to the rep
 test("shredders charge for one second, then fire ten directional fans at quarter-second intervals", () => {
   let charged;
   const volleys=[];
-  observeReserve(49,(event,duel)=>{
+  observeReserve(85,(event,duel)=>{
     if (event.talent!=="SHREDDER") return;
     assert.ok(!["SWING","ARROW","RUNE"].includes(event.cue));
     if (event.cue==="CAST" && !charged) charged=event;
@@ -542,7 +542,7 @@ test("a fog plant scouts forward with a shorter sight circle at its vine tip", (
 });
 
 test("a fog plant can sweep the opposite back line and reach a stationary mortar", () => {
-  const duel=openFullChallenge(579,"FOG");
+  const duel=openFullChallenge(922,"FOG");
   const {units}=duel.state();
   const plant=units.find(unit=>unit.identity==="DEVOUR");
   const mortar=units.find(unit=>unit.identity==="MORTAR");
@@ -675,7 +675,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("mines break shields and halve their true damage after the four closest targets", () => {
-  const duel = openChallenge(15, "MINES");
+  const duel = openChallenge(40, "MINES");
   let lightlyArmored = false;
   let shieldedArmor = false;
   let shieldedBoss = false;
@@ -722,7 +722,7 @@ test("upper ruins rocks leave a walkable lane above their collision margin",()=>
 });
 
 test("an exosuit moves with its frontline and covers the clustered allies",()=>{
-  const duel=openChallenge(224,"COURTYARD");
+  const duel=openChallenge(143,"COURTYARD");
   duel.start(0,0);
   for(let tick=0;tick<500;tick++){
     duel.step(1/30,()=>{});
@@ -737,7 +737,7 @@ test("an exosuit moves with its frontline and covers the clustered allies",()=>{
 });
 
 test("ruins intercept a straight shot at the edge of cover", () => {
-  const duel = setup(2);
+  const duel = setup(10);
   duel.reset("MINES");
   duel.reset("RUINS");
   const {cover,units}=duel.state();
@@ -759,7 +759,7 @@ test("ruins intercept a straight shot at the edge of cover", () => {
 });
 
 test("fog briefly reveals a successful attacker only to its victim", () => {
-  const duel = setup(3);
+  const duel = setup(4);
   goToFog(duel);
   duel.start(0, 0);
   const opening = duel.state().units;
@@ -851,7 +851,7 @@ test("chain jumps and ground strikes can hit enemies hidden beyond the caster's 
 });
 
 test("a unit searching unattended in fog leaves the opposing approach and patrols back across the arena", () => {
-  const duel = setup(14);
+  const duel = setup(15);
   goToFog(duel);
   duel.start(0, 0);
   const patrolling = new Set();
@@ -914,7 +914,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let rerouted = false;
   let struckDuringRetreat = false;
   {
-    const duel = openingAt(3, 10);
+    const duel = openingAt(2, 3);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     const swings = new Map();
     const retreating = new Set();
@@ -957,7 +957,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[5,2,false],[3,10,true]]) {
+  for (const [seed,round,boss] of [[5,2,false],[2, 6,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -1058,7 +1058,7 @@ test("griffins choose separate visible enemies for their opening dives", () => {
 });
 
 test("griffins search on the ground in fog and only begin the dive with a visible enemy", () => {
-  const duel = setup(13);
+  const duel = setup(4);
   goToFog(duel);
   const griffins = duel.state().units.filter(unit => unit.identity === "GRIFFIN");
   assert.ok(griffins.length);
@@ -1150,7 +1150,7 @@ test("a gargoyle moves away from enemies while recharging between drops", () => 
 });
 
 test("a grounded gargoyle rises continuously before it resumes movement", () => {
-  const duel=openingAt(1,4);
+  const duel=openingAt(2, 5);
   const heights=new Map();
   let complete=false;
   duel.start(0,0);
@@ -1427,7 +1427,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(14,9);
+  const duel=openingAt(3, 6);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -1481,7 +1481,7 @@ test("the scout's first phase jump grants exactly one hit block", () => {
 test("both rosters draft all six reinforcements, with double-sized rabbit groups", () => {
   const seen = [new Set(), new Set()];
   let rabbitSwarm = false;
-  for (let seed = 1; seed <= 320; seed++) {
+  for (const seed of [2214, ...Array.from({length:320}, (_,i)=>i+1)]) {
     const { teams, units } = setup(seed).state();
     for (const [side, team] of teams.entries()) {
       assert.ok(team.roster.length <= 3);
@@ -1784,7 +1784,7 @@ test("the cold moon damages groups and storm chains deal a separate delayed ligh
 });
 
 test("field aid heals immediately and then once per second for three seconds", () => {
-  const duel=openFullChallenge(60,"COURTYARD");
+  const duel=openFullChallenge(89,"COURTYARD");
   const healer=duel.state().teams.flatMap(team=>team.roster).find(unit=>unit.talent==="AID");
   const heals=[];
   let cast;
@@ -1903,7 +1903,7 @@ test("ranged fighters circle in either direction while they already have an enem
 });
 
 test("a ranged engineer runs past its pursuer and returns to open floor when cornered", () => {
-  const duel = openingAt(133, 1);
+  const duel = openingAt(382, 1);
   const dt = 1 / 30;
   const room = ({ x, y }) => Math.min(x - 15, 305 - x, y - 20, 146 - y);
   const range = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1935,7 +1935,7 @@ test("a ranged engineer runs past its pursuer and returns to open floor when cor
 });
 
 test("fighters can keep walking outward through the closing poison and still take damage there", () => {
-  const duel = setup(84);
+  const duel = setup(329);
   const exposure = ({ x, y }) => Math.max(Math.abs(x - 160) / 160, Math.abs(y - 82) / 65);
   let walkedIntoPoison = false;
   let poisonDamagedFighter = false;
@@ -1964,7 +1964,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3], [27, 9]]) {
+  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3], [4, 5]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -1991,7 +1991,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
 });
 
 test("an opening guard shield absorbs damage in points and survives a small hit", () => {
-  const duel = setup(1);
+  const duel = setup(2);
   const guards = duel.state().units.filter(unit => unit.role === 0);
   assert.ok(guards.length);
   for (const guard of guards) {
@@ -2014,7 +2014,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [33]) {
+  for(const seed of [12]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -2088,7 +2088,7 @@ test("magnetic rail fire warns on a wide line beyond the arena and can pierce mu
 });
 
 test("a fuse explosion pushes a surviving enemy away from the blast center", () => {
-  const duel=setup(75);
+  const duel=setup(35);
   let pushed=false;
   duel.start(0,0);
   for(let tick=0;tick<5100&&!pushed&&(tick%20!==0||duel.state().phase==="FIGHT");tick++) {
@@ -2468,7 +2468,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(7);
+  const duel=setup(13);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
@@ -2677,7 +2677,7 @@ test("consecutive wins double the seal reward up to 64 per round", () => {
 });
 
 test("correct picks award seals and a five-seal purchase stores an item until manually used", () => {
-  const duel = earnSeals();
+  const duel = earnSeals("COURTYARD",3);
   assert.equal(duel.buy("UNKNOWN"), false);
   assert.equal(duel.buy("AIRSTRIKE"), true);
   assert.equal(duel.state().seals, 26);
@@ -2832,7 +2832,7 @@ test("ALL IN opens by round four without wins and ends the challenge on a loss",
 });
 
 test("the Flower Cleric charges its ward while waiting for a target", () => {
-  const duel = setup(15);
+  const duel = setup(19);
   const initial = duel.state().units.find(unit => unit.talent === "ROSE_GUARD");
   assert.equal(initial.charge, "FLOW");
   assert.equal(duel.start(0, 0), true);
@@ -2934,7 +2934,7 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
   const areaSizes = new Map();
   const healingEffects = new Set();
   let poisonField = false;
-  for (const seed of [...Array.from({length:24},(_,index)=>index+1),47,58,59]) {
+  for (const seed of [...Array.from({length:24},(_,index)=>index+1),47,58,59,62]) {
     const duel = setup(seed);
     for (let round = 0; round < 10; round++) {
       const draft = duel.state().teams.map(({ roster }, side) => {

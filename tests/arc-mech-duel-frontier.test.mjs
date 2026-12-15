@@ -30,7 +30,7 @@ test('three grenade shots then a complete recharge',()=>{
 
 test('gyro retaliation, dropped nodes, links and capacitor discharge',()=>{
   let nodes=0;
-  const {events}=simulate(20,s=>nodes=Math.max(nodes,s.nodes.length));
+  const {events}=simulate(11,s=>nodes=Math.max(nodes,s.nodes.length));
   assert.ok(nodes>0);
   assert.ok(events.some(e=>e.kind==='CURRENT'&&e.radius===22));
   assert.ok(events.some(e=>e.kind==='CURRENT'&&e.talent==='GYRO'&&!e.radius));
@@ -44,7 +44,7 @@ test('minotaur launches before the cleave and centaur fires three lanes',()=>{
   let knock=false, sprint=false, lanes=false;
   const bull=simulate(57,s=>{knock ||= s.units.some(u=>u.knockedUp>0)});
   assert.ok(knock && bull.events.some(e=>e.kind==='AXE_FLASH'));
-  const archer=simulate(32,s=>{
+  const archer=simulate(40,s=>{
     sprint ||= s.units.some(u=>u.sprinting);
     const rays=s.warnings.filter(w=>w.talent==='CENTAUR');
     lanes ||= rays.filter(w=>w.actor===rays[0]?.actor).length===3;
@@ -65,13 +65,13 @@ test('one harmless slime family qualifies even if another attacks',()=>{
   assert.ok(families.size>0);
   for(const children of families.values()) assert.equal(children.size,3);
   assert.equal(split.state.harmlessSlime,false);
-  const mixed=simulate(48,undefined,'FOG','THUNDERSTORM');
+  const mixed=simulate(2570,undefined,'FOG','THUNDERSTORM');
   assert.ok(mixed.events.some(e=>e.kind==='SWING'&&e.side===1&&e.art===31));
   assert.equal(mixed.state.harmlessSlime,true);
 });
 
 test('fire and venom produce distinct timed effects',()=>{
-  for(const [seed,key] of [[1,'poisoned'],[29,'burning']]){
+  for(const [seed,key] of [[1,'poisoned'],[4,'burning']]){
     let seen=false;
     simulate(seed,s=>{seen ||= s.units.some(u=>u[key])});
     assert.ok(seen,key);
@@ -95,7 +95,7 @@ test('the two overdrive passives speed up attacks without berserk',()=>{
 
 test('a fuse blast ignites surviving enemies',()=>{
   let burning=false;
-  const {events}=simulate(58,s=>{ burning ||= s.units.some(u=>u.side===1 && u.hp>0 && u.burning); });
+  const {events}=simulate(51,s=>{ burning ||= s.units.some(u=>u.side===1 && u.hp>0 && u.burning); });
   assert.ok(events.some(e=>e.kind==='BLAST' && e.talent==='FUSE'));
   assert.ok(burning);
 });
@@ -131,4 +131,15 @@ test('blade resonance sends a wave beyond the primary target',()=>{
   const wave=events.find(e=>e.kind==='BLADE_WAVE' && e.talent==='LASER_BLADE' && e.value>0);
   assert.ok(wave);
   assert.ok(Math.abs(Math.hypot(wave.tx-wave.x,wave.ty-wave.y)-48)<.001);
+});
+
+test('reinforced and splitting soldiers pay for their extra durability',()=>{
+  const [tech,magic]=setup(1).catalog();
+  const byName=new Map([...tech,...magic].map(u=>[u.name,u]));
+  for(const [name,old] of Object.entries({投弹兵:31,电磁核心:41,电磁陀螺:24,半人马弓箭手:39,牛头人:40,史莱姆:25})){
+    assert.ok(byName.get(name).cost>old,name);
+  }
+  for(const side of [tech,magic]){
+    for(const u of side)assert.ok(u.cost>0&&u.maxHp>0&&u.attackInterval>0);
+  }
 });

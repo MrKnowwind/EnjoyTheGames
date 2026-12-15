@@ -33,7 +33,7 @@ const skills = {
   CAPACITOR:['聚能放电','固定在前排，普攻击出电弧。吸收全部磁能节点，每枚回复 14% 最大生命，并随机电击射程内一名敌人，造成 240% 攻击力伤害。没有节点时抛出一枚。'],
   MINOTAUR:['破阵重劈','锁定远处敌人，蓄力 0.85 秒后冲撞，击飞沿途敌人并造成 104% 攻击力伤害。终点劈砍半径 25，造成 145% 攻击力伤害。'],
   CENTAUR:['三弦齐射','蓄力 0.72 秒，向三个方向各射一箭。每箭只命中首个目标，造成 125% 攻击力伤害。'],
-  SLIME:['分裂','阵亡后分裂成 3 只小史莱姆。小史莱姆基础生命 15、攻击 4，阵亡后不会再分裂。'],
+  SLIME:['分裂','阵亡后分裂成 3 只小史莱姆。小史莱姆基础生命 11、攻击 3，阵亡后不会再分裂。'],
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
   MORTAR:['区域炮击','固定在原地，向敌军阵地炮击。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
   SHREDDER:['全向破片扫射','没有普攻。施法期间移速降至 50%，蓄力 1 秒后每 0.25 秒向周围随机发射一次扇形破片，共 10 次。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
@@ -1799,7 +1799,7 @@ async function decode(path) {
 
 try {
   const resources=[
-    import('./engine.mjs?v=1.1.0'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.1.2'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
