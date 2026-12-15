@@ -1,4 +1,4 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.0.7';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.1.0';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.0.22';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';
@@ -286,7 +286,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     const chestLoot=kind==='CHEST_OPEN'||kind==='PIG_HIT'||kind==='SUPPLY_OPEN';
     if (side===2) { side=-1; actor=-1; }
     const special = kind==='WINDUP'||kind==='SIGNATURE'||kind==='BOSS_SKILL';
-    const notice = castLabels[kind];
+    const notice = kind==='RAGE' && (talent==='SAWBLADE'||talent==='ASH_WHEEL')?'过载':castLabels[kind];
     if ((kind==='CAST' || notice) && talent!=='CLASSIC') {
       const cast={talent,actor,side:side<0?(tech.has(talent)?0:1):side,label:notice,life:1.8,leaving:false,count:1,started:effectTime};
       const {visible,waiting}=castQueues[cast.side];
@@ -300,7 +300,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (waiting.length>3) waiting.shift();
       }
     }
-    const newFx=['CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
+    const newFx=['BLADE_WAVE','CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
     const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
     if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
@@ -546,10 +546,6 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         } else fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
-      if (unit.form===2) {
-        fill(x-4,y-size-5,2,4,'#ffbd70');
-        fill(x+2,y-size-5,2,4,'#ffbd70');
-      }
     }
   }
 
@@ -557,7 +553,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   const depleted=new Set();
   function frontierEffect(fx,back,units) {
     const {kind,x,y,radius}=fx;
-    if(!['CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)) return false;
+    if(!['BLADE_WAVE','CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)) return false;
     if(back) return true;
     // Current links use -1 for fixed nodes and -(id+2) for moving gyros.
     const moving=kind==='CURRENT' && fx.value<=-2;
@@ -581,6 +577,23 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       }
       ctx.lineWidth=fx.value===1?4:2; ctx.strokeStyle='#328effa8';ctx.stroke();
       ctx.lineWidth=fx.value===1?1.6:.8;ctx.strokeStyle='#ceffff';ctx.stroke();
+    } else if(kind==='BLADE_WAVE') {
+      const reach=Math.hypot(toX-x,toY-y);
+      ctx.translate(x,y-9);
+      ctx.rotate(Math.atan2(toY-y,toX-x));
+      const travel=reach*(1-(1-p)**3);
+      const half=radius*(.65+.5*Math.sin(p*Math.PI));
+      for(let i=2;i>=0;i--){
+        const tip=travel-i*5;
+        if(tip<0) continue;
+        ctx.beginPath();
+        ctx.moveTo(tip-6,-half);
+        ctx.quadraticCurveTo(tip+5,0,tip-6,half);
+        ctx.strokeStyle=['#e5ffff','#39e9ff','#447eff88'][i];
+        ctx.lineWidth=i===0?1.6:3;
+        ctx.stroke();
+      }
+      for(const dy of [-5,0,5]) fill(travel*.3,dy,travel*.55,.7,'#73eaff99');
     } else if(kind==='CORE_DROP') {
       const t=p*(2-p);
       ctx.drawImage(sprites.magneticNode,x+(toX-x)*t-8,y+(toY-y)*t-8-(orbHeight-3)*(1-t)-54*p*(1-p),16,10);

@@ -1,3 +1,4 @@
+import {paintBadges} from './status-icons.mjs?v=1.1.0';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
 import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
@@ -924,13 +925,22 @@ export function makeCombatEffects(ctx,motion) {
       oval(x,y,r,r*.73,cyan);
       return;
     }
+    if(kind==='RAGE' && (talent==='ASH_WHEEL'||talent==='SAWBLADE')) {
+      for(const d of [-1,1]){
+        const px=x+d*(7+4*p), py=y-4-14*p;
+        line(px-3,py+4,px,py,'#ff942e',2);
+        line(px,py,px+3,py+4,'#fff5ac',2);
+      }
+      motes(x,y-8,t,seed,'#ffbb42',8,20,true);
+      return;
+    }
     if(kind==='RAGE') {
       const color=talent==='EXECUTE'?gold:talent==='BLOODAXE'?crimson:'#ff9153';
       for(const d of [-1,1]) {
         const px=x+d*(10+p*4);
         if(talent==='BLOODAXE') stamp('redSweep',px,y-11-p*7,24,28,d*.45,d<0);
         else if(talent==='EXECUTE') diamond(px,y-8-p*18,5,color,1.6);
-        else stamp('ember',px,y-8-p*14,talent==='SAWBLADE'?15:23);
+        else stamp('ember',px,y-8-p*14,23);
       }
       motes(x,y-12,t,seed,color,9,28,true);
       return;
@@ -1133,18 +1143,7 @@ export function makeCombatEffects(ctx,motion) {
       number(x,y-size-4,String(Math.ceil(unit.fuse)),'#ffe1a2',true);
       ctx.restore();
     }
-    if (!unit.silenced && !unit.slowed && !unit.poisoned && !unit.enraged && !unit.overdrive) return;
-    framePhase=.4;
-    const icons=[];
-    if (unit.silenced) icons.push(['eclipse',violet]);
-    if (unit.slowed) icons.push(['ice','#b9e7ff']);
-    if (unit.poisoned) icons.push(['venom','#c9e576']);
-    if (unit.enraged || unit.overdrive) icons.push(['redSweep',crimson]);
-    for (const [i,[art,tone]] of icons.entries()) {
-      const px=x+10*(i-(icons.length-1)/2), py=y-size-2;
-      rect(px-5,py-4,10,8,'#26182be8');
-      burst(art,px,py,11,tone);
-    }
+    paintBadges(ctx,unit,x,y-size-(unit.fuse>0?14:3));
   }
   return {drawEffect,drawZone,drawRing,drawGate,drawStatus};
 }

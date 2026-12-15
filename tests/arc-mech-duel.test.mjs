@@ -465,7 +465,7 @@ test("storm elementals use all three spells and blood warriors slide, counter, a
     }
   });
   assert.ok(["TORNADO","STORM_BOLT","WIND_FIELD","WIND_PULL"].every(cue=>storm.has(cue)));
-  const {lineup,final}=observeReserve(10,(event,duel)=>{
+  const {lineup,final}=observeReserve(93,(event,duel)=>{
     if (event.talent!=="BLOOD_SWORD") return;
     if (event.cue==="CAST") waits.set(event.id,event.at);
     if (event.cue==="BLOCK") {
@@ -675,7 +675,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("mines break shields and halve their true damage after the four closest targets", () => {
-  const duel = openChallenge(64, "MINES");
+  const duel = openChallenge(15, "MINES");
   let lightlyArmored = false;
   let shieldedArmor = false;
   let shieldedBoss = false;
@@ -914,7 +914,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
   let rerouted = false;
   let struckDuringRetreat = false;
   {
-    const duel = openingAt(7, 5);
+    const duel = openingAt(3, 10);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     const swings = new Map();
     const retreating = new Set();
@@ -957,7 +957,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[5,2,false],[47,6,true]]) {
+  for (const [seed,round,boss] of [[5,2,false],[3,10,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -1427,7 +1427,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(3,10);
+  const duel=openingAt(14,9);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -1506,7 +1506,7 @@ test("reinforcements use their distinct attacks, deployables, and combat states"
   const observed = new Set();
   const needed = [
     "three-round burst", "shotgun cone", "turret fire", "turret repair", "grenade",
-    "laser overdrive", "autocannon", "gatling", "beacon missile", "gargoyle ground and air",
+    "blade resonance", "autocannon", "gatling", "beacon missile", "gargoyle ground and air",
     "griffin dive", "grip", "rabbit marks", "vine", "devour", "jelly scramble and aura",
   ];
   for (const seed of [1, 2, 3, 5, 6, 12, 14, 18, 26, 33, 48, 67]) {
@@ -1558,7 +1558,7 @@ test("reinforcements use their distinct attacks, deployables, and combat states"
         if (tick % 12) continue;
         const { units } = duel.state();
         if (units.some(unit => unit.talent === "LASER_BLADE" && unit.laserBoost &&
-          unit.attackInterval < 1 && unit.barrier > 0 && unit.shieldArt === "LASER_BLADE")) observed.add("laser overdrive");
+          unit.attackInterval >= 1 && unit.barrier > 0 && unit.shieldArt === "LASER_BLADE")) observed.add("blade resonance");
         if (units.some(unit => unit.rabbitMarks > 1)) observed.add("rabbit marks");
         if (units.some(unit => unit.voidAura > 0) && units.some(unit => unit.scrambled)) observed.add("jelly scramble and aura");
         for (const unit of units.filter(unit => unit.talent === "GARGOYLE" && unit.hp > 0)) {
@@ -1661,7 +1661,7 @@ test("a fixed ground warning needs only its destination to follow a unit across 
 test("teams without bosses field a troop-heavy formation against two bosses", () => {
   const swarms=new Set();
   let largeRegularDraft=false;
-  for(const seed of [...Array.from({length:36},(_,i)=>i+1),40,74]) {
+  for(const seed of [...Array.from({length:36},(_,i)=>i+1),40,70,74]) {
     const duel=setup(seed);
     for(let round=0;round<10;round++) {
       const formations=duel.state().teams.map(({roster,budget,cost})=>{
@@ -1964,7 +1964,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3]]) {
+  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3], [27, 9]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -2014,7 +2014,7 @@ test("an opening guard shield absorbs damage in points and survives a small hit"
 
 test("a live fuse warns at the vehicle's feet and shatters the Frost Guard's shield before damaging its health", () => {
   let verified=false;
-  for(const seed of [2]) {
+  for(const seed of [33]) {
     if(verified) break;
     const duel=setup(seed);
     for(let round=1;round<=10&&!verified;round++) {
@@ -2468,7 +2468,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(40);
+  const duel=setup(7);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
@@ -2722,7 +2722,7 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
 });
 
 test("the spotlight sweeps across the arena, marks units in its radius, and expires after thirty seconds", () => {
-  const duel = earnSeals("FOG",5);
+  const duel = earnSeals("FOG",8);
   assert.equal(duel.buy("SPOTLIGHT"),true);
   assert.ok(duel.start(0,0));
   assert.equal(duel.useItem(0),true);

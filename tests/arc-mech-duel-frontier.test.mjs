@@ -8,7 +8,7 @@ function simulate(seed,observe=()=>{},arena='COURTYARD',weather='CLEAR'){
   battle.start(0,0);
   for(let tick=0;tick<2800;tick++){
     battle.step(1/30,(kind,x,y,tx,ty,life,talent,value,side,art,radius,id)=>{
-      events.push({tick,kind,talent,value,radius,id,side,art});
+      events.push({tick,kind,talent,value,radius,id,side,art,x,y,tx,ty});
     });
     const state=battle.state();
     observe(state);
@@ -76,4 +76,59 @@ test('fire and venom produce distinct timed effects',()=>{
     simulate(seed,s=>{seen ||= s.units.some(u=>u[key])});
     assert.ok(seen,key);
   }
+});
+
+test('the two overdrive passives speed up attacks without berserk',()=>{
+  for(const [seed,type] of [[4,'ASH_WHEEL'],[8,'SAWBLADE']]){
+    let triggered=false;
+    const base=setup(seed,'COURTYARD',0,null,true,'CLEAR',false).state().units.find(u=>u.identity===type).attackInterval;
+    simulate(seed,s=>{
+      for(const u of s.units.filter(u=>u.identity===type && u.hp>0 && u.overdrive)){
+        triggered=true;
+        assert.equal(u.enraged,false);
+        assert.ok(Math.abs(u.attackInterval-base*.64*(u.slowed?1.2:1))<.001);
+      }
+    });
+    assert.ok(triggered,type);
+  }
+});
+
+test('a fuse blast ignites surviving enemies',()=>{
+  let burning=false;
+  const {events}=simulate(58,s=>{ burning ||= s.units.some(u=>u.side===1 && u.hp>0 && u.burning); });
+  assert.ok(events.some(e=>e.kind==='BLAST' && e.talent==='FUSE'));
+  assert.ok(burning);
+});
+
+test('swarm relief scales with the opposing bosses and excludes boss mirrors',()=>{
+  let relief=false, small=false;
+  for(let seed=1;seed<=12;seed++){
+    const b=setup(seed);
+    for(let i=0;i<10;i++){
+      const {teams}=b.state();
+      for(const [index,team] of teams.entries()){
+        const bosses=teams[1-index].roster.filter(u=>u.tier===2);
+        const eligible=bosses.length && !team.roster.some(u=>u.tier===2);
+        assert.ok(team.swarmBonus>=0 && team.swarmBonus<=55);
+        if(!eligible) assert.equal(team.swarmBonus,0);
+        if(team.swarmBonus>0){
+          assert.ok(team.roster.filter(u=>!u.tier).reduce((n,u)=>n+u.count,0)>4);
+          assert.ok(team.reinforcementCost>0);
+          relief=true;
+        }else if(eligible) small=true;
+      }
+      if(relief&&small)return;
+      b.start(0,0);
+      for(let t=0;t<1800;t++){b.step(1/20,()=>{});if(t%60===0&&b.state().phase!=='FIGHT')break;}
+      b.advance();
+    }
+  }
+  assert.fail('expected both sizes of army');
+});
+
+test('blade resonance sends a wave beyond the primary target',()=>{
+  const {events}=simulate(25);
+  const wave=events.find(e=>e.kind==='BLADE_WAVE' && e.talent==='LASER_BLADE' && e.value>0);
+  assert.ok(wave);
+  assert.ok(Math.abs(Math.hypot(wave.tx-wave.x,wave.ty-wave.y)-48)<.001);
 });
