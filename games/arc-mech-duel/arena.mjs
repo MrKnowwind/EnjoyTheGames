@@ -1,7 +1,7 @@
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.1.1';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.0.22';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.1.5';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.1.7';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.0.3';
@@ -600,7 +600,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     } else if(kind==='FAN_ARROW') {
       ctx.translate(x,y-8);ctx.rotate(Math.atan2(toY-y,toX-x));
       const span=Math.hypot(toY-y,toX-x);
-      threats.fanArrow(span,p);
+      threats.fanArrow(span,p,fx.value);
     } else if(kind==='AXE_FLASH') {
       ctx.translate(x,y-5);ctx.scale(1,.62);
       ctx.beginPath();ctx.arc(0,0,radius,-2+p*4,1+p*4);

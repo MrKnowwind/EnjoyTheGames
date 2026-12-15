@@ -1,5 +1,5 @@
 import {badgeImage,badges} from './status-icons.mjs?v=1.1.1';
-import { loadSprites, makeArena } from './arena.mjs?v=1.1.5';
+import { loadSprites, makeArena } from './arena.mjs?v=1.1.7';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
@@ -32,7 +32,7 @@ const skills = {
   GYRO:['感应放电','无普攻。受敌方伤害时，对半径 22 内敌人造成 100% 攻击力伤害。阵亡后留下磁能节点，连接陀螺和其他节点。每 0.5 秒造成 32% 攻击力伤害，交叉处不叠加。'],
   CAPACITOR:['聚能放电','固定在前排，普攻击出电弧。吸收全部磁能节点，每枚回复 14% 最大生命，并随机电击射程内一名敌人，造成 240% 攻击力伤害。没有节点时抛出一枚。'],
   MINOTAUR:['破阵重劈','锁定远处敌人，蓄力 0.85 秒后冲撞，击飞沿途敌人并造成 104% 攻击力伤害。终点劈砍半径 25，造成 145% 攻击力伤害。'],
-  CENTAUR:['三弦齐射','蓄力 0.72 秒，向三个方向各射一箭。每箭只命中首个目标，造成 125% 攻击力伤害。'],
+  CENTAUR:['三弦齐射','蓄力 0.72 秒，向三个方向各射一箭。每箭仅命中首个目标，造成 125% 攻击力伤害并击退 6 场地单位。多箭命中同一目标时，击退距离叠加。'],
   SLIME:['分裂','阵亡后分裂成 3 只小史莱姆。小史莱姆基础生命 11、攻击 3，阵亡后不会再分裂。'],
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
   MORTAR:['区域炮击','固定在原地，向敌军阵地炮击。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
@@ -132,7 +132,7 @@ const summaries = {
   GYRO:'受击时向周围放电。阵亡后留下磁能节点，用电流连接陀螺和其他节点。',
   CAPACITOR:'固定在前排。吸收磁能节点回血并随机电击敌人，没有时抛出一枚。',
   MINOTAUR:'向后排冲锋，击飞沿途敌人，在终点挥斧劈砍。',
-  CENTAUR:'射出三支散射箭，每箭只命中第一个敌人。',
+  CENTAUR:'射出三支散射箭，击退沿途首个敌人。多箭命中可叠加击退。',
   SLIME:'阵亡时分裂成 3 只小史莱姆。',
   SPIDER:'高速贴近敌人，接触或阵亡后点燃引线，{impact|原地自爆}。',
   MORTAR:'对敌方区域{impact|持续炮击}，炮弹从障碍上方越过。',
@@ -1799,7 +1799,7 @@ async function decode(path) {
 
 try {
   const resources=[
-    import('./engine.mjs?v=1.1.4'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.1.7'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),

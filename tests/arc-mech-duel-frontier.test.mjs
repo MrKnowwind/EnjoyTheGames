@@ -144,3 +144,14 @@ test('reinforced and splitting soldiers pay for their extra durability',()=>{
     for(const u of side)assert.ok(u.cost>0&&u.maxHp>0&&u.attackInterval>0);
   }
 });
+
+test('centaur volley stacks six units of displacement per arrow before moving the victim',()=>{
+  for(const [seed,hits] of [[28,1],[812,2],[1730,3]]){
+    const {events}=simulate(seed);
+    const pushes=events.filter(e=>e.kind==='KNOCKBACK'&&e.talent==='CENTAUR');
+    assert.ok(pushes.some(p=>{
+      const arrows=events.filter(e=>e.kind==='FAN_ARROW'&&e.value===hits&&e.tick===p.tick&&e.tx===p.x&&e.ty===p.y);
+      return arrows.length===hits && Math.abs(Math.hypot(p.tx-p.x,p.ty-p.y)-6*hits)<.01;
+    }),String(seed));
+  }
+});

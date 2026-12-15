@@ -51,12 +51,24 @@ export function makeThreatEffects(ctx,reduced) {
     ctx.closePath();
   }
 
-  function fanArrow(span,p) {
+  function fanArrow(span,p,hits=0) {
     const quiet=reduced();
-    const head=span*(quiet?1:Math.min(1,p/.4));
-    const length=Math.min(head,18), tail=Math.max(0,head-65*(1-p));
+    const head=span*(quiet?1:Math.min(1,p/.32));
+    const length=Math.min(head,27), tail=Math.max(0,head-94*(1-p));
     const at=f=>head-length*f;
-    const h=Math.min(3,length*.32);
+    const h=Math.min(4.6,length*.4);
+    // A dark silhouette keeps the luminous shaft readable on pale maps.
+    line(tail,0,head,0,'#2a103ccc',4);
+    path([[tail,0],[at(.65),-h*1.65],[head,0],[at(.65),h*1.65]],'#9136ff70');
+    for(const sign of [-1,1]){
+      const d=sign*h;
+      path([[tail,d*.3],[at(.8),d*1.25],[at(.45),d*.7],[at(.8),d]],'#e9acff');
+      path([[at(.6),d*1.3],[head,0],[at(.43),0]],'#4b136b');
+      if(!quiet && p<.32){
+        const flare=Math.min(span,12)*(1-p/.32);
+        path([[0,0],[flare*.45,sign*flare],[flare,0]],'#ffe4a5ce');
+      }
+    }
     path([[tail,0],[at(.55),-h],[head,0],[at(.55),h]],'#aa43ff85');
     line(tail,0,head,0,'#f4baff',1.6);
     for(const sign of [-1,1]){
@@ -64,10 +76,21 @@ export function makeThreatEffects(ctx,reduced) {
       path([[head,0],[at(.48),sign*h],[at(.34),0]],sign<0?'#ffffea':'#ffbf66');
     }
     line(at(.86),0,head,0,'#fff9ff');
-    if(p<.4 || quiet) return;
-    const t=(p-.4)/.6;
+    if(!hits || p<.32 || quiet) return;
+    const t=(p-.32)/.68;
+    const size=8+hits*3;
+    const burst=size*(1-(1-t)**3);
+    const cx=Math.max(0,span-2);
+    for(let i=0;i<6;i++){
+      const angle=i*PI/3+.28;
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      const a=burst*t,b=burst*(1+i%2*.32);
+      line(cx+dx*a,dy*a,cx+dx*b,dy*b,i%2?'#ffdb85':'#faddff',2*(1-t));
+    }
+    ring(cx,0,burst*.48,burst,'#ce80ff',2*(1-t));
+    gem(cx,0,size*.47*(1-t),'#ffffde');
     for(const sign of [-1,1]){
-      const y=sign*(1+7*t);
+      const y=sign*(1+size*t);
       path([[span-h*.55,0],[span-h*1.1,y*.55],[span-h*.55,y],[span,y*.55]],'#fff4be');
       if(span>3) gem(Math.max(1,span-3-8*t),sign*(2+4*t),1-t,'#f7bcff');
     }
@@ -76,7 +99,14 @@ export function makeThreatEffects(ctx,reduced) {
   function fanLane(span,r,p) {
     const tip=span*p;
     path([[0,0],[span,-r],[span,r]],'#af54ff30');
-    line(0,0,span,0,'#d38aff',1.3);
+    line(0,0,span,0,'#581880bf',3);
+    line(0,0,span,0,'#dd86ff',1.6);
+    if(!reduced() && span>18){
+      for(const f of [.25,.5,.75]){
+        const pos=span*(f+.18*p);
+        path([[pos-4,-2],[pos,0],[pos-4,2]],null,'#ffe3ff',1.2);
+      }
+    }
     line(0,0,tip,0,'#ffe2ff',1);
     for(const sign of [-1,1]){
       line(0,0,span,sign*r,'#ca7dff99',.65);
