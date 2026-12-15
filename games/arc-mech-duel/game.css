@@ -171,19 +171,27 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   .jackpot-banner {animation:wheel-hit .45s ease-out}
 }
 @keyframes wheel-energy {to{opacity:.35;scale:1.025}}
-.book-body {display:grid;grid-template-columns:minmax(0,1fr) 15px;gap:3px;--accent:var(--mint)}
+.book-body {display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:3px;--accent:var(--mint)}
 .unit-book {display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:60dvh;overflow:auto;scrollbar-width:none}
 .unit-book::-webkit-scrollbar {display:none}
 .unit-book[data-side="1"],.unit-book[data-side="1"] + .book-scroll {--accent:var(--rose)}
 .book-scroll {
-  writing-mode:vertical-lr;direction:ltr;appearance:none;margin:0;padding:0;width:100%;height:100%;min-height:0;
-  background:linear-gradient(90deg,transparent 3px,#79536f 3px 4px,#211728 4px calc(100% - 4px),#79536f calc(100% - 4px) calc(100% - 3px),transparent calc(100% - 3px));
-  --grip:linear-gradient(#ffe4a6 4px,transparent 4px calc(100% - 4px),#ffe4a6 0),repeating-linear-gradient(#422643 0 2px,transparent 2px 4px) center / 7px 10px no-repeat,linear-gradient(90deg,var(--accent) 60%,#fff9);
-  cursor:grab;touch-action:none;
+  position:relative; cursor:grab; touch-action:none; user-select:none;
+  background:linear-gradient(90deg,#74526e,#231a30 25% 75%,#74526e) center / 6px 100% no-repeat;
 }
 .book-scroll:active {cursor:grabbing}
-.book-scroll::-webkit-slider-thumb {appearance:none;width:13px;height:48px;border:1px solid #211728;background:var(--grip)}
-.book-scroll::-moz-range-thumb {width:13px;height:48px;border:1px solid #211728;background:var(--grip);border-radius:0}
+.book-scroll i {
+  position:absolute; left:50%; margin-left:-6px; width:12px; height:min(48px,100%);
+  clip-path:polygon(3px 0,9px 0,100% 4px,100% calc(100% - 4px),9px 100%,3px 100%,0 calc(100% - 4px),0 4px);
+  background:linear-gradient(#ffdd92 3px,transparent 3px calc(100% - 3px),#ffdd92 0),
+    linear-gradient(90deg,#fff9,var(--accent) 32% 68%,#36244288),var(--accent);
+  box-shadow:inset 0 0 0 1px #fff6;
+}
+.book-scroll i::after {
+  content:""; position:absolute; inset:0; margin:auto; width:8px; height:8px;
+  transform:rotate(45deg); background:#fff6d6; border:2px solid #442d53;
+}
+.book-scroll:is(:active,:focus-visible) {filter:drop-shadow(0 0 3px var(--accent))}
 .unit-book h3 {grid-column:1/-1;margin:6px 0 0;font-size:.95rem;color:var(--accent);border-bottom:1px solid #8b647e}
 #dialog-content .unit-book button {margin:0;padding:5px 1px;background:linear-gradient(#2c233c,#211b30);font-size:clamp(10px,3vw,13px);border:1px solid #906d88}
 .unit-book button:hover {border-color:var(--accent)}
@@ -692,7 +700,7 @@ dialog[data-view="shop"] #dialog-content { grid-template-columns:minmax(0,1fr); 
 dialog[data-view="help"] #dialog-title { padding:0 44px; justify-content:center; text-align:center; }
 dialog[data-view="help"] #dialog-content {
   max-height:calc(100vh - 2rem - 26px);
-  grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-rows:auto minmax(0,1fr) auto;
 }
 #rule-sheet { display:grid; gap:7px; align-content:start; height:22.5rem; max-height:100%; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#ae84ae #251a31; }
 @media (max-width:360px), (max-height:570px) {
@@ -744,7 +752,7 @@ dialog[data-view="help"] #dialog-content {
   .rule-art.power span:last-child i::before { animation:rule-charge 2.6s ease-in-out infinite; width:100%; }
 }
 @keyframes rule-charge { 0% { transform:scaleX(.15); } 82%,100% { transform:scaleX(1); } }
-#help-ok { justify-self:center; touch-action:none; user-select:none; -webkit-touch-callout:none; }
+dialog[data-view="help"] #dialog-title { touch-action:none; user-select:none; -webkit-touch-callout:none; }
 .developer-balance {
   display:flex; align-items:center; gap:.6em; padding:.55em .65em;
   border:1px solid #a77ab1; background:#2c2037; color:#f0d3fa;

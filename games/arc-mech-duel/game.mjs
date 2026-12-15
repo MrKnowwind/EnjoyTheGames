@@ -2,7 +2,7 @@ import { loadSprites, makeArena } from './arena.mjs?v=1.0.22';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.22';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.24';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
 import { makeGameAudio } from './game-audio.mjs?v=1.0.20';
 
@@ -656,7 +656,7 @@ function showCatalog(side=0,restoreArt) {
       (i===0?'<path fill-rule="evenodd" d="M3 3h14v14H3zM5 5v10h10V5zM7 7h6v6H7z"/><path stroke="currentColor" stroke-width="2" d="M7 0v4m6-4v4M7 16v4m6-4v4M0 7h4m-4 6h4m12-6h4m-4 6h4"/>':
         '<path d="M10 0l3 7 6 3-6 3-3 7-3-7-6-3 6-3zM3 1l2 2-2 2-2-2zm14 14 2 2-2 2-2-2z"/>')+
       '</svg>'+name+'</button>').join('')+'</div>'+
-    '<div class="book-body"><div class="unit-book" data-side="'+side+'"></div><input class="book-scroll" aria-label="滚动单位图鉴" type="range" min="0" max="1000" value="0"></div>','catalog');
+    '<div class="book-body"><div id="book-list" class="unit-book" data-side="'+side+'"></div><div class="book-scroll" role="scrollbar" aria-controls="book-list" aria-orientation="vertical" aria-label="滚动单位图鉴" tabindex="0"><i></i></div></div>','catalog');
   content.querySelectorAll('.description-modes button').forEach((b,i)=>b.onclick=()=>showCatalog(i));
   const book=content.querySelector('.unit-book');
   for(const tier of [0,1,2]) {
@@ -683,10 +683,41 @@ function showCatalog(side=0,restoreArt) {
     }
   }
   const rail=content.querySelector('.book-scroll');
-  rail.oninput=()=>book.scrollTop=(book.scrollHeight-book.clientHeight)*rail.valueAsNumber/1000;
-  book.onscroll=()=>rail.value=Math.round(1000*book.scrollTop/Math.max(1,book.scrollHeight-book.clientHeight));
+  const thumb=rail.firstElementChild;
+  const maxScroll=()=>Math.max(0,book.scrollHeight-book.clientHeight);
+  function syncRail() {
+    const max=maxScroll();
+    const fraction=Math.max(0,Math.min(1,book.scrollTop/(max||1)));
+    rail.style.visibility=max?'visible':'hidden';
+    thumb.style.top=(fraction*100)+'%';
+    thumb.style.transform='translateY(-'+fraction*100+'%)';
+    rail.setAttribute('aria-valuenow',Math.round(fraction*100));
+  }
+  book.onscroll=syncRail;
+  let offset;
+  function drag(event) {
+    if (!rail.hasPointerCapture(event.pointerId)) return;
+    const y=event.clientY-rail.getBoundingClientRect().top-offset;
+    book.scrollTop=maxScroll()*y/Math.max(1,rail.clientHeight-thumb.offsetHeight);
+  }
+  rail.onpointerdown=event=>{
+    if (!event.isPrimary || event.button!==0) return;
+    const rect=thumb.getBoundingClientRect();
+    offset=event.target===thumb?event.clientY-rect.top:rect.height/2;
+    rail.setPointerCapture(event.pointerId);
+    drag(event);
+  };
+  rail.onpointermove=drag;
+  rail.onkeydown=event=>{
+    const steps={ArrowUp:-48,ArrowDown:48,PageUp:-book.clientHeight,PageDown:book.clientHeight,Home:-maxScroll(),End:maxScroll()};
+    if (!Object.hasOwn(steps,event.key)) return;
+    event.preventDefault();
+    book.scrollTop+=steps[event.key];
+  };
+  syncRail();
   if (restoreArt) {
     book.scrollTop=restoreArt.scroll;
+    syncRail();
     book.querySelector('[data-art="'+restoreArt.art+'"]').focus({preventScroll:true});
   }
 }
@@ -834,8 +865,7 @@ function showHelp() {
   popup('如何观战',
     '<section id="rule-sheet" aria-live="polite" aria-atomic="true"></section>'+
     '<nav class="shop-pages" aria-label="规则翻页"><button id="rule-prev" aria-label="上一页">◀</button>'+
-    '<span id="rule-page"></span><button id="rule-next" aria-label="下一页">▶</button></nav>'+
-    '<button id="help-ok" class="primary" autofocus>了解了</button>','help');
+    '<span id="rule-page"></span><button id="rule-next" aria-label="下一页">▶</button></nav>','help');
   const sheet=byId('rule-sheet'), prev=byId('rule-prev'), next=byId('rule-next');
   function renderPage(index) {
     const {title,scene,picture,tips}=pages[index];
@@ -854,7 +884,8 @@ function showHelp() {
     next.onclick=()=>renderPage(index+1);
   }
   renderPage(0);
-  const button=byId('help-ok');
+  const button=byId('dialog-title');
+  button.tabIndex=0;
   let timer, origin;
   const cancel=()=>{
     clearTimeout(timer);
@@ -868,7 +899,6 @@ function showHelp() {
     },10000);
   };
   cancelHelpHold=cancel;
-  button.onclick=()=>{ if (dialog.dataset.view==='help') dialog.close(); };
   button.onpointerdown=event=>{
     if (event.button!==0 || !event.isPrimary) return;
     hold();
@@ -886,7 +916,7 @@ function showHelp() {
     if (!event.repeat) hold();
   };
   button.onkeyup=event=>{
-    if ((event.key==='Enter' || event.key===' ') && timer!==undefined) button.click();
+    if ((event.key==='Enter' || event.key===' ') && timer!==undefined) cancel();
   };
 }
 

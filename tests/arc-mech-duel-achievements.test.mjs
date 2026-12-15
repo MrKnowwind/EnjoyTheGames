@@ -3,15 +3,20 @@ import assert from 'node:assert/strict';
 import {createAwards,settleAwards,awardsView} from '../games/arc-mech-duel/achievements.mjs';
 
 const team=boss=>({roster:[{tier:boss?2:1}]});
-const state=(round,winner,pick)=>({round,results:[[round,winner,pick,0]],hp:[.009,.01],teams:[team(false),team(true)],chips:500,stakeAll:false});
+const state=(round,winner,pick)=>({round,results:[[round,winner,pick,0]],hp:[.009,.1],teams:[team(false),team(true)],chips:500,stakeAll:false});
 
-test('wins, hidden kingslayer and strict one percent boundary',()=>{
+test('wins, hidden kingslayer and five percent narrow victory boundary',()=>{
   const a=createAwards({});
   const s=state(1,0,0);
   assert.deepEqual(settleAwards(a,s,{}).sort(),['first','king','narrow']);
   assert.deepEqual(settleAwards(a,state(2,-1,0),{}),[]);
   assert.equal(a.tech,1);
-  assert.ok(!settleAwards(createAwards({}),state(1,1,1),{}).includes('narrow'));
+  for(const hp of [.03,Math.fround(.05),.0501]) {
+    const round=state(1,1,1);
+    round.hp[1]=hp;
+    assert.equal(settleAwards(createAwards({}),round,{}).includes('narrow'),hp<=Math.fround(.05));
+  }
+  assert.ok(!settleAwards(createAwards({}),state(1,0,1),{}).includes('narrow'));
 });
 test('final loss and one win nine losses',()=>{
   const a=createAwards({});

@@ -8,7 +8,7 @@ const list=[
   ['all','梭哈是门艺术','单局内选择 8 次 ALL IN'],
   ...careers('arcane','奥术'),...careers('tech','科技'),
   ['duels','王不见王','完成 100 场双方均有首领的对战','duels',100],
-  ['narrow','险胜','支持的阵营以不足 1% 的总生命获胜'],
+  ['narrow','险胜','支持的阵营获胜时，剩余总生命不超过 5%'],
   ['spring','春天是繁殖的季节','单场出现至少 20 只独角兔，支持奥术阵营并获胜'],
   ['nine','十赌九输','同一局中猜中 1 场，猜错 9 场'],
   ['king','擒王','支持没有首领的一方，击败拥有首领的对手']
@@ -56,7 +56,7 @@ export function settleAwards(a,s,run) {
   if(countWin(a,w,p)) {
     if(!bosses[p] && bosses[1-p]) a.king=true;
     if(p===1 && s.teams[1].roster.some(u=>u.identity==='HORN_RABBIT' && u.count>=20)) a.spring=true;
-    if(s.hp[p]<Math.fround(.01)) a.narrow=true;
+    if(s.hp[p]<=Math.fround(.05)) a.narrow=true;
   }
   if(s.stakeAll) run.allInCount=(run.allInCount??0)+1;
   if(s.round===10 && s.stakeAll && w>=0 && p>=0 && p!==w) a.last=true;
