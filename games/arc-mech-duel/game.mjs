@@ -1,10 +1,10 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.25';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.26';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.25';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.26';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=1.0.25';
+import { makeGameAudio } from './game-audio.mjs?v=1.0.26';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -28,8 +28,8 @@ const weatherInfo = {
 const windDirections=['向右','向右下','向下','向左下','向左','向左上','向上','向右上'];
 const skills = {
   GRENADIER:['快速装填','一次装满 3 发。每次抛射消耗 1 发，对半径 24 内的敌人造成 100% 攻击力伤害，可越过障碍。弹药用尽后开始回复技力。'],
-  GYRO:['感应放电','无普攻。受敌方伤害时，对半径 22 内敌人造成 100% 攻击力伤害。阵亡后留下地面核心，连接陀螺和其他地面核心。每 0.5 秒造成 32% 攻击力伤害，交叉处不叠加。'],
-  CAPACITOR:['聚能过载','固定在前排，普攻击出电弧。吸收全部地面核心，每枚回复 14% 最大生命，并随机电击射程内一名敌人，造成 240% 攻击力伤害。没有地面核心时抛出一枚。'],
+  GYRO:['感应放电','无普攻。受敌方伤害时，对半径 22 内敌人造成 100% 攻击力伤害。阵亡后留下磁能节点，连接陀螺和其他节点。每 0.5 秒造成 32% 攻击力伤害，交叉处不叠加。'],
+  CAPACITOR:['聚能过载','固定在前排，普攻击出电弧。吸收全部磁能节点，每枚回复 14% 最大生命，并随机电击射程内一名敌人，造成 240% 攻击力伤害。没有节点时抛出一枚。'],
   MINOTAUR:['破阵重劈','锁定远处敌人，蓄力 0.85 秒后冲撞，击飞沿途敌人并造成 104% 攻击力伤害。终点劈砍半径 25，造成 145% 攻击力伤害。'],
   CENTAUR:['三弦齐射','蓄力 0.72 秒，向三个方向各射一箭。每箭只命中首个目标，造成 125% 攻击力伤害。'],
   SLIME:['分裂','阵亡后分裂成 3 只小史莱姆。小史莱姆基础生命 15、攻击 4，阵亡后不会再分裂。'],
@@ -128,8 +128,8 @@ const traits={
 };
 const summaries = {
   GRENADIER:'抛射炸药造成范围伤害。弹药打空后，攒满技力补充 3 发。',
-  GYRO:'受击时向周围放电。阵亡后留下地面核心，用电流连接陀螺和其他核心。',
-  CAPACITOR:'固定在前排。吸收地面核心回血并随机电击敌人，没有时抛出一枚。',
+  GYRO:'受击时向周围放电。阵亡后留下磁能节点，用电流连接陀螺和其他节点。',
+  CAPACITOR:'固定在前排。吸收磁能节点回血并随机电击敌人，没有时抛出一枚。',
   MINOTAUR:'向后排冲锋，击飞沿途敌人，在终点挥斧劈砍。',
   CENTAUR:'射出三支散射箭，每箭只命中第一个敌人。',
   SLIME:'阵亡时分裂成 3 只小史莱姆。',
@@ -244,7 +244,7 @@ const backgrounds = [
     24:'重装外骨骼兵负责维持小队火力网，信标一落地就开始接收友军坐标。',
     26:'机械蜘蛛最初清理工坊底部的狭窄管线，军团给它换上了定时爆破核心。',
     27:'迫击炮台沿用边境信标的瞄准系统，一座炮台就能覆盖整段狭道。',
-    29:'他的背包只有三个弹位，第四个留给了午饭。',30:'它的转轴停下时，线圈才刚刚苏醒。',31:'拆下来的旧核心，在它眼里都是备用电池。',
+    29:'他的背包只有三个弹位，第四个留给了午饭。',30:'它的转轴停下时，线圈才刚刚苏醒。',31:'塔顶的蓝光每闪一次，地上的磁能节点便随之共鸣。',
     28:'粉碎机靠一对侧翼推进器悬停，装甲夹层下藏着一整圈破片发射孔。',
   },
   {
@@ -1785,7 +1785,7 @@ async function decode(path) {
 
 try {
   const resources=[
-    import('./engine.mjs?v=1.0.25'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.26'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
@@ -1795,7 +1795,7 @@ try {
     decode('./assets/treasure-chest.webp?v=pixel-grid'),
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
-    decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png'),
+    decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.0.26'), decode('./assets/magnetic-node.png'),
     decode('./assets/logo-pixel.webp'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
@@ -1808,14 +1808,14 @@ try {
     byId('load-percent').textContent=value+'%';
   }
   let completed=0;
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier] = await Promise.all(resources.map(async task=>{
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode] = await Promise.all(resources.map(async task=>{
     const result=await task;
     report(Math.floor(++completed*100/(resources.length+1)));
     return result;
   }));
   caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));

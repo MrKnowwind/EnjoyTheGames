@@ -47,8 +47,9 @@ const ANCHOR_X = 42;
 const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 // Visible height above the feet by coat ID, including unused slots.
+const towerHeight=38, orbHeight=towerHeight*.91;
 const characterHeights=[
-  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,26],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight],
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
@@ -83,7 +84,7 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode) {
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
@@ -139,7 +140,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     ctx.drawImage(pose.still??pose.ready,0,0);
     return icon;
   };
-  return {lookup, portrait, beacon};
+  return {lookup, portrait, beacon, magneticNode};
 }
 export function reservePose(unit,pose,stage,reduced) {
   const frames=pose.reserveFrames;
@@ -384,7 +385,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
     const choreography=chosen?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const art=unit.identity==='CAPACITOR'?pose.ready:unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -471,7 +472,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     if(unit.hp>0 && formation>.92) {
       reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
       reserve.unitStatus(unit,x,drawY,size,effectTime);
-      if(unit.identity==='GYRO'||unit.identity==='CAPACITOR'){
+      if(unit.identity==='CAPACITOR'){
+        const pulse=reduced?0:Math.sin(time*6);
+        ctx.save();
+        ctx.globalAlpha=.22+.09*pulse;
+        ctx.fillStyle='#48fbff';
+        ctx.beginPath();ctx.arc(drawX,drawY-orbHeight,4+pulse*.6,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      } else if(unit.identity==='GYRO'){
         const phase=reduced?0:time*7;
         fill(x+Math.sin(phase)*6-1,drawY-8+Math.cos(phase)*2,3,1,'#bdffff');
       }
@@ -560,18 +568,22 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     ctx.save();
     ctx.globalAlpha=Math.min(1,(1-p)*3);
     if(kind==='CURRENT' && !radius) {
-      const link=fx.value<0, n=Math.max(3,Math.ceil(Math.hypot(toX-x,toY-y)/7));
+      const link=fx.value<0;
+      const absorb=!link && fx.talent==='CAPACITOR' && fx.duration>.30 && fx.value===0;
+      const startY=y-(link||absorb?4:orbHeight);
+      const endY=toY-(link?4:absorb?orbHeight:10);
+      const n=Math.max(3,Math.ceil(Math.hypot(toX-x,endY-startY)/7));
       ctx.beginPath();
       for(let i=0;i<=n;i++){
         const t=i/n, d=i===0||i===n?0:Math.sin(73*i+Math.floor((reducedMotion.matches?0:p)*6)+fx.seed);
-        const px=x+(toX-x)*t+d*2, py=y+(toY-y)*t-3-(link?0:7)+d*3;
+        const px=x+(toX-x)*t+d*2, py=startY+(endY-startY)*t+d*3;
         if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
       }
       ctx.lineWidth=fx.value===1?4:2; ctx.strokeStyle='#328effa8';ctx.stroke();
       ctx.lineWidth=fx.value===1?1.6:.8;ctx.strokeStyle='#ceffff';ctx.stroke();
     } else if(kind==='CORE_DROP') {
       const t=p*(2-p);
-      ctx.drawImage(sprites.lookup(0,31).ready,x+(toX-x)*t-7,y+(toY-y)*t-13-80*p*(1-p),14,14);
+      ctx.drawImage(sprites.magneticNode,x+(toX-x)*t-8,y+(toY-y)*t-8-(orbHeight-3)*(1-t)-54*p*(1-p),16,10);
     } else if(kind==='FAN_ARROW') {
       ctx.translate(x,y-8);ctx.rotate(Math.atan2(toY-y,toX-x));
       const span=Math.hypot(toY-y,toX-x);
@@ -781,7 +793,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true,state.units);
       const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
       if(!hideUnits) for(const [x,y] of state.nodes??[]) {
-        ctx.drawImage(sprites.lookup(0,31).ready,x-7,floorY(y)-12,14,14);
+        ctx.drawImage(sprites.magneticNode,x-8,floorY(y)-8,16,10);
       }
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
