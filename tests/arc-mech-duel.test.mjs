@@ -675,7 +675,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("mines break shields and halve their true damage after the four closest targets", () => {
-  const duel = openChallenge(40, "MINES");
+  const duel = openChallenge(8, "MINES");
   let lightlyArmored = false;
   let shieldedArmor = false;
   let shieldedBoss = false;
@@ -2468,7 +2468,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(13);
+  const duel=setup(1);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);

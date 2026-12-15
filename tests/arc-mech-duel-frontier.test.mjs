@@ -136,6 +136,7 @@ test('blade resonance sends a wave beyond the primary target',()=>{
 test('reinforced and splitting soldiers pay for their extra durability',()=>{
   const [tech,magic]=setup(1).catalog();
   const byName=new Map([...tech,...magic].map(u=>[u.name,u]));
+  assert.equal(byName.get('史莱姆').cost,36);
   for(const [name,old] of Object.entries({投弹兵:31,电磁核心:41,电磁陀螺:24,半人马弓箭手:39,牛头人:40,史莱姆:25})){
     assert.ok(byName.get(name).cost>old,name);
   }
