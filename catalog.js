@@ -1,6 +1,30 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "relic-scruboria",
+    title: "化石探秘",
+    category: "休闲",
+    description: "挖出恐龙化石，刷净泥沙、拼合骨架，点亮化石图鉴。",
+    cover: "./games/relic-scruboria/cover.webp",
+    orientation: "portrait",
+  },
+  {
+    id: "aqua-routevella",
+    title: "水路奇岛",
+    category: "益智",
+    description: "转动小岛上的水渠，把泉水引入橙色水箱。",
+    cover: "./games/aqua-routevella/cover.webp",
+    orientation: "portrait",
+  },
+  {
+    id: "posepoppia",
+    title: "木偶造型屋",
+    category: "休闲",
+    description: "拖动木偶关节模仿剪影，或自由摆姿势拍照。",
+    cover: "./games/posepoppia/cover.webp",
+    orientation: "portrait",
+  },
+  {
     id: "frozen-dj",
     title: "一路听到校区",
     category: "动作",

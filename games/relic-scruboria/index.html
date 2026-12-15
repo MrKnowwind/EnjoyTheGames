@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>化石探秘</title>
+<link rel="preload" as="image" href="title.webp">
+<link rel="stylesheet" href="../../assets/studio.css">
+</head>
+<body style="--base:#155e59">
+<main><canvas width="800" height="1440" aria-label="化石探秘"></canvas><nav></nav>
+<div id="loading"><img src="title.webp" alt="化石探秘"><span>正在准备…</span></div></main>
+<dialog><section></section></dialog>
+<script type="module">
+import('./game.mjs').catch(error=>{
+ console.error(error);
+ document.querySelector('#loading span').innerHTML='<button onclick="location.reload()">加载失败，点击重试</button>';
+});
+</script>
+</body></html>
