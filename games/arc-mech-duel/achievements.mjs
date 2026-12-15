@@ -9,6 +9,7 @@ const list=[
   ...careers('arcane','奥术'),...careers('tech','科技'),
   ['duels','王不见王','完成 100 场双方均有首领的对战','duels',100],
   ['narrow','险胜','支持的阵营获胜时，剩余总生命不超过 5%'],
+  ['slime','人畜无害的史莱姆','单场至少一只史莱姆及其分裂体均未造成伤害'],
   ['spring','春天是繁殖的季节','单场出现至少 20 只独角兔，支持奥术阵营并获胜'],
   ['nine','十赌九输','同一局中猜中 1 场，猜错 9 场'],
   ['king','擒王','支持没有首领的一方，击败拥有首领的对手']
@@ -52,6 +53,7 @@ export function settleAwards(a,s,run) {
   const before={...a};
   const [,w,p]=s.results.at(-1);
   const bosses=s.teams.map(team=>team.roster.some(u=>u.tier===2));
+  if(s.harmlessSlime) a.slime=true;
   if(bosses.every(Boolean)) a.duels++;
   if(countWin(a,w,p)) {
     if(!bosses[p] && bosses[1-p]) a.king=true;
@@ -70,9 +72,10 @@ export function settleAwards(a,s,run) {
 const badges=['first','profit','last','all','arcane50','arcane100','arcane500','duels',
   'tech50','tech100','tech500','narrow','nine','king'];
 const categories={normal:'普通成就',special:'特殊成就',hidden:'隐藏成就'};
-const category=key=>key==='spring'?'special':hidden.has(key)?'hidden':'normal';
+const category=key=>key==='spring'||key==='slime'?'special':hidden.has(key)?'hidden':'normal';
 function icon(key) {
   if(!key) return '<span class="award-icon">?</span>';
+  if(key==='slime') return '<span class="award-icon slime"></span>';
   if(key==='spring') return '<span class="award-icon spring"></span>';
   const i=badges.indexOf(key);
   return '<span class="award-icon"><i style="background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></i></span>';
@@ -82,7 +85,7 @@ const pages=[
   ['first','profit','last','all'],
   ['tech50','tech100','tech500','duels'],
   ['arcane50','arcane100','arcane500','narrow'],
-  ['spring','nine','king']
+  ['spring','slime','nine','king']
 ];
 export function awardsView(a,page=0) {
   const total=list.filter(row=>earned(a,row)).length;

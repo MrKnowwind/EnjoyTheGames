@@ -48,8 +48,8 @@ const ANCHOR_Y = 78;
 const makeCanvas = (width, height) => Object.assign(document.createElement('canvas'), {width,height});
 // Visible height above the feet by coat ID, including unused slots.
 const characterHeights=[
-  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32],
-  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,26],
+  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 const animationCells=new Map([[44,[0,0,4]],[45,[1,0,4]],[47,[2,0,4]],[39,[3,0,2]],[40,[3,2,1]]]);
@@ -83,17 +83,18 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier) {
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
     swordFrames.set(27,Array.from({length:6},(_,index)=>spriteCell(swordAtlas,index%3,1+Math.floor(index/3))));
   }
-  const fighters = Array.from({length:reserveAtlas?56:reinforcements?50:37},(_,i) => {
-    const source=i<28?atlas:i<37?specialists:i<50?reinforcements:reserveAtlas;
+  const fighters = Array.from({length:frontier?62:reserveAtlas?56:reinforcements?50:37},(_,i) => {
+    const source=i<28?atlas:i<37?specialists:i<50?reinforcements:i<56?reserveAtlas:frontier;
     const columns=i<28?8:i<37||i>=50?3:5;
-    const keys = (i<28?[i*2,i*2+1]:[i-(i<37?28:i<50?37:50)])
+    const keys = (i<28?[i*2,i*2+1]:[i-(i<37?28:i<50?37:i<56?50:56)])
       .map(index=>spriteCell(source,index%columns,Math.floor(index/columns)));
+    if(i===56||i===59||i===60) keys.push(spriteCell(frontier,i===56?0:i-58,2));
     const [ready] = keys;
     const compose = (x,y,angle) => {
       const frame = makeCanvas(CELL,CELL);
@@ -108,7 +109,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     const [row,column,count]=animationCells.get(i)??[];
     const actionFrames=motionAtlas&&count&&motionAtlas.height>=(row+1)*CELL?
       Array.from({length:count},(_,frame)=>spriteCell(motionAtlas,column+frame,row)):null;
-    const reserveFrames=i>=50&&reserveMotion?
+    const reserveFrames=i>=50&&i<56&&reserveMotion?
       Array.from({length:3},(_,frame)=>spriteCell(reserveMotion,frame,i-50)):null;
     const impact=keys[1]??motion.strikes?.[2]??ready;
     const registration=motion.flying||motion.strikes?0:Math.max(-8,Math.min(8,footing(ready)-footing(impact)));
@@ -117,6 +118,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
       recover:motion.strikes?.[3]??compose(1,0,3)};
   });
   const lookup = (side, art) => {
+    if (art>=29) return fighters[56+side*3+art-29];
     if (art>=26) return fighters[50+side*3+art-26];
     if (art===25) return fighters[49];
     if (art>=19) return fighters[37+side*6+art-19];
@@ -297,7 +299,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (waiting.length>3) waiting.shift();
       }
     }
-    const newFx=reserveCue(kind,talent);
+    const newFx=['CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
     const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
     if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
@@ -317,7 +319,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
-    const duration=wardenEffect||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
+    const duration=wardenEffect||newFx||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const charging=kind==='ARM'||kind==='BOSS_SKILL'&&['QUAKE','OVERLOAD','BLOOD_MOON','ANCHOR','BLOOD_RAM'].includes(talent);
     const simulated=charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
@@ -364,7 +366,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     const y=floorY(unit.y);
     const pose=sprites.lookup(unit.side,unit.art);
     const bounds=pose.bounds;
-    const fit=characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
+    const fit=(unit.identity==='SLIME'&&unit.summoned ? .57 : 1)*characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
     const size=fit*60;
     const formation=formationAt(unit);
     const gate=unit.side===0?-16:336;
@@ -382,7 +384,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
     const choreography=chosen?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    const art=unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
@@ -459,11 +461,28 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     else if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
     else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
+    if(!reduced && unit.identity==='SLIME'){
+      const wave=Math.sin(time*(walking?13:4))*(walking?.13:.045);
+      ctx.scale(1-wave,1+wave);
+    }
+    if(unit.identity==='GYRO'&&!reduced) ctx.translate(0,-2+Math.sin(time*8));
     ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
       reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
       reserve.unitStatus(unit,x,drawY,size,effectTime);
+      if(unit.identity==='GYRO'||unit.identity==='CAPACITOR'){
+        const phase=reduced?0:time*7;
+        fill(x+Math.sin(phase)*6-1,drawY-8+Math.cos(phase)*2,3,1,'#bdffff');
+      }
+      if(unit.sprinting&&walking) for(let i=0;i<3;i++) fill(x-facing*(10+i*2)-5,drawY-5-i*4,9,1,'#dbafffaa');
+      for(const effect of ['burning','poisoned']) if(unit[effect]){
+        const flame=effect==='burning';
+        for(let i=0;i<4;i++){
+          const p=((reduced?0:time*1.4)+i*.25)%1;
+          fill(x+(flame?-1:1)*(5+Math.sin(i*4+p*4)*3),drawY-3-p*16,2,flame?4:2,flame?(i%2?'#ff7347':'#ffdc63'):'#78ff8a');
+        }
+      }
     }
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,false,effectTime);
     if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
@@ -514,7 +533,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
           unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
-        fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
+        if(unit.ammo>0) {
+          for(let i=0;i<3;i++) fill(origin+i*width/3,y+6+extraHeight,width/3-1,1.6,i<unit.ammo?'#ffd677':'#544664');
+        } else fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
       visuals.drawStatus(unit,x,y,size,effectTime);
       if (unit.form===2) {
@@ -526,7 +547,55 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
 
   // Ordinary depletion emits BLOCK only. Mines and prayer bursts have their own break cue.
   const depleted=new Set();
+  function frontierEffect(fx,back,units) {
+    const {kind,x,y,radius}=fx;
+    if(!['CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)) return false;
+    if(back) return true;
+    // Current links use -1 for fixed nodes and -(id+2) for moving gyros.
+    const moving=kind==='CURRENT' && fx.value<=-2;
+    const peer=moving && units.find(u=>u.id===-fx.value-2);
+    if(moving && !peer?.hp) return true;
+    const toX=peer ? peer.x : fx.toX, toY=peer ? floorY(peer.y)-5 : fx.toY;
+    const p=clamp01(fx.age/fx.duration);
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,(1-p)*3);
+    if(kind==='CURRENT' && !radius) {
+      const link=fx.value<0, n=Math.max(3,Math.ceil(Math.hypot(toX-x,toY-y)/7));
+      ctx.beginPath();
+      for(let i=0;i<=n;i++){
+        const t=i/n, d=i===0||i===n?0:Math.sin(73*i+Math.floor((reducedMotion.matches?0:p)*6)+fx.seed);
+        const px=x+(toX-x)*t+d*2, py=y+(toY-y)*t-3-(link?0:7)+d*3;
+        if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+      }
+      ctx.lineWidth=fx.value===1?4:2; ctx.strokeStyle='#328effa8';ctx.stroke();
+      ctx.lineWidth=fx.value===1?1.6:.8;ctx.strokeStyle='#ceffff';ctx.stroke();
+    } else if(kind==='CORE_DROP') {
+      const t=p*(2-p);
+      ctx.drawImage(sprites.lookup(0,31).ready,x+(toX-x)*t-7,y+(toY-y)*t-13-80*p*(1-p),14,14);
+    } else if(kind==='FAN_ARROW') {
+      ctx.translate(x,y-8);ctx.rotate(Math.atan2(toY-y,toX-x));
+      const span=Math.hypot(toY-y,toX-x);
+      ctx.scale(span,1);
+      fill(0,-1,1,2,'#c474ff85');fill(p*.76,-.5,.24,1,'#fff4ff');
+    } else if(kind==='AXE_FLASH') {
+      ctx.translate(x,y-5);ctx.scale(1,.62);
+      ctx.beginPath();ctx.arc(0,0,radius,-2+p*4,1+p*4);
+      ctx.lineWidth=4*(1-p);ctx.strokeStyle='#d186ff';ctx.stroke();
+      ctx.lineWidth=1;ctx.strokeStyle='#fff2ff';ctx.stroke();
+    } else {
+      const slime=kind==='SLIME_POP', r=slime?14:radius;
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5, dx=Math.cos(a)*p*r,dy=Math.sin(a)*p*r;
+        fill(x+dx-1,y+dy-3-(slime?38*p*(1-p):0),2,slime?3:2,slime?'#6cffd7':'#99ffff');
+      }
+      ctx.beginPath();ctx.arc(x,y-3,r*p,0,Math.PI*2);
+      ctx.strokeStyle=slime?'#55ffbb':'#72cfff';ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
   function paintEffect(fx,back,units) {
+    if(frontierEffect(fx,back,units)) return;
     if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
       const holder=units.find(unit=>unit.id===fx.actorId);
       const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
@@ -711,6 +780,9 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true,state.units);
       const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
+      if(!hideUnits) for(const [x,y] of state.nodes??[]) {
+        ctx.drawImage(sprites.lookup(0,31).ready,x-7,floorY(y)-12,14,14);
+      }
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);

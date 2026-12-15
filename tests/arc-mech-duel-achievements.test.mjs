@@ -58,9 +58,16 @@ test('spring requires 20 rabbits, arcane support and a win in the same round',()
     assert.ok(!settleAwards(a,s,{}).includes('spring'));
   }
 });
+test('harmless slime is special and needs no wager win',()=>{
+  const a=createAwards({});
+  const round=state(1,0,1);
+  assert.ok(!settleAwards(a,round,{}).includes('slime'));
+  assert.ok(settleAwards(a,{...round,harmlessSlime:true},{}).includes('slime'));
+  assert.match(awardsView(a,3),/人畜无害的史莱姆/);
+});
 test('pages cover all achievements once, with anonymous hidden rows and bounded navigation',()=>{
   const pages=Array.from({length:4},(_,page)=>awardsView(createAwards({}),page));
-  assert.deepEqual(pages.map(html=>html.match(/<article /g)?.length),[4,4,4,3]);
+  assert.deepEqual(pages.map(html=>html.match(/<article /g)?.length),[4,4,4,4]);
   assert.match(pages[0],/aria-label="上一页" disabled/);
   assert.match(pages[3],/aria-label="下一页" disabled/);
   assert.match(pages[3],/春天是繁殖的季节/);

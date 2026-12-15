@@ -1,10 +1,10 @@
-import { loadSprites, makeArena } from './arena.mjs?v=1.0.22';
+import { loadSprites, makeArena } from './arena.mjs?v=1.0.25';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.24';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.0.25';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
-import { makeGameAudio } from './game-audio.mjs?v=1.0.20';
+import { makeGameAudio } from './game-audio.mjs?v=1.0.25';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -27,6 +27,12 @@ const weatherInfo = {
 };
 const windDirections=['向右','向右下','向下','向左下','向左','向左上','向上','向右上'];
 const skills = {
+  GRENADIER:['快速装填','一次装满 3 发。每次抛射消耗 1 发，对半径 24 内的敌人造成 100% 攻击力伤害，可越过障碍。弹药用尽后开始回复技力。'],
+  GYRO:['感应放电','无普攻。受敌方伤害时，对半径 22 内敌人造成 100% 攻击力伤害。阵亡后留下地面核心，连接陀螺和其他地面核心。每 0.5 秒造成 32% 攻击力伤害，交叉处不叠加。'],
+  CAPACITOR:['聚能过载','固定在前排，普攻击出电弧。吸收全部地面核心，每枚回复 14% 最大生命，并随机电击射程内一名敌人，造成 240% 攻击力伤害。没有地面核心时抛出一枚。'],
+  MINOTAUR:['破阵重劈','锁定远处敌人，蓄力 0.85 秒后冲撞，击飞沿途敌人并造成 104% 攻击力伤害。终点劈砍半径 25，造成 145% 攻击力伤害。'],
+  CENTAUR:['三弦齐射','蓄力 0.72 秒，向三个方向各射一箭。每箭只命中首个目标，造成 125% 攻击力伤害。'],
+  SLIME:['分裂','阵亡后分裂成 3 只小史莱姆。小史莱姆基础生命 15、攻击 4，阵亡后不会再分裂。'],
   SPIDER:['触发自爆','没有普攻。接近可选敌人至 12 场地单位，或被击杀时，在当前位置点燃 1 秒引线。爆炸对周围 32 场地单位内的敌人造成 260% 攻击力伤害。'],
   MORTAR:['区域炮击','固定在原地，向敌军阵地炮击。迷雾中，准星会快速扫查战场，视野半径为 15。锁定后，每隔 0.48 秒落下一发炮弹，共 5 发。每发对半径 18 内的敌人造成 142% 攻击力伤害，同一敌人至多受 3 发影响。炮弹可越过障碍。'],
   SHREDDER:['全向破片扫射','没有普攻。施法期间移速降至 50%，蓄力 1 秒后每 0.25 秒发射一道扇形破片。朝周围随机发射，共 10 次。射程 86，伤害随距离从 120% 攻击力降至 32%。直射破片受地形阻挡。'],
@@ -40,7 +46,7 @@ const skills = {
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
-  ECLIPSE: ['月蚀印记', '主目标沉默 2.55 秒。半径 40 内的其他敌人承受主目标这一击 68% 的伤害，并沉默 1.6 秒。两者的攻击伤害均降低 21%，持续 3 秒。'],
+  ECLIPSE: ['月蚀印记', '主目标沉默 2.55 秒。半径 40 内的其他敌人承受主目标这一击 68% 的伤害，并沉默 1.6 秒。两者均受削弱，攻击伤害降低 21%，持续 3 秒。'],
   ROSE_GUARD: ['花冠护佑', '技力满时治疗一名友军，并为其提供相当于最大生命 18% 的护盾。自身获得两枚环绕花苞，受治疗的另一名友军获得一枚。花苞持续 6.4 秒，触碰敌人时造成伤害。'],
   WILDFIRE: ['日蚀炎柱', '蓄力 0.60 秒后在中心升起半径 14 的火柱，造成 111% 攻击力伤害。随后沿四个方向依次升起半径 12 的火柱，各造成 87% 攻击力伤害。每个敌人最多受击一次。'],
   SOLAR_FIREBALL: ['火球术', '普攻积攒技力。凝聚日焰火球攻击目标，附近敌人承受主目标伤害的 52%。'],
@@ -53,7 +59,7 @@ const skills = {
   ORBITAL_BOMB: ['轨道轰炸', '锁定四个敌方位置，蓄力 1.16 秒后每隔 0.11 秒轰炸一处。每发半径 16，造成 94% 攻击力伤害，同一敌人最多承受两发。'],
   RAGE: ['链式电弧', '电弧最多再弹射三次，每跳范围为 56 场地单位，伤害依次为首击的 62%、49%、36%。'],
   RIME_GUARD: ['霜晶壁垒', '技力满时通过攻击把护盾补至最大生命的 20%。'],
-  VENOM: ['蛇毒刻印', '给目标施加两跳毒伤，每隔 0.67 秒造成一次伤害。'],
+  VENOM: ['蛇毒刻印', '使目标中毒，共两跳，每隔 0.67 秒造成 22% 攻击力伤害。'],
   BLOODAXE: ['血月突袭', '突进并击退主目标 10 场地单位，对命中点半径 45 内的其他敌人造成主目标这一击 42% 的伤害。'],
   BLOOD_RAM: ['血怒冲撞', '锁定紫色路径后向前冲锋，伤害沿途敌人并击飞，短暂打断行动。'],
   EXECUTE: ['晨辉裁决', '蓄力 0.58 秒后横扫前方半径 48 的扇形，造成 155% 攻击力伤害。对生命低于 40% 的敌人额外造成 32% 伤害。'],
@@ -61,7 +67,7 @@ const skills = {
   WARD: ['护卫姿态', '为自己和 45 场地单位内一名没有护盾的友军补充护盾，护盾值为各自最大生命的 14%。'],
   RAM: ['撞击', '击退主目标 10 场地单位，并对命中点半径 41 内的其他敌人造成主目标这一击 42% 的伤害。'],
   PIERCE: ['弹射', '强化射击，伤害提高 25%。在主目标周围 56 场地单位内额外弹射一次，造成主目标这一击 62% 的伤害。'],
-  EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。范围内的敌人会反复受伤。'],
+  EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。敌人持续受伤并陷入燃烧。'],
   AID: ['战地急救', '立即为射程内一名友军回复相当于攻击力 120% 的生命，并清除减速和沉默。随后持续治疗 3 秒，每秒回复约 30%。战斗 45 秒后施放时，治疗量减半。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '蓄力 0.83 秒后，对自身周围半径 58 内的敌人造成 68% 攻击力伤害，并减速 3.2 秒。'],
@@ -69,7 +75,7 @@ const skills = {
   MISSILE_SALVO: ['九联导弹齐射', '原地蓄力 1.25 秒，立刻获得 3 层挡伤护盾，每层完全挡下 1 次伤害。蓄力后分 3 波发射共 9 枚范围导弹。'],
   BULKHEAD: ['展开隔舱', '为附近至多三名没有数值护盾的友军提供相当于各自最大生命 18% 的护盾。'],
   OVERLOAD: ['过载电场', '在敌人脚下留下半径 37 的电场，持续 4.9 秒，每次放电造成 34% 攻击力伤害。'],
-  PYRE: ['日冕封印', '点燃敌人脚下半径 44 的区域，持续 5.2 秒，二阶段延长至 6.7 秒。每次灼烧造成 34% 攻击力伤害。'],
+  PYRE: ['日冕封印', '点燃敌人脚下半径 44 的区域，持续 5.2 秒，二阶段延长至 6.7 秒。每次火场伤害为攻击力的 34%，并施加燃烧。'],
   SHROUD: ['影缚印记', '锁定一名敌人，造成 85% 攻击力伤害并沉默 2.8 秒。可移动时闪到目标身旁。'],
   BLOOD_MOON: ['血月引力', '蓄力 0.83 秒后，使自身周围半径 67 内的敌人朝自己移动 12 场地单位，并造成 47% 攻击力伤害。'],
   DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
@@ -97,11 +103,12 @@ const skills = {
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
+  CENTAUR:['惊弦疾驰','受敌方伤害时移速提升至 420%，持续 1.2 秒。结束后恢复低速，3 秒内不会再次触发。'],
   BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
   FROST:['低温弹头','普攻命中会减速。'],
   ASH_WHEEL:['重伤狂暴','生命降到 45% 时进入狂暴。'],
   RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒。'],
-  VENOM:['遗毒','阵亡后留下持续 6.2 秒的毒雾。'],
+  VENOM:['遗毒','阵亡后留下持续 6.2 秒的毒雾，使敌人中毒。'],
   CLOAK:['幽频伪装','开场隐身 4.8 秒。隐身时可以开火，仍会受到范围伤害。'],
   EXOSUIT:['双模式武装','普攻随机使用机炮单发或五连发机枪。'],
   BUCKSHOT:['开场护盾','入场获得相当于最大生命 16% 的护盾。'],
@@ -120,6 +127,12 @@ const traits={
   EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const summaries = {
+  GRENADIER:'抛射炸药造成范围伤害。弹药打空后，攒满技力补充 3 发。',
+  GYRO:'受击时向周围放电。阵亡后留下地面核心，用电流连接陀螺和其他核心。',
+  CAPACITOR:'固定在前排。吸收地面核心回血并随机电击敌人，没有时抛出一枚。',
+  MINOTAUR:'向后排冲锋，击飞沿途敌人，在终点挥斧劈砍。',
+  CENTAUR:'射出三支散射箭，每箭只命中第一个敌人。',
+  SLIME:'阵亡时分裂成 3 只小史莱姆。',
   SPIDER:'高速贴近敌人，接触或阵亡后点燃引线，{impact|原地自爆}。',
   MORTAR:'对敌方区域{impact|持续炮击}，炮弹从障碍上方越过。',
   SHREDDER:'朝周围随机{impact|发射十轮扇形破片}，近处威力更强。',
@@ -146,7 +159,7 @@ const summaries = {
   ORBITAL_BOMB: '预先标记敌人的位置，再依次{impact|从轨道轰炸}。敌人可以走位躲开。',
   RAGE: '释放{impact|连锁电弧}，弹射到邻近敌人，后续伤害逐渐降低。',
   RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时{control|减速}攻击者。',
-  VENOM: '给敌人施加{impact|持续毒伤}，阵亡时留下毒雾。',
+  VENOM: '给敌人施加{impact|中毒}，阵亡时留下毒雾。',
   BLOODAXE: '{mobility|突进}后横扫敌群，并{impact|击退}主目标。',
   BLOOD_RAM: '{mobility|蓄力冲撞}，击飞沿途敌人并打断行动。',
   EXECUTE: '横扫面前的扇形区域，对残血敌人造成{impact|额外伤害}。',
@@ -154,7 +167,7 @@ const summaries = {
   WARD: '给自己和身边的友军补充{ward|护盾}。',
   RAM: '冲撞并{impact|击退}主目标，波及附近敌人。',
   PIERCE: '强化射击，并向主目标附近的敌人{impact|弹射}。',
-  EMBER: '在目标脚下留下{impact|灼烧区}。',
+  EMBER: '在目标脚下留下{impact|燃烧区}。',
   AID: '立即{care|救治伤员}并清除减速和沉默，随后持续治疗 3 秒。',
   JAM: '{control|沉默}敌人，打断正在蓄力的技能。',
   ANCHOR: '展开力场，伤害并{control|减速}附近敌人。',
@@ -190,6 +203,7 @@ const summaries = {
   FIELD_TURRET: '架在原地的{impact|自动连射炮塔}。',
 };
 const traitSummaries = {
+  CENTAUR:'受击后短暂疾驰，随后恢复慢速。',
   PHASE_GUARD: '初次折跃时获得{ward|挡伤护幕}，受击时消耗护幕来抵消伤害。',
   QUAKE: '开场获得{ward|护盾}，进入第二阶段后，近战普攻会连击。',
   VOLLEY: '普通攻击也会向另一名敌人发射{impact|副弹}。',
@@ -230,6 +244,7 @@ const backgrounds = [
     24:'重装外骨骼兵负责维持小队火力网，信标一落地就开始接收友军坐标。',
     26:'机械蜘蛛最初清理工坊底部的狭窄管线，军团给它换上了定时爆破核心。',
     27:'迫击炮台沿用边境信标的瞄准系统，一座炮台就能覆盖整段狭道。',
+    29:'他的背包只有三个弹位，第四个留给了午饭。',30:'它的转轴停下时，线圈才刚刚苏醒。',31:'拆下来的旧核心，在它眼里都是备用电池。',
     28:'粉碎机靠一对侧翼推进器悬停，装甲夹层下藏着一整圈破片发射孔。',
   },
   {
@@ -259,6 +274,7 @@ const backgrounds = [
     24:'虚空水母漂出裂隙后，总能让靠近它的敌人迷失方向。',
     26:'土石魔偶用断墙的基石重塑双臂，走到哪里都带着一截城垣。',
     27:'风暴元素从山口聚起。它每次喘息，都能把云底压得更低。',
+    29:'号角吹响之前，牛头人已经盯上了阵后的旗手。',30:'她的第一支箭飞出山谷时，马蹄声还在山巅回荡。',31:'村民找来三个瓶子，才装回那只掉在地上的小家伙。',
     28:'血武士把军旗缠在刀鞘上，等对手出招时才露出锋刃。',
   },
 ];
@@ -1091,14 +1107,62 @@ function showRestart() {
   };
 }
 
+const statuses={
+  抓住:'短时间内无法行动并持续受伤。',
+  削弱:'月蚀使攻击伤害降低 21%，持续 3 秒。',
+  拉向:'将敌人强制拉近，改变其位置。',
+  打断:'正在进行的动作被中止，后续效果可能无法触发。',
+  击飞:'短暂离地，移动和攻击被打断，落地后恢复行动。',
+  禁锢:'无法主动移动，仍可攻击和施法。',
+  沉默:'无法发动主动技能，部分正在蓄力的技能会被打断。',
+  减速:'移动速度降低 32%，攻击间隔延长 20%。',
+  击退:'被推离攻击者，位移受场地边界限制。',
+  眩晕:'暂时无法移动、攻击或施法。',
+  吸附:'被持续拉向效果中心。',
+  燃烧:'每秒受到来源攻击力 12% 的伤害，离开火场后最多再结算 3 次。',
+  中毒:'每 0.67 秒受到来源攻击力 22% 的伤害，持续 2 跳。毒雾会刷新中毒。'
+};
+const statusPattern=new RegExp('('+Object.keys(statuses).join('|')+')','g');
 function describeMechanic(element, phrase) {
-  const parts = phrase.split(/\{(\w+)\|([^}]+)\}/g);
-  element.replaceChildren(parts[0]);
-  for (let i=1; i<parts.length; i+=3) {
-    const emphasis = document.createElement('strong');
-    emphasis.dataset.effect = parts[i];
-    emphasis.textContent = parts[i+1];
-    element.append(emphasis,parts[i+2]);
+  const parts=phrase.replaceAll('束缚','禁锢').replaceAll('灼烧','燃烧').split(/\{(\w+)\|([^}]+)\}/g);
+  element.replaceChildren();
+  function write(parent,text) {
+    for(const word of text.split(statusPattern)) {
+      if(!Object.hasOwn(statuses,word)) { parent.append(word); continue; }
+      const link=document.createElement('button');
+      link.className='status-link';
+      link.textContent=word;
+      link.dataset.status=word;
+      link.onclick=()=>{
+        const bubble=content.querySelector('.status-bubble');
+        const same=bubble?.anchor===link;
+        bubble?.remove();
+        if(same) return;
+        const note=document.createElement('span');
+        note.className='status-bubble';
+        note.setAttribute('role','status');
+        note.textContent=statuses[word];
+        note.anchor=link;
+        content.append(note);
+        const origin=content.getBoundingClientRect();
+        const rect=link.getBoundingClientRect(), box=dialog.getBoundingClientRect();
+        note.style.left=Math.max(box.left+10,Math.min(box.right-note.offsetWidth-10,rect.left-note.offsetWidth/2+rect.width/2))-origin.left+'px';
+        note.style.top=(rect.top-note.offsetHeight-7<box.top?rect.bottom+6:rect.top-note.offsetHeight-7)-origin.top+'px';
+        note.onclick=()=>note.remove();
+        link.onblur=()=>note.remove();
+        if(document.activeElement!==link) link.focus({preventScroll:true});
+        dialog.onscroll=()=>note.remove();
+      };
+      parent.append(link);
+    }
+  }
+  write(element,parts[0]);
+  for(let i=1;i<parts.length;i+=3) {
+    const emphasis=document.createElement('strong');
+    emphasis.dataset.effect=parts[i];
+    write(emphasis,parts[i+1]);
+    element.append(emphasis);
+    write(element,parts[i+2]);
   }
 }
 
@@ -1118,7 +1182,7 @@ function showUnit(unit, side) {
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   const engineer = unit.identity==='ENGINEER';
-  const noBasic = ['SPIDER','SHREDDER','STORM'].includes(unit.identity);
+  const noBasic = ['GYRO','SPIDER','SHREDDER','STORM'].includes(unit.identity);
   const stats = [
     ['health','最大生命',number.format(unit.maxHp),'单位满血时的生命值。战场血条按 60 点生命一格划分。'],
     ['attack','攻击',engineer?'—':statNumber.format(unit.attack),'普通攻击和技能倍率使用的基础攻击力。'],
@@ -1196,7 +1260,7 @@ function showUnit(unit, side) {
     const [heading,detail]=traits[unit.identity];
     addEntry(heading,detail,traitSummaries[unit.identity],'被动技能');
   }
-  if (unit.role===0 && usesCharge && !['QUAKE','BULWARK','RIME_GUARD','EXECUTE','GOLEM'].includes(unit.identity)) {
+  if (unit.role===0 && usesCharge && !['QUAKE','BULWARK','RIME_GUARD','EXECUTE','GOLEM','CAPACITOR'].includes(unit.identity)) {
     addEntry('开场护盾','入场时获得相当于最大生命 16% 的护盾。',null,'被动技能');
   }
   if (unit.phases>1) {
@@ -1721,7 +1785,7 @@ async function decode(path) {
 
 try {
   const resources=[
-    import('./engine.mjs?v=1.0.13'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.0.25'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
@@ -1731,7 +1795,7 @@ try {
     decode('./assets/treasure-chest.webp?v=pixel-grid'),
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
-    decode('./assets/rabbit-idle.png'),
+    decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png'),
     decode('./assets/logo-pixel.webp'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
@@ -1744,14 +1808,14 @@ try {
     byId('load-percent').textContent=value+'%';
   }
   let completed=0;
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle] = await Promise.all(resources.map(async task=>{
+  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier] = await Promise.all(resources.map(async task=>{
     const result=await task;
     report(Math.floor(++completed*100/(resources.length+1)));
     return result;
   }));
   caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier);
   arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
   showcase.prepend(sprites.portrait(0,4));

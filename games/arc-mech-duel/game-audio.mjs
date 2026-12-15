@@ -3,6 +3,7 @@ const key='arc-mech-duel:audio';
 const defaults={music:70,effects:75};
 
 const combatSounds={
+  CURRENT:'shock', CORE_DROP:'summon', AXE_FLASH:'heavy', FAN_ARROW:'gale', SLIME_POP:'heal',
   SWING:'swipe', DASH:'dash', ARROW:'shot', RUNE:'rune', HEAL:'heal',
   HIT:'hit', CRIT:'critical', BLOCK:'shield', FALL:'fall', FROST:'frost',
   WINDUP:'charge', CAST:'cast', SIGNATURE:'signature', BOSS_SKILL:'boss',

@@ -1084,3 +1084,16 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 @keyframes duel-light { 50% { color:#fff9dc; text-shadow:0 0 8px #ffb035,0 0 3px #ffba51; } }
 @keyframes marker-in { from { transform:translateY(-5px) scale(.7); opacity:0; } 70% { transform:scale(1.1); } }
 @keyframes panel-glint { 35%,100% { transform:translateX(100%); } }
+
+#dialog-content button.status-link {
+  display:inline; margin:0; padding:0; min-height:0; border:0; background:none; box-shadow:none; clip-path:none; user-select:none;
+  color:#dab4ff; font:inherit; text-decoration:underline dotted 2px; text-underline-offset:3px;
+}
+#dialog-content button.status-link[data-status=燃烧] {color:#ffac75}
+#dialog-content button.status-link[data-status=中毒] {color:#96efae}
+#dialog-content .status-bubble {
+  position:absolute; z-index:4; padding:8px 10px; max-width:min(230px,70vw);
+  border:1px solid #efc684; background:#1a1229f7; color:#fff1ca; font-size:.86rem;
+  line-height:1.5; box-shadow:0 3px 0 #100a1c; border-radius:5px;
+}
+.award-icon.slime {background:url('./assets/frontier.png') 100% 50% / 300% auto no-repeat,linear-gradient(#254755,#221932); image-rendering:pixelated}
