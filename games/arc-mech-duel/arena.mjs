@@ -1,4 +1,4 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.1.0';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.1.1';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.0.22';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.0.2';

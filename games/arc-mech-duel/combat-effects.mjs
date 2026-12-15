@@ -1,4 +1,4 @@
-import {paintBadges} from './status-icons.mjs?v=1.1.0';
+import {paintBadges} from './status-icons.mjs?v=1.1.1';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
 import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
