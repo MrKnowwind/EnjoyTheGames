@@ -370,7 +370,7 @@ function showConsent(onAccept=enter) {
     '<p>本游戏使用虚拟金币，不提供真钱交易、提现或具有现实价值的奖品。</p>'+
     '<label><input id="age" type="checkbox">我已达到居住地的法定博彩年龄。</label>'+
     '<label><input id="terms" type="checkbox">我已阅读并接受游戏条款及免责声明，仅使用虚拟金币参与模拟竞猜。</label>'+
-    '<div><button data-close>返回</button><button id="accept" class="primary" disabled>进入竞技场</button></div>');
+    '<button id="accept" class="primary" disabled>进入竞技场</button>');
   content.onchange = () => { byId('accept').disabled = !byId('age').checked || !byId('terms').checked; };
   byId('accept').onclick = () => {
     consent = true;

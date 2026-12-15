@@ -694,6 +694,7 @@ dialog[data-view="shop"] #dialog-content { grid-template-columns:minmax(0,1fr); 
   .shop-items p { font-size:.75rem; line-height:1.38; }
 }
 #dialog-content { position:relative; display: grid; gap: 10px; }
+#dialog-content #accept { justify-self:center; width:min(12em,100%); margin-top:.3em; }
 #dialog-content label { display: flex; gap: .6em; align-items: start; padding: .5em; border: 1px solid var(--border); background: #543854; }
 #dialog-content ul { padding-inline-start: 1.3rem; }
 #dialog-content button + button { margin-inline-start: .4rem; }
