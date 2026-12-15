@@ -51,6 +51,41 @@ export function makeThreatEffects(ctx,reduced) {
     ctx.closePath();
   }
 
+  function fanArrow(span,p) {
+    const quiet=reduced();
+    const head=span*(quiet?1:Math.min(1,p/.4));
+    const length=Math.min(head,18), tail=Math.max(0,head-65*(1-p));
+    const at=f=>head-length*f;
+    const h=Math.min(3,length*.32);
+    path([[tail,0],[at(.55),-h],[head,0],[at(.55),h]],'#aa43ff85');
+    line(tail,0,head,0,'#f4baff',1.6);
+    for(const sign of [-1,1]){
+      path([[at(1),sign*h],[at(.65),sign*h*.74],[at(.48),0],[at(.83),0]],'#e69cff');
+      path([[head,0],[at(.48),sign*h],[at(.34),0]],sign<0?'#ffffea':'#ffbf66');
+    }
+    line(at(.86),0,head,0,'#fff9ff');
+    if(p<.4 || quiet) return;
+    const t=(p-.4)/.6;
+    for(const sign of [-1,1]){
+      const y=sign*(1+7*t);
+      path([[span-h*.55,0],[span-h*1.1,y*.55],[span-h*.55,y],[span,y*.55]],'#fff4be');
+      if(span>3) gem(Math.max(1,span-3-8*t),sign*(2+4*t),1-t,'#f7bcff');
+    }
+  }
+
+  function fanLane(span,r,p) {
+    const tip=span*p;
+    path([[0,0],[span,-r],[span,r]],'#af54ff30');
+    line(0,0,span,0,'#d38aff',1.3);
+    line(0,0,tip,0,'#ffe2ff',1);
+    for(const sign of [-1,1]){
+      line(0,0,span,sign*r,'#ca7dff99',.65);
+      if(!reduced()) line(0,sign*9*(1-p),Math.min(10,span),0,'#ffdaa9',1);
+    }
+    if(!reduced()) gem(tip,0,1.6,'#fff2ff');
+    if(span>8) path([[span-6,-r],[span,0],[span-6,r]],null,'#ffdcaa',1.2);
+  }
+
   function drawWarning(area,overlap=false) {
     const {shape,x,y,toX,toY,halfAngle,radius,side,progress,talent}=area;
     const color=colors[side]||colors[0];
@@ -62,6 +97,11 @@ export function makeThreatEffects(ctx,reduced) {
       ctx.rotate(Math.atan2(dy,dx));
       if (shape==='LINE') {
         const span=Math.hypot(dx,dy);
+        if (talent==='CENTAUR') {
+          fanLane(span,radius,progress);
+          ctx.restore();
+          return;
+        }
         if (talent==='DUSK_SHOT') {
           railLane(span,radius);
           ctx.fillStyle=color+'19'; ctx.fill();
@@ -502,5 +542,5 @@ export function makeThreatEffects(ctx,reduced) {
     ctx.restore();
     return !isDirected;
   }
-  return {drawWarning,drawPerformance};
+  return {drawWarning,drawPerformance,fanArrow};
 }

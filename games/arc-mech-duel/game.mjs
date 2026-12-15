@@ -1,5 +1,5 @@
 import {badgeImage,badges} from './status-icons.mjs?v=1.1.1';
-import { loadSprites, makeArena } from './arena.mjs?v=1.1.1';
+import { loadSprites, makeArena } from './arena.mjs?v=1.1.5';
 import { paintShutter } from './battlefield.mjs?v=1.0.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';

@@ -3024,3 +3024,17 @@ test("both expanded rosters can be drafted and cast their signature skills", () 
     assert.ok(events.has(cue), cue);
   }
 });
+
+test("centaur arrowhead stops at the first contact and its trail stays inside the lane",()=>{
+  const xs=[];
+  const ctx={beginPath(){},closePath(){},moveTo(x){xs.push(x)},lineTo(x){xs.push(x)},fill(){},stroke(){}};
+  for(const reduced of [false,true]){
+    const fx=makeThreatEffects(ctx,()=>reduced);
+    for(const span of [4,120]){
+      xs.length=0;
+      fx.fanArrow(span,.4);
+      assert.equal(Math.max(...xs),span);
+      assert.ok(Math.min(...xs)>=0);
+    }
+  }
+});
