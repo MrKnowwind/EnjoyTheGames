@@ -225,8 +225,8 @@ test("eclipse boosts attack and movement while sandstorm speed follows the wind"
     assert.ok(Math.hypot(eclipse.units[index].x-unit.x,eclipse.units[index].y-unit.y)>plain);
     const direction=dx*Math.cos(sandstorm.windAngle)+dy*Math.sin(sandstorm.windAngle);
     const windy=Math.hypot(sandstorm.units[index].x-unit.x,sandstorm.units[index].y-unit.y);
-    if (direction>.1) downwind ||= windy>plain;
-    if (direction<-.1) upwind ||= windy<plain;
+    if (direction>.1) downwind ||= Math.abs(windy-plain-.35*direction)<.001;
+    if (direction<-.1) upwind ||= Math.abs(windy-plain-.35*direction)<.001;
   }
   assert.ok(downwind && upwind);
 });
