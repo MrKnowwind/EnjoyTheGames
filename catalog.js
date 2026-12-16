@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "fortune-paws",
+    title: "天才接宝",
+    category: "街机",
+    description: "捧着金边大碗跑遍御花园，躲开刺球和火焰，达成十二连击开启双倍宝雨。",
+    cover: "./games/fortune-paws/cover.webp",
+    orientation: "portrait",
+  },
+  {
     id: "relic-scruboria",
     title: "化石探秘",
     category: "休闲",

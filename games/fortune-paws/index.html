@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>天才接宝</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#883422;color:#591f18;font:900 min(4.2vw,2.45vh) system-ui,"Microsoft Yahei";overflow:hidden;--gold:#ffcf53}
+canvas,#fx,#veil{position:absolute;inset:0;width:100%;height:100%}
+#fx,#veil{pointer-events:none}
+#veil{background:linear-gradient(#74242cbc,transparent 34%,transparent 61%,#61122bc9)}
+[hidden]{display:none!important}
+main{width:min(100vw,60vh);position:absolute;inset:0;margin:auto;text-align:center;pointer-events:none}
+button,article{pointer-events:auto}
+button{font:inherit;border:.16em solid #702818;border-radius:2em;background:#fff3cd;color:#702818;padding:.54em 1em;box-shadow:inset 0 -.18em #f6ba61,0 .22em #702818;cursor:pointer}
+button:active{transform:translateY(.13em)}
+.go{color:#fff9cc;background:linear-gradient(#ff6b36,#db2024);box-shadow:inset 0 0 0 .11em var(--gold),0 .17em #651f1a;font-size:1.4em;min-width:8em;text-shadow:0 .09em #861d22}
+nav{position:absolute;top:2%;right:3%;display:flex;gap:.4em}
+nav button,#close{padding:.42em .7em}
+#record,#life{position:absolute;left:3%;top:2.3%;border:2px solid #ffcf53}
+.pill{color:#ffefb6;background:#5a2020ee;padding:.43em .8em;border-radius:2em;display:inline-block}
+h1{font-size:3.48em;font-weight:1000;position:absolute;top:11%;margin:0;width:100%;letter-spacing:-.075em;color:#ffe174;-webkit-text-stroke:.136em #7a2113;paint-order:stroke fill;text-shadow:0 .088em #b63015,0 .15em #732016;transform:rotate(-5deg) skew(-6deg)}
+h1 span{color:#fff4cd}
+#sub{position:absolute;top:25%;left:50%;transform:translateX(-50%);letter-spacing:.28em;white-space:nowrap;font-size:.83em}
+#actions{position:absolute;width:100%;bottom:5%;display:grid;gap:1em;justify-items:center}
+#score{font-size:2em;color:#fff3bd;text-shadow:0 .09em #561e17;line-height:1.1}
+#top{padding-top:3.6%;background:linear-gradient(#5c1725dc,transparent);height:18%}
+#life{color:#ff7369;letter-spacing:.1em}
+#status{margin-top:.45em;font-size:.84em}
+#hint{position:absolute;bottom:4%;left:3%;max-width:68%;font-size:.87em}
+#burst{position:absolute;bottom:3%;right:4%;background:var(--gold);width:4.4em;height:4.4em;border-radius:50%;padding:0}
+#burst:disabled{background:#c6c5b6}
+#modal{position:absolute;inset:0;display:grid;place-items:center;background:#3712219c}
+article{width:min(92vw,22em);padding:1.4em 1em;border:.23em solid #863521;box-shadow:inset 0 0 0 .23em #ffc555,0 .4em #571922;border-radius:1.55em;text-align:center;background:#fff3cb;position:relative}
+#close{position:absolute;right:.6em;top:.6em}
+h2{margin:.1em 0 .58em;font-size:1.57em}
+#copy{line-height:1.76;margin-bottom:1em}
+b{color:#c53321;font-size:1.35em}
+#back{margin-top:1em}
+#fx{overflow:hidden}
+#fx span{position:absolute;white-space:nowrap;font-size:1.26em;color:#fff6aa;-webkit-text-stroke:.23em #702818;paint-order:stroke fill;animation:rise .81s ease-out forwards}
+@keyframes rise{from{transform:translate(-50%,-100%) scale(.74)}30%{transform:translate(-50%,-180%) scale(1.22)}to{transform:translate(-50%,-330%);opacity:0}}
+#meter{width:39%;margin:.35em auto;border-radius:1em;background:#672a28a1;overflow:hidden}
+#time{height:.26em;background:#ffeb70}
+@media(min-aspect-ratio:3/4){main{width:min(94vw,89vh)}}
+</style>
+<canvas></canvas><div id="veil"></div><div id="fx"></div>
+<main>
+<section id="home"><div id="record" class="pill"></div><h1>天才<span>接宝</span></h1><div class="pill" id="sub">✦ 御 花 园 奇 遇 ✦</div>
+<div id="actions"><button class="go" id="start">开 始 接 宝</button><button id="rules">玩法图鉴</button></div></section>
+<section id="hud" hidden><div id="top"><div id="score"></div><div id="life" class="pill"></div><div id="status" class="pill"></div><div id="meter"><div id="time"></div></div></div><div id="hint" class="pill"></div><button id="burst">冲刺</button></section>
+<nav><button id="music">♫ 开</button><button id="pause" hidden>Ⅱ</button></nav>
+</main>
+<div id="modal" hidden><article><button id="close">✕</button><h2 id="title"></h2><div id="copy"></div><button id="ok" class="go"></button><br><button id="back">返回庭院</button></article></div><script src="./game.js"></script></html>
