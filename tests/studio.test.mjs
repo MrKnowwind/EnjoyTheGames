@@ -4,6 +4,13 @@ import {expedition} from '../games/relic-scruboria/engine.mjs';
 import {pose} from '../games/posepoppia/engine.mjs';
 import {route} from '../games/aqua-routevella/engine.mjs';
 import {access} from 'node:fs/promises';
+import {mount as relic} from '../games/relic-scruboria/engine.mjs';
+import {mount as aqua} from '../games/aqua-routevella/engine.mjs';
+import {mount as puppet} from '../games/posepoppia/engine.mjs';
+
+test('Each compiled game exposes its native view entry point',()=>{
+  for(const start of [relic,aqua,puppet])assert.equal(typeof start,'function');
+});
 
 test('All three game entries have runtime and artwork',async()=>{
   for(const id of ['posepoppia','aqua-routevella','relic-scruboria'])

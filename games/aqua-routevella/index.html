@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>水路奇岛</title>
 <link rel="preload" as="image" href="title.webp">
-<link rel="stylesheet" href="../../assets/studio.css">
+<link rel="stylesheet" href="../../assets/studio.css?v=2">
 </head>
 <body style="--base:#057fbe">
-<main><canvas width="800" height="1440" aria-label="水路奇岛"></canvas><nav></nav>
+<main><canvas width="800" height="1440" aria-label="水路奇岛"></canvas>
 <div id="loading"><img src="title.webp" alt="水路奇岛"><span>正在准备…</span></div></main>
-<dialog><section></section></dialog>
+
 <script type="module">
-import('./game.mjs').catch(error=>{
+import('./game.mjs?v=2').catch(error=>{
  console.error(error);
  document.querySelector('#loading span').innerHTML='<button onclick="location.reload()">加载失败，点击重试</button>';
 });
