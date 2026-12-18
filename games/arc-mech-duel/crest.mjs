@@ -572,3 +572,148 @@ export function loadingMark(canvas){
     g.drawImage(badge,90,14);
   };
 }
+
+// Each leaf is painted once on its own pixel grid. The right leaf mirrors the lock teeth.
+const seam=y=>320+round((156-y)/6)+(abs(y-156)<44?0:abs(y-156)%48<18?6:0);
+function doorLeaf(magic){
+  const c=surface(360,312),g=c.getContext('2d'),p=magic?warm:cool;
+  const bar=(x,y,w,h,color)=>px(g,x,y,color,w,h);
+  const line=(x,y,u,v,color,w=1)=>{
+    const n=max(abs(x-u),abs(y-v),1);
+    for(let i=0;i<=n;i++)bar(x+(u-x)*i/n,y+(v-y)*i/n,w,w,color);
+  };
+  const disk=(x,y,r,color)=>{
+    for(let j=-r;j<=r;j++){
+      const k=Math.floor(Math.sqrt(r*r-j*j));
+      bar(x-k,y+j,2*k+1,1,color);
+    }
+  };
+  function stud(x,y){
+    disk(x,y,4,ink);disk(x,y-1,3,'#9c6849');bar(x-2,y-3,4,1,ivory);bar(x-1,y-1,3,1,ink);
+  }
+  function jewel(x,y,r){
+    for(const [k,color] of [[r,ink],[r-2,gold],[r-4,p[1]],[r-5,p[7]]])gem(g,x,y,k,color);
+    gem(g,x-1,y-2,2,p[8]);
+  }
+  bar(0,0,360,312,p[0]);
+  const X=153,Y=156;
+  if(!magic){
+    // Stepped armour, recessed vents and brass rails.
+    for(let y=-3;y<312;y+=53){
+      for(const [j,color] of [[0,p[3]],[2,p[1]],[6,p[2]]]){
+        polygon(g,color,[0,y+j,251,y+j,270-j,y+18,270-j,y+48-j,0,y+48-j]);
+      }
+      bar(0,y+1,250,1,p[4]);bar(0,y+46,267,3,ink);
+      for(let i=0;i<6;i++){
+        const x=8+i*7;
+        line(x,y+33,x+10,y+14,ink,4);line(x,y+34,x+10,y+15,p[3]);
+      }
+      stud(63,y+11);stud(241,y+36);
+    }
+    for(const y of [32,274]){
+      bar(0,y-5,282,15,ink);bar(0,y-3,276,10,'#73483a');
+      bar(0,y-3,274,2,ivory);bar(0,y+1,276,2,gold);
+      for(let x=12;x<265;x+=35)stud(x,y);
+    }
+    for(let i=0;i<24;i++){
+      const a=PI*i/12;
+      const loc=(r,b)=>[X+round(r*cos(a+b)),Y+round(r*sin(a+b))];
+      polygon(g,ink,[...loc(98,-.11),...loc(115,-.08),...loc(115,.08),...loc(98,.11)]);
+      polygon(g,p[3],[...loc(98,-.09),...loc(112,-.06),...loc(112,.06),...loc(98,.09)]);
+      line(...loc(112,-.06),...loc(112,.06),p[4]);
+    }
+  }else{
+    // A pointed vault with violet glass and a radiating rose window.
+    for(let x=8;x<320;x+=35){
+      for(let j=0;j<4;j++){
+        const h=18+j*4;
+        polygon(g,[p[3],p[0],p[2],p[1]][j],[x+j*2,64,x+16,h,x+32-j*2,64,x+32-j*2,248,x+16,312-h,x+j*2,248]);
+      }
+      for(let y=74;y<270;y+=44)gem(g,x+16,y,3,p[3]);
+    }
+    for(let i=0;i<16;i++){
+      const a=i*PI/8;
+      const at=(r,b)=>[X+round(r*cos(a+b)),Y+round(r*sin(a+b))];
+      const r=i%2?114:138;
+      for(let j=0;j<3;j++){
+        let w=.136-.023*j;
+        polygon(g,[gold,p[0],p[3]][j],[...at(84,0),...at(104,-w),...at(r-5*j,0),...at(104,w)]);
+      }
+      line(...at(94,0),...at(r-6,0),p[5]);
+      gem(g,...at(r,0),3,ivory);
+    }
+    for(const x of [18,275]){
+      for(const [w,color] of [[8,ink],[6,'#956073'],[4,p[2]],[1,gold]])bar(x-w,0,w*2,312,color);
+      for(const y of [52,156,260])jewel(x,y,12);
+    }
+  }
+  for(const [r,color] of [[103,ink],[100,'#865249'],[98,gold],[97,p[1]],[90,p[3]],[88,ink],[84,p[2]],[81,p[0]],[71,p[3]],[70,p[1]]]) disk(X,Y,r,color);
+  for(let i=0;i<96;i++){
+    const a=PI*i/48;
+    const at=r=>[X+round(cos(a)*r),Y+round(sin(a)*r)];
+    line(...at(i%4?92:90),...at(95),i%4?p[3]:ivory);
+    if(i%12===0)jewel(...at(87),9);
+    if(i%12===6)stud(...at(92));
+    if(i%3===0)line(...at(74),...at(78),p[3]);
+  }
+  // Fine tooling marks on the dark faces.
+  for(let i=0;i<1650;i++){
+    let x=i*101%309,y=(i*149+Math.floor(i*i/97))%312;
+    bar(x,y,1+i%4,1,i%2?'#07081c25':'#fff1ca12');
+  }
+  g.drawImage(profile(magic),X-60,Y-56);
+  for(let y=0;y<312;y++){
+    const end=magic?640-seam(y):seam(y);
+    g.clearRect(end,y,360-end,1);
+    for(const [n,color] of [[24,ink],[22,'#996346'],[21,p[2]],[17,p[3]],[15,p[0]],[9,gold],[8,'#7a4744'],[5,ink],[3,p[7]],[1,p[8]]])bar(end-n,y,n,1,color);
+    if(y%12<7)bar(end-13,y,2,1,p[7]);
+  }
+  for(const y of [4,9,301,306])bar(0,y,280,2,y%2?gold:p[3]);
+  return c;
+}
+
+export const latchTime=.39,gateDuration=1.21;
+export function createGate(canvas){
+  const leaves=[doorLeaf(false),doorLeaf(true)],badge=seal();
+  const g=canvas.getContext('2d');
+  g.imageSmoothingEnabled=false;
+  return t=>{
+    const close=clamp(t/latchTime),open=clamp((t-.69)/(gateDuration-.69));
+    const gap=round(360*(1-close*close*(1.5-.5*close)+open*open*(2-open)));
+    canvas.style.setProperty('--veil',String(clamp((close-open)*1.08)));
+    const age=t-latchTime,impact=age<0?0:Math.exp(-age*14);
+    g.clearRect(0,0,640,312);
+    for(let i=0;i<2;i++){
+      const p=i?warm:cool;
+      g.save();g.translate(i?640:0,0);g.scale(i?-1:1,1);g.translate(-gap,0);
+      g.drawImage(leaves[i],0,0);
+      // A ratchet advances along the dial, followed by a short light trail.
+      for(let j=0;j<8;j++)for(let k=0;k<16;k++){
+        const a=j*PI/4+.75*close-.54*open-k*.016;
+        px(g,152+round(84*cos(a)),155+round(84*sin(a)),k<3?p[8]:k<10?p[7]:p[3],3,3);
+      }
+      for(const d of [-1,1]){
+        const y=156+d*round(42+76*(1-arrive((age+.08)/.16)+arrive(open*4)));
+        const x=i?640-seam(y):seam(y);
+        gem(g,x-12,y,9,ink);gem(g,x-12,y,7,gold);gem(g,x-12,y,5,p[2]);gem(g,x-12,y,3,p[8]);
+      }
+      g.restore();
+    }
+    if(age<0||open>=.24)return;
+    g.save();
+    g.globalAlpha=clamp(1-open/.24);
+    const v=round(4*recoil(age));
+    g.drawImage(badge,282,129+v);
+    const length=round(155*arrive(age/.17));
+    for(let j=30;j<length;j++)for(const d of [-1,1]){
+      const y=156+d*j,w=1+round(7*impact+3*(j/length)**5);
+      px(g,seam(y)-w,y,'#ffdb8477',w*2);px(g,seam(y)-1,y,'#fffde1',2);
+    }
+    for(let i=0;i<20;i++){
+      const a=i*2.4,l=34+arrive(age/.4)*(27+i%6*9);
+      const x=320+round(cos(a)*l),y=156+round(sin(a)*l+age*age*132);
+      gem(g,x,y,i%3?1:2,i%3?ivory:i%2?cool[8]:warm[5]);
+    }
+    g.restore();
+  };
+}

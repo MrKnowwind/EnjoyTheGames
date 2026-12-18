@@ -573,11 +573,11 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 }
 @keyframes verdict-reward { from { opacity:0; transform:translateY(4px) scale(.78); } 56% { opacity:1; transform:translateY(-2px) scale(1.13); } to { opacity:1; transform:none; } }
 @keyframes verdict-leave { to { opacity:0; transform:translateY(4px) scale(1,.88); } }
-#shutters { position:absolute; inset:4px; z-index:4; overflow:hidden; pointer-events:none; }
-.shutter { position:absolute; inset:0; overflow:hidden; }
-.shutter canvas { width:100%; height:100%; border:0; }
-.shutter.mechanical { transform:translateX(calc(-1 * var(--shutter-travel))); }
-.shutter.arcane { transform:translateX(var(--shutter-travel)); }
+#shutters {
+  position:fixed; inset:0; z-index:100; width:100%; height:100%;
+  image-rendering:pixelated; object-fit:contain; touch-action:none;
+  background:rgb(13 11 27 / var(--veil,0));
+}
 .match-panel { min-width: 0; display: grid; align-content: start; gap: 8px; }
 #teams { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 .team { --faction: var(--mint); --frame: #7495ae; --team-panel: #1e293b; display: grid; grid-template-rows: auto 1fr auto; gap: .35rem; border: 1px solid var(--frame); background: var(--team-panel); padding: .42rem .48rem .48rem; min-width: 0; clip-path: var(--cut); }

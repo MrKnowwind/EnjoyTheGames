@@ -1,4 +1,4 @@
-import {tether, halo, orbit, facets} from './visuals.mjs?v=1.2.1';
+import {tether, halo, orbit, facets} from './visuals.mjs?v=1.2.2';
 const PI = Math.PI;
 const TAU = 2*PI;
 const clamp = value => Math.min(1,Math.max(0,value));

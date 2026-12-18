@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.2.1">
+  <link rel="stylesheet" href="./game.css?v=1.2.2">
 </head>
 <body>
+<canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
 <main>
   <section id="loading" class="entry">
     <div class="loading-emblem"><canvas id="forge" width="256" height="82" aria-hidden="true"></canvas><strong>械术对决</strong></div>
@@ -31,7 +32,7 @@
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.2.1</small>
+    <small class="version">v1.2.2</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -83,10 +84,6 @@
         <span id="verdict-summary"><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong><span id="verdict-seals" hidden><i class="seal-icon" aria-hidden="true"></i><strong></strong></span></span>
         <span class="verdict-balance">余额 <b id="verdict-balance"></b></span>
       </output>
-      <div id="shutters" aria-hidden="true" hidden>
-        <div class="shutter mechanical"><canvas width="320" height="156"></canvas></div>
-        <div class="shutter arcane"><canvas width="320" height="156"></canvas></div>
-      </div>
     </div>
       <div id="item-drawer" hidden>
         <button type="button" id="drawer-toggle" aria-controls="item-bar" aria-expanded="true">收起道具</button>
@@ -133,6 +130,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.2.1"></script>
+<script type="module" src="./game.mjs?v=1.2.2"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
-import {mineArt, seal} from './visuals.mjs?v=1.2.1';
-import {skyStrike,thunderMark} from './stormfront.mjs?v=1.2.1';
-import {floorY} from './combat-effects.mjs?v=1.2.1';
+import {mineArt, seal} from './visuals.mjs?v=1.2.2';
+import {skyStrike,thunderMark} from './stormfront.mjs?v=1.2.2';
+import {floorY} from './combat-effects.mjs?v=1.2.2';
 
 function polygon(ctx, points, color) {
   ctx.beginPath();
@@ -9,72 +9,6 @@ function polygon(ctx, points, color) {
   ctx.closePath();
   ctx.fillStyle=color;
   ctx.fill();
-}
-
-export function paintShutter(canvas, arcane) {
-  const ctx=canvas.getContext('2d');
-  const seam=y=>179-Math.floor(y/4);
-  const rect=(x,y,w,h,color)=>{ ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
-  const plate=(points,color)=>polygon(ctx,points,color);
-  const edge=arcane?320:0;
-  ctx.save();
-  ctx.beginPath();ctx.moveTo(edge,0);ctx.lineTo(seam(0),0);
-  for(let y=0;y<156;y+=4) {
-    ctx.lineTo(seam(y),y);ctx.lineTo(seam(y),y+4);
-  }
-  ctx.lineTo(edge,156);ctx.closePath();ctx.clip();
-
-  if (arcane) {
-    rect(140,0,180,156,'#30243c');
-    for(let row=0;row<6;row++) for(let column=0;column<5;column++) {
-      const x=135+column*39-(row%2)*18,y=row*27;
-      const shade=['#50324d','#60405a','#46314b'][(column+row*2)%3];
-      rect(x,y,37,25,shade);
-      rect(x+2,y+1,33,1,'#926578');rect(x+2,y+24,34,2,'#241a2d');
-    }
-    for(const x of [203,275,305]) {
-      rect(x,6,11,142,'#3a263b');rect(x+1,6,2,142,'#bb867d');rect(x+5,6,5,142,'#694557');
-      for(const y of [6,16,133,143]) rect(x-3,y,17,4,'#8c5d65');
-    }
-    const crest=[[240,27],[258,47],[267,79],[258,110],[240,131],[222,110],[213,79],[222,47]];
-    plate(crest,'#bd8b8d');
-    plate(crest.map(([x,y])=>[243+(x-243)*.91,80+(y-80)*.91]),'#2e1c35');
-    plate([[240,40],[254,60],[260,79],[251,104],[240,116],[227,101],[220,79],[228,57]],'#734866');
-    plate([[240,50],[242,72],[251,79],[242,85],[240,107],[237,86],[228,80],[237,73]],'#e2b7ec');
-    for(const [x,y] of [[239,36],[239,120],[216,78],[262,78],[287,41],[287,78],[287,115]]) {
-      rect(x,y-2,3,7,'#c995d6');rect(x-2,y,7,2,'#c995d6');rect(x,y,2,2,'#ffe0df');
-    }
-  } else {
-    rect(0,0,182,156,'#211e29');
-    for(let row=0;row<4;row++) {
-      const y=8+row*37;
-      const x=row%2?6:4;
-      plate([[x,y+5],[x+7,y],[167,y],[171,y+23],[165,y+32],[x,y+32]],'#52403f');
-      plate([[x+3,y+6],[x+10,y+2],[159,y+2],[164,y+21],[159,y+28],[x+3,y+28]],row%2?'#38414a':'#414247');
-      rect(x+10,y+2,143,2,'#9b6d52');rect(x+3,y+29,147,2,'#171622');
-      for(const bolt of [x+6,33,122,148]) {
-        rect(bolt,y+8,4,4,'#1b1821');rect(bolt,y+8,3,1,'#c48e68');
-      }
-    }
-    rect(39,53,86,7,'#1b1d29');rect(40,54,83,2,'#8c6353');
-    rect(36,100,90,9,'#20202b');rect(39,102,82,2,'#9d7257');
-    plate([[62,42],[93,42],[108,57],[108,99],[94,114],[63,114],[47,99],[47,57]],'#9b704f');
-    plate([[63,47],[91,47],[103,59],[103,98],[92,109],[64,109],[52,98],[52,58]],'#181d2b');
-    plate([[66,53],[89,53],[98,62],[98,95],[88,103],[65,103],[57,94],[57,62]],'#445663');
-    plate([[67,64],[88,64],[92,68],[92,87],[87,92],[66,92],[62,88],[62,69]],'#252d3b');
-    for(const y of [70,76,82]) { rect(68,y,18,3,'#427180');rect(70,y,10,1,'#9be2e3'); }
-    for(const y of [21,130]) for(let x=17;x<45;x+=9) {
-      plate([[x,y],[x+4,y],[x-2,y+7],[x-6,y+7]],'#bd864e');
-    }
-  }
-  for(let y=0;y<156;y+=4) {
-    const x=seam(y);
-    const outer=arcane?'#331e39':'#271e27', trim=arcane?'#ae788a':'#b78354';
-    rect(arcane?x:x-8,y,8,4,outer);
-    rect(arcane?x+2:x-4,y,2,4,trim);
-    if (y%24<8) rect(arcane?x+4:x-6,y,2,4,arcane?'#ddb0e0':'#78bec6');
-  }
-  ctx.restore();
 }
 
 const rockProfiles = [

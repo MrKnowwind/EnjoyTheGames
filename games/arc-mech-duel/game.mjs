@@ -1,14 +1,13 @@
-import {mountCrest,loadingMark} from './crest.mjs?v=1.2.1';
-import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.1';
-import {night, sky} from './visuals.mjs?v=1.2.1';
-import {badgeImage,badges} from './status-icons.mjs?v=1.2.1';
-import { loadSprites, makeArena } from './arena.mjs?v=1.2.1';
-import { paintShutter } from './battlefield.mjs?v=1.2.1';
+import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2';
+import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.2';
+import {night, sky} from './visuals.mjs?v=1.2.2';
+import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.2';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
-import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.1';
-import { makeGameAudio } from './game-audio.mjs?v=1.1.0';
+import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.2';
+import { makeGameAudio } from './game-audio.mjs?v=1.2.2';
 
 const audio=makeGameAudio();
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
@@ -315,8 +314,7 @@ const calloutRows = new Map();
 const speedButton = byId('battle-speed');
 const verdict = byId('verdict');
 const shutters = byId('shutters');
-paintShutter(shutters.querySelector('.mechanical canvas'),false);
-paintShutter(shutters.querySelector('.arcane canvas'),true);
+const drawGate=createGate(shutters);
 const winStreak = byId('win-streak');
 const streakCount = byId('streak-count');
 const sealShop = byId('seal-shop');
@@ -878,11 +876,15 @@ function saveChallengeProgress(complete) {
   if (changed) writeProgress(progress);
 }
 
+function showGame() {
+  byId('home').hidden=true;
+  game.hidden=false;
+}
+
 function enter() {
   if (!consent) { showConsent(); return; }
-  byId('home').hidden = true;
-  byId('game').hidden = false;
   if (!state) { startNewChallenge(); return; }
+  showGame();
   audio.setTheme(state.arena);
   if (progress.replayTutorial) tutorialSeen.clear();
   update();
@@ -1167,7 +1169,7 @@ function showRestart() {
   byId('confirm-restart').onclick = () => {
     dialog.close();
     startNewChallenge();
-    byId('pause').focus();
+    if(!gate) byId('pause').focus();
   };
 }
 
@@ -1600,7 +1602,7 @@ function paint() {
 }
 
 function queue() {
-  if (!frame && !dialog.open && !document.hidden && !game.hidden && game.dataset.tutorial!=='item' &&
+  if (!frame && !dialog.open && !document.hidden && (gate || !game.hidden) && game.dataset.tutorial!=='item' &&
       (gate || verdictDelay>0 || state.phase==='FIGHT' || arena.active || (state.phase==='SCOUT' && !motion.matches))) {
     frame=requestAnimationFrame(step);
   }
@@ -1608,28 +1610,29 @@ function queue() {
 
 function step(now) {
   frame=0;
-  if (dialog.open || document.hidden || game.hidden || game.dataset.tutorial==='item') { last=0; return; }
+  if (dialog.open || document.hidden || (game.hidden && !gate) || game.dataset.tutorial==='item') { last=0; return; }
   const dt=last?Math.min(.08,(now-last)/1000):0;
   last=now;
   if (gate) {
     gate.time+=dt;
-    if (!gate.opened && (gate.time>=.47 || motion.matches)) {
+    if (!gate.opened && (gate.time>=latchTime || motion.matches)) {
       gate.opened=true;
+      showGame();
       openNewChallenge();
       resetRoundSelection();
       update();
     }
-    if (gate.time>=1.06 || motion.matches) {
+    if (gate.time>=gateDuration || motion.matches) {
       gate=null;
       shutters.hidden=true;
+      document.querySelector('main').inert=false;
+      byId('pause').focus({preventScroll:true});
       arena.marchIn();
       syncFight();
       paint();
       maybeShowTutorial();
     } else {
-      const closure=Math.max(0,Math.min(1,gate.time/.47,(1.06-gate.time)/.48));
-      const ease=closure*closure*(3-2*closure);
-      shutters.style.setProperty('--shutter-travel',((1-ease)*59)+'%');
+      drawGate(gate.time);
     }
     queue();
     return;
@@ -1731,16 +1734,18 @@ function openNewChallenge() {
 
 function startNewChallenge() {
   if (gate) return;
-  audio.play('shutter');
   if (motion.matches) {
+    showGame();
     openNewChallenge();
     resetRoundSelection();
     update();
     return;
   }
   coinFeedback.windDown();
+  audio.play('shutter');
   gate={time:0,opened:false};
-  shutters.style.setProperty('--shutter-travel','59%');
+  document.querySelector('main').inert=true;
+  drawGate(0);
   shutters.hidden=false;
   verdict.classList.remove('arriving');
   verdict.classList.add('leaving');
@@ -1870,7 +1875,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.2.1'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.2.2'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
