@@ -86,7 +86,7 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode,beastSheet) {
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
@@ -132,6 +132,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     if (art===6) return fighters[12+side];
     return fighters[14+side*7+art-7];
   };
+  if(beastSheet) for(const art of [21,22]) lookup(1,art).beastSheet=beastSheet;
   if (rabbitIdle) lookup(1,22).still=rabbitIdle;
   const portrait = (side, art, mirrored=false) => {
     const icon = makeCanvas(CELL,CELL);
@@ -305,6 +306,14 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.fillStyle=tint;
     ctx.fillRect(Math.round(x),Math.round(y),w,h);
   };
+  // The arena has two backing pixels per world unit. Snap both ends of each segment.
+  const snap=value=>Math.round(value*2)/2;
+  function meterRect(x,y,w,h,color){
+    if(w<=0)return;
+    const left=snap(x),top=snap(y);
+    ctx.fillStyle=color;
+    ctx.fillRect(left,top,Math.max(.5,snap(x+w)-left),snap(y+h)-top);
+  }
   function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
     // drawVineTrail follows the live tip, including turns and retraction.
@@ -349,7 +358,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     const serpent=kind==='DASH'&&side===1&&actor===11;const duration=serpent?.235:wardenEffect||newFx||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const charging=kind==='ARM'||kind==='BOSS_SKILL'&&['QUAKE','OVERLOAD','BLOOD_MOON','ANCHOR','BLOOD_RAM'].includes(talent);
-    const simulated=talent==='FROST'||serpent||charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
+    const simulated=kind==='BOSS_SKILL'||kind==='CAST'&&actorId>=0&&['ORBITAL_BOMB','EXECUTE'].includes(talent)||talent==='FROST'||serpent||charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
@@ -533,54 +542,43 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         fill(x-1,markY+1,2,1,'#ffb3a4');
         fill(x,markY+2,1,1,'#ffb3a4');
       }
-      meters.push({x,y,top:shieldTop,draw(compact){
+      meters.push(()=>{
       const boss=unit.tier===2;
-      if(compact){
-        ctx.save();
-        ctx.translate(x,y+3);
-        ctx.scale(.75,.68);
-        ctx.translate(-x,-y-3);
-        ctx.globalAlpha*=.66;
-      }
       const width=boss?25:healthBarWidth;
       const healthHeight=boss?2.5:1.5;
       const extraHeight=boss?1:0;
-      const origin=Math.round(x-width/2);
+      const origin=snap(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      fill(origin-.5,y+3,width+1,(hasEnergy?5:3)+extraHeight,'#211525ed');
+      meterRect(origin-.5,y+3,width+1,(hasEnergy?5:3)+extraHeight,'#211525');
       const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
       const hp=unit.hp*unit.maxHp;
-      const row=Math.round(y+4);
+      const row=snap(y+4);
       const layoutKey=unit.maxHp*2+Number(boss);
       if (!healthLayouts.has(layoutKey)) healthLayouts.set(layoutKey,healthSegments(unit.maxHp,boss));
       for (const cell of healthLayouts.get(layoutKey)) {
-        ctx.fillStyle='#573b51';
-        ctx.fillRect(origin+cell.x,row,cell.width,healthHeight);
+        const left=origin+cell.x;
+        meterRect(left,row,cell.width,healthHeight,'#573b51');
         const proportion=clamp01((hp-cell.start)/cell.maxHp);
-        if (proportion>0) {
-          ctx.fillStyle=healthTone;
-          ctx.fillRect(origin+cell.x,row,cell.width*proportion,healthHeight);
-        }
+        if(proportion>0) meterRect(left,row,cell.width*proportion,healthHeight,healthTone);
       }
       if (unit.barrier>0) {
         const shieldWidth=Math.max(1,width*clamp01(unit.barrier/unit.maxHp));
-        fill(origin,row,shieldWidth,1.25,'#ffffffa6');
+        meterRect(origin,row,shieldWidth,1.25,'#ffffffa6');
       }
       for (let charge=0;charge<unit.blockCharges;charge++) {
         const scout=unit.identity==='PHASE_GUARD';
-        fill(scout?x-1:x-5+charge*4,y+8+extraHeight,2,2,scout?'#9fedff':'#ffd398');
+        meterRect(scout?x-1:x-5+charge*4,y+8+extraHeight,2,2,scout?'#9fedff':'#ffd398');
       }
       if (hasEnergy) {
-        fill(origin,y+6+extraHeight,width,1,'#392f53');
+        meterRect(origin,y+6+extraHeight,width,1,'#392f53');
         const progress=unit.coreTalent?unit.coreProgress:unit.energy;
         const energyTone=unit.silenced?'#de93cd':progress>=1?'#ffe1a3':
           unit.coreTalent?(unit.side===0?'#68d9ff':'#d097f6'):unit.charge==='FLOW'?'#ad96fd':'#78daff';
         if(unit.ammo>0) {
-          for(let i=0;i<3;i++) fill(origin+i*width/3,y+6+extraHeight,width/3-1,1.6,i<unit.ammo?'#ffd677':'#544664');
-        } else fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
+          for(let i=0;i<3;i++) meterRect(origin+i*width/3,y+6+extraHeight,width/3-1,1.6,i<unit.ammo?'#ffd677':'#544664');
+        } else meterRect(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
-      if(compact)ctx.restore();
-      }});
+      });
       visuals.drawStatus(unit,x,y,size,effectTime);
     }
   }
@@ -871,12 +869,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
       if(terrainName!=='COURTYARD')foreground(ctx,terrainName,reducedMotion.matches?0:animationTime);
       if(state.phase==='FIGHT'&&state.time>=45) visuals.drawRing(state.ring,effectTime);
-      for(let i=0;i<meters.length;i++){
-        const bar=meters[i];
-        const crowded=meters.some((front,j)=>j>i && Math.abs(front.x-bar.x)<17 &&
-          front.top<bar.y+8 && front.y>bar.y+2);
-        bar.draw(crowded);
-      }
+      for(const drawMeter of meters) drawMeter();
       if(terrainName==='COURTYARD')frameCity(ctx,reducedMotion.matches?0:animationTime);for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches,cruiser);
       warden.arrival(state.wardenArrival,true,reducedMotion.matches);
       if (state.phase==='FIGHT') for (const warning of state.warnings) warden.falling(warning,reducedMotion.matches);

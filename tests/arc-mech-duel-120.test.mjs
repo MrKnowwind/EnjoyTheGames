@@ -38,3 +38,24 @@ test('frost shield adds a 5% attack speed penalty to its slow',()=>{
   }
   assert.fail('No shield chill');
 });
+
+test('Shadow King lunges at contact, including instant Shroud, then releases the pose',async t=>{
+  const {batchPose}=await import('../games/arc-mech-duel/visuals.mjs');
+  const old=globalThis.document;
+  t.after(()=>{if(old===undefined) delete globalThis.document; else globalThis.document=old;});
+  globalThis.document={createElement(){
+    const layers=[];
+    const ctx={drawImage(src){layers.push(src)},fillRect(){},translate(){},clearRect(){}};
+    return {layers,getContext:()=>ctx};
+  }};
+  const pose={ready:{},impact:{}};
+  const sample=(state,fx=[])=>batchPose({art:5,side:1,id:7,hp:1,...state},pose,pose.ready,fx,0,false,0,[]);
+  const hits=(state,fx)=>sample(state,fx).layers.includes(pose.impact);
+  assert.equal(hits({windup:.19}),false);
+  assert.equal(hits({recover:.28}),true);
+  assert.equal(hits({recover:.39,signature:true}),true);
+  const shroud=age=>[{actorId:7,kind:'BOSS_SKILL',talent:'SHROUD',age,duration:.95}];
+  assert.equal(hits({recover:.32},shroud(0)),true);
+  assert.equal(hits({windup:.16},shroud(.68)),false);
+  assert.equal(hits({recover:.28},shroud(.9)),true);
+});

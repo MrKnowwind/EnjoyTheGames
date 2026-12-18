@@ -372,7 +372,7 @@ const stakeRates = [10,25,50,100];
 const number = new Intl.NumberFormat('zh-CN');
 const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
-let createChallenge, api, arena, sprites, state, frame=0, last=0, scoutFrame=-1, pending=0, selectedSide=-1, selectedStake=0;
+let createChallenge, api, arena, sprites, state, frame=0, last=0, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1, verdictDelay=0;
 let showBattleItems=false;
 let gate=null;
@@ -1645,12 +1645,7 @@ function step(now) {
     renderTutorial();
   }
   if (state.phase==='SCOUT') {
-    const tick=Math.floor(now/125);
-    const animatedWeather=state.weather==='THUNDERSTORM' || state.weather==='SANDSTORM';
-    if (arena.marching || animatedWeather || tick!==scoutFrame) {
-      scoutFrame=tick;
-      arena.draw(state,now/1000);
-    }
+    arena.draw(state,now/1000);
     queue();
     return;
   }
@@ -1885,6 +1880,7 @@ try {
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
+    decode('./assets/beast-motion.webp').catch(()=>null),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),
@@ -1898,7 +1894,7 @@ try {
     byId('load-percent').textContent=value+'%';
   }
   let completed=0;
-  const [{setup}, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode] = await Promise.all(resources.map(async task=>{
+  const [{setup}, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode, beastSheet] = await Promise.all(resources.map(async task=>{
     const result=await task;
     completed++;
     if(completed===6)caption.textContent='正在装配机甲';
@@ -1908,7 +1904,7 @@ try {
   }));
   caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
-  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode);
+  sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode,beastSheet);
   arena=makeArena(document.querySelector('.arena canvas'),sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
   mountCrest(showcase,motion);
