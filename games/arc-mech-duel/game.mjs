@@ -1,4 +1,4 @@
-import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2';
+import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2-gate';
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.2';
 import {night, sky} from './visuals.mjs?v=1.2.2';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';

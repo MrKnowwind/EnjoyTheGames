@@ -558,144 +558,128 @@ export function loadingMark(canvas){
       for(let i=0;i<4;i++){
         const n=124-18*i,h=i*7;
         polygon(g,ink,[16,h-12,n,h-30,n-12,h-17,21,h]);
-        polygon(g,colors[3],[20,h-10,n-5,h-27,n-16,h-19,21,h-3]);
-        polygon(g,colors[6],[20,h-10,n-5,h-27,n-10,h-24,21,h-8]);
+        const face=[20,h-10,n-5,h-27,n-16,h-19,21,h-3];
+        const bevel=[20,h-10,n-5,h-27,n-10,h-24,21,h-8];
+        polygon(g,colors[2],face);
+        polygon(g,colors[3],bevel);
+        // Illuminate the existing bevel from the wingtip to the shield.
+        const edge=round(119-91*clamp(value/100));
+        g.save();
+        g.beginPath();
+        g.rect(edge,-39,128-edge,82);
+        g.clip();
+        polygon(g,colors[3],face);
+        polygon(g,colors[6],bevel);
+        g.restore();
       }
-      for(let j=0;j<10;j++){
-        const x=100-7*j,y=-15+j;
-        gem(g,x,y,3,ink);
-        gem(g,x,y,2,j*10<value?colors[8]:colors[2]);
-      }
-      gem(g,48,15,4,gold);gem(g,48,15,3,colors[7]);
       g.restore();
     }
     g.drawImage(badge,90,14);
   };
 }
 
-// Each leaf is painted once on its own pixel grid. The right leaf mirrors the lock teeth.
-const seam=y=>320+round((156-y)/6)+(abs(y-156)<44?0:abs(y-156)%48<18?6:0);
-function doorLeaf(magic){
-  const c=surface(360,312),g=c.getContext('2d'),p=magic?warm:cool;
-  const bar=(x,y,w,h,color)=>px(g,x,y,color,w,h);
-  const line=(x,y,u,v,color,w=1)=>{
+// Author the two inlays in the same slanted coordinate system as the lock.
+function doorLeaf(magic,half,offset){
+  const c=surface(432,half*2),g=c.getContext('2d');
+  const p=magic?['#140f24','#231a38','#2e2048','#41305c','#735198','#b88aed','#f1ddff']:
+    ['#0b1322','#142338','#1a3049','#29445e','#437890','#68d9ed','#dbfeff'];
+  const end=y=>320+(magic?-1:1)*offset(y);
+  // Broad matte faces with a shared, stepped brass bevel.
+  for(let y=0;y<half*2;y++){
+    const x=end(y);
+    px(g,0,y,p[1],x);
+    for(const [w,col] of [[275,p[0]],[272,p[3]],[271,p[2]],[69,p[3]],[68,p[0]],[65,p[1]],
+      [30,p[0]],[27,'#986e51'],[26,'#564052'],[24,p[1]],[15,p[2]],[12,p[0]],[5,p[4]],[3,p[5]],[1,p[6]]]){
+      px(g,x-w,y,col,w);
+    }
+  }
+  // Discreet engraved traces lead into a single, brighter focal point.
+  function line(x,y,u,v,col,w=1){
     const n=max(abs(x-u),abs(y-v),1);
-    for(let i=0;i<=n;i++)bar(x+(u-x)*i/n,y+(v-y)*i/n,w,w,color);
-  };
-  const disk=(x,y,r,color)=>{
-    for(let j=-r;j<=r;j++){
-      const k=Math.floor(Math.sqrt(r*r-j*j));
-      bar(x-k,y+j,2*k+1,1,color);
+    for(let i=0;i<=n;i++){
+      const b=half+round(y+(v-y)*i/n);
+      px(g,end(b)-168+x+(u-x)*i/n,b,col,w);
     }
-  };
-  function stud(x,y){
-    disk(x,y,4,ink);disk(x,y-1,3,'#9c6849');bar(x-2,y-3,4,1,ivory);bar(x-1,y-1,3,1,ink);
   }
-  function jewel(x,y,r){
-    for(const [k,color] of [[r,ink],[r-2,gold],[r-4,p[1]],[r-5,p[7]]])gem(g,x,y,k,color);
-    gem(g,x-1,y-2,2,p[8]);
+  function path(points,col,w){
+    for(let i=1;i<points.length;i++)line(...points[i-1],...points[i],col,w);
   }
-  bar(0,0,360,312,p[0]);
-  const X=153,Y=156;
-  if(!magic){
-    // Stepped armour, recessed vents and brass rails.
-    for(let y=-3;y<312;y+=53){
-      for(const [j,color] of [[0,p[3]],[2,p[1]],[6,p[2]]]){
-        polygon(g,color,[0,y+j,251,y+j,270-j,y+18,270-j,y+48-j,0,y+48-j]);
-      }
-      bar(0,y+1,250,1,p[4]);bar(0,y+46,267,3,ink);
-      for(let i=0;i<6;i++){
-        const x=8+i*7;
-        line(x,y+33,x+10,y+14,ink,4);line(x,y+34,x+10,y+15,p[3]);
-      }
-      stud(63,y+11);stud(241,y+36);
-    }
-    for(const y of [32,274]){
-      bar(0,y-5,282,15,ink);bar(0,y-3,276,10,'#73483a');
-      bar(0,y-3,274,2,ivory);bar(0,y+1,276,2,gold);
-      for(let x=12;x<265;x+=35)stud(x,y);
-    }
-    for(let i=0;i<24;i++){
-      const a=PI*i/12;
-      const loc=(r,b)=>[X+round(r*cos(a+b)),Y+round(r*sin(a+b))];
-      polygon(g,ink,[...loc(98,-.11),...loc(115,-.08),...loc(115,.08),...loc(98,.11)]);
-      polygon(g,p[3],[...loc(98,-.09),...loc(112,-.06),...loc(112,.06),...loc(98,.09)]);
-      line(...loc(112,-.06),...loc(112,.06),p[4]);
-    }
-  }else{
-    // A pointed vault with violet glass and a radiating rose window.
-    for(let x=8;x<320;x+=35){
-      for(let j=0;j<4;j++){
-        const h=18+j*4;
-        polygon(g,[p[3],p[0],p[2],p[1]][j],[x+j*2,64,x+16,h,x+32-j*2,64,x+32-j*2,248,x+16,312-h,x+j*2,248]);
-      }
-      for(let y=74;y<270;y+=44)gem(g,x+16,y,3,p[3]);
-    }
-    for(let i=0;i<16;i++){
-      const a=i*PI/8;
-      const at=(r,b)=>[X+round(r*cos(a+b)),Y+round(r*sin(a+b))];
-      const r=i%2?114:138;
+  const mark=(a,b,r,col)=>gem(g,end(half+b)-168+a,half+b,r,col);
+  for(const d of [-1,1]){
+    if(!magic){
+      path([[-37,d*half],[-37,d*107],[-16,d*86],[-16,d*51]],p[3],2);
+      path([[-29,d*half],[-29,d*112],[-8,d*91],[-8,d*68]],p[3]);
+      path([[21,d*half],[21,d*75],[41,d*55],[41,d*25]],p[3],2);
+      mark(-15,d*51,3,p[4]);mark(-15,d*51,1,p[1]);
+      mark(42,d*25,2,p[4]);
+      // Open-sided chip housing with three contact blades.
+      path([[-32,d*9],[-32,d*20],[-18,d*34],[13,d*34],[22,d*25]],p[4],2);
+      path([[-32,d*9],[-32,d*19],[-24,d*27]],p[5],2);
       for(let j=0;j<3;j++){
-        let w=.136-.023*j;
-        polygon(g,[gold,p[0],p[3]][j],[...at(84,0),...at(104,-w),...at(r-5*j,0),...at(104,w)]);
+        const y=d*(11+j*5);
+        line(1,y,23-j*4,y,p[3],2);
       }
-      line(...at(94,0),...at(r-6,0),p[5]);
-      gem(g,...at(r,0),3,ivory);
+    }else{
+      path([[0,d*half],[0,d*106],[-36,d*49],[0,d*10],[36,d*49],[0,d*106]],p[3]);
+      path([[0,d*84],[0,d*54]],p[4]);
+      mark(0,d*53,4,p[4]);mark(0,d*53,2,p[2]);
+      path([[0,d*39],[-24,0],[0,-d*39]],p[4]);
+      path([[-33,0],[0,d*25],[33,0]],p[3]);
     }
-    for(const x of [18,275]){
-      for(const [w,color] of [[8,ink],[6,'#956073'],[4,p[2]],[1,gold]])bar(x-w,0,w*2,312,color);
-      for(const y of [52,156,260])jewel(x,y,12);
+    for(const y of [64,72,80])line(146,d*y,151,d*y,p[4],2);
+  }
+  if(magic){
+    path([[0,39],[24,0],[0,-39]],p[4]);
+    for(const d of [-1,1]){
+      path([[0,27*d],[5,5*d],[17,0],[-17,0],[-5,5*d],[0,27*d]],p[5]);
+      for(let i=0;i<20;i++)line(-round((20-i)/5),d*i,round((20-i)/5),d*i,p[5]);
+    }
+    mark(0,0,6,p[6]);mark(0,0,3,p[3]);mark(0,0,1,ivory);
+  }else{
+    for(let j=-1;j<=1;j++){
+      const a=j*10;
+      path([[a-8,14],[a-8,0],[a+5,-13],[a+5,-18]],p[5],4);
+      line(a-8,0,a+5,-13,p[6]);
     }
   }
-  for(const [r,color] of [[103,ink],[100,'#865249'],[98,gold],[97,p[1]],[90,p[3]],[88,ink],[84,p[2]],[81,p[0]],[71,p[3]],[70,p[1]]]) disk(X,Y,r,color);
-  for(let i=0;i<96;i++){
-    const a=PI*i/48;
-    const at=r=>[X+round(cos(a)*r),Y+round(sin(a)*r)];
-    line(...at(i%4?92:90),...at(95),i%4?p[3]:ivory);
-    if(i%12===0)jewel(...at(87),9);
-    if(i%12===6)stud(...at(92));
-    if(i%3===0)line(...at(74),...at(78),p[3]);
-  }
-  // Fine tooling marks on the dark faces.
-  for(let i=0;i<1650;i++){
-    let x=i*101%309,y=(i*149+Math.floor(i*i/97))%312;
-    bar(x,y,1+i%4,1,i%2?'#07081c25':'#fff1ca12');
-  }
-  g.drawImage(profile(magic),X-60,Y-56);
-  for(let y=0;y<312;y++){
-    const end=magic?640-seam(y):seam(y);
-    g.clearRect(end,y,360-end,1);
-    for(const [n,color] of [[24,ink],[22,'#996346'],[21,p[2]],[17,p[3]],[15,p[0]],[9,gold],[8,'#7a4744'],[5,ink],[3,p[7]],[1,p[8]]])bar(end-n,y,n,1,color);
-    if(y%12<7)bar(end-13,y,2,1,p[7]);
-  }
-  for(const y of [4,9,301,306])bar(0,y,280,2,y%2?gold:p[3]);
   return c;
 }
-
 export const latchTime=.39,gateDuration=1.21;
 export function createGate(canvas){
-  const leaves=[doorLeaf(false),doorLeaf(true)],badge=seal();
+  const badge=seal();
+  let half,leaves;
+  const offset=y=>round((half-y)*min(1/5,102/half));
+  const seam=y=>320+offset(y);
   const g=canvas.getContext('2d');
   g.imageSmoothingEnabled=false;
   return t=>{
+    // Cache the leaves until the viewport changes. Fill tall frames without stretching the dials.
+    const next=max(156,min(1024,Math.ceil(320*innerHeight/innerWidth)));
+    if(half!==next){
+      half=next;
+      canvas.height=half*2;
+      g.imageSmoothingEnabled=false;
+      leaves=[doorLeaf(false,half,offset),doorLeaf(true,half,offset)];
+    }
     const close=clamp(t/latchTime),open=clamp((t-.69)/(gateDuration-.69));
-    const gap=round(360*(1-close*close*(1.5-.5*close)+open*open*(2-open)));
+    const gap=round(432*(1-close*close*(1.5-.5*close)+open*open*(2-open)));
     canvas.style.setProperty('--veil',String(clamp((close-open)*1.08)));
     const age=t-latchTime,impact=age<0?0:Math.exp(-age*14);
-    g.clearRect(0,0,640,312);
+    g.clearRect(0,0,640,half*2);
     for(let i=0;i<2;i++){
       const p=i?warm:cool;
       g.save();g.translate(i?640:0,0);g.scale(i?-1:1,1);g.translate(-gap,0);
       g.drawImage(leaves[i],0,0);
-      // A ratchet advances along the dial, followed by a short light trail.
-      for(let j=0;j<8;j++)for(let k=0;k<16;k++){
-        const a=j*PI/4+.75*close-.54*open-k*.016;
-        px(g,152+round(84*cos(a)),155+round(84*sin(a)),k<3?p[8]:k<10?p[7]:p[3],3,3);
-      }
       for(const d of [-1,1]){
-        const y=156+d*round(42+76*(1-arrive((age+.08)/.16)+arrive(open*4)));
+        const y=half+d*round(36+78*(1-arrive((age+.08)/.16)+arrive(open*4)));
         const x=i?640-seam(y):seam(y);
-        gem(g,x-12,y,9,ink);gem(g,x-12,y,7,gold);gem(g,x-12,y,5,p[2]);gem(g,x-12,y,3,p[8]);
+        gem(g,x-17,y,6,ink);gem(g,x-17,y,4,gold);gem(g,x-17,y,2,p[8]);
+        const pulse=round(half*(1-close+open));
+        for(let k=0;k<22;k++){
+          const b=half+d*(pulse+k);
+          const rail=(i?640-seam(b):seam(b))-4;
+          px(g,rail,b,k<6?'#fff9dc':p[7],4);
+        }
       }
       g.restore();
     }
@@ -703,15 +687,15 @@ export function createGate(canvas){
     g.save();
     g.globalAlpha=clamp(1-open/.24);
     const v=round(4*recoil(age));
-    g.drawImage(badge,282,129+v);
-    const length=round(155*arrive(age/.17));
+    g.drawImage(badge,282,half-27+v);
+    const length=round((half-1)*arrive(age/.17));
     for(let j=30;j<length;j++)for(const d of [-1,1]){
-      const y=156+d*j,w=1+round(7*impact+3*(j/length)**5);
+      const y=half+d*j,w=1+round(7*impact+3*(j/length)**5);
       px(g,seam(y)-w,y,'#ffdb8477',w*2);px(g,seam(y)-1,y,'#fffde1',2);
     }
-    for(let i=0;i<20;i++){
+    for(let i=0;i<8;i++){
       const a=i*2.4,l=34+arrive(age/.4)*(27+i%6*9);
-      const x=320+round(cos(a)*l),y=156+round(sin(a)*l+age*age*132);
+      const x=320+round(cos(a)*l),y=half+round(sin(a)*l+age*age*132);
       gem(g,x,y,i%3?1:2,i%3?ivory:i%2?cool[8]:warm[5]);
     }
     g.restore();
