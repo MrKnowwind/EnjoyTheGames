@@ -1,15 +1,16 @@
-import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.0';
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.0';
+import {galeCut} from './stormfront.mjs?v=1.2.1';
+import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.1';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.1';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.2.0';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.2.0';
+import {makeWardEffects} from './ward-effects.mjs?v=1.2.1';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.2.1';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.0';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.0';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.0';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.1';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.1';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.1';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
-import {makeWardenEffects} from './warden-effects.mjs?v=1.2.0';
-import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.0';
+import {makeWardenEffects} from './warden-effects.mjs?v=1.2.1';
+import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.1';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -487,7 +488,11 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
 
-    if(unit.identity==='GYRO'&&!reduced) ctx.translate(0,-2+Math.sin(time*8));
+    if(unit.identity==='GYRO'){
+      const bob=reduced?0:-2+Math.sin(time*8);
+      ctx.translate(0,bob);
+      magneticPorts.set(unit.id,[Math.round(drawX*2)/2,Math.round(drawY*2)/2+bob-8]);
+    }
     if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
@@ -581,6 +586,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
   }
 
   // Ordinary depletion emits BLOCK only. Mines and prayer bursts have their own break cue.
+  const magneticPorts=new Map();
   const depleted=new Set();
   function frontierEffect(fx,back,units) {
     const {kind,x,y,radius}=fx;
@@ -590,7 +596,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const moving=kind==='CURRENT' && fx.value<=-2;
     const peer=moving && units.find(u=>u.id===-fx.value-2);
     if(moving && !peer?.hp) return true;
-    const toX=peer ? peer.x : fx.toX, toY=peer ? floorY(peer.y)-5 : fx.toY;
+    const endpoint=peer&&magneticPorts.get(peer.id);
+    const toX=endpoint?endpoint[0]:fx.toX, toY=endpoint?endpoint[1]+4:fx.toY;
     const p=clamp01(fx.age/fx.duration);
     ctx.save();
     ctx.globalAlpha=Math.min(1,(1-p)*3);
@@ -650,7 +657,11 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return true;
   }
   function paintEffect(fx,back,units) {if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;
-    if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,floorY,effectTime);return}if(frontierEffect(fx,back,units)) return;
+    if(fx.kind==='SIGNATURE'&&fx.talent==='GALE'&&!reducedMotion.matches){
+      galeCut(ctx,fx,back);
+      return;
+    }
+    if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,magneticPorts);return}if(frontierEffect(fx,back,units)) return;
     if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
       const holder=units.find(unit=>unit.id===fx.actorId);
       const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
@@ -763,7 +774,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       march=null; trauma=0; stop=0; impactCooldown=0;
     },
     draw(state, animationTime = state.time, hideUnits = false) {
-      meters.length=0;prepareTerrain(state.arena??'COURTYARD',state.weather==='ECLIPSE');
+      magneticPorts.clear();meters.length=0;prepareTerrain(state.arena??'COURTYARD',state.weather==='ECLIPSE');
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);
       const dy=Math.round(Math.sin(effectTime*133)*amount*3);
@@ -807,7 +818,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
             }
           }
         }
-        if (state.time>=45) visuals.drawRing(state.ring,effectTime);
+
         reinforcements.fields(state,effectTime);
         for (const zone of state.hazards) {
           if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
@@ -836,7 +847,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true,state.units);
       if(!reducedMotion.matches)follow(effects,state.units,floorY);if(!reducedMotion.matches)for(const fx of effects){eventLight(ctx,fx,sprites);floorLight(ctx,fx,terrainName!=='MINES');spellLight(ctx,fx);}const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
       if(!hideUnits) for(const [x,y] of state.nodes??[]) {
-        if(reducedMotion.matches)ctx.drawImage(sprites.magneticNode,x-8,floorY(y)-8,16,10);else drawNode(ctx,sprites.magneticNode,x,floorY(y),y,state.units,effects,animationTime,terrainName!=='MINES');
+        if(reducedMotion.matches)ctx.drawImage(sprites.magneticNode,x-8,floorY(y)-8,16,10);else {
+          const cy=drawNode(ctx,sprites.magneticNode,x,floorY(y),y,state.units,effects,animationTime,terrainName!=='MINES');
+          magneticPorts.set(x+':'+floorY(y),cy);
+        }
       }
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
@@ -856,6 +870,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         else if (fx.prominent) paintEffect(fx,false,state.units);
       }
       if(terrainName!=='COURTYARD')foreground(ctx,terrainName,reducedMotion.matches?0:animationTime);
+      if(state.phase==='FIGHT'&&state.time>=45) visuals.drawRing(state.ring,effectTime);
       for(let i=0;i<meters.length;i++){
         const bar=meters[i];
         const crowded=meters.some((front,j)=>j>i && Math.abs(front.x-bar.x)<17 &&

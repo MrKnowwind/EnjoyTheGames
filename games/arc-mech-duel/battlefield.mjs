@@ -1,6 +1,6 @@
-import {mineArt, seal} from './visuals.mjs?v=1.2.0';
-import {discharge} from './discharge.mjs?v=arcs';
-import {floorY} from './combat-effects.mjs?v=1.2.0';
+import {mineArt, seal} from './visuals.mjs?v=1.2.1';
+import {skyStrike,thunderMark} from './stormfront.mjs?v=1.2.1';
+import {floorY} from './combat-effects.mjs?v=1.2.1';
 
 function polygon(ctx, points, color) {
   ctx.beginPath();
@@ -275,20 +275,7 @@ export function makeFogSight(ctx) {
 
 export function paintWeatherGround(ctx,bolts) {
   for (const {x,y,age,landed,radius} of bolts) {
-    if (landed) continue;
-    const ground=floorY(y);
-    ctx.beginPath();
-    ctx.ellipse(x,ground,radius,radius*.73,0,0,Math.PI*2);
-    ctx.fillStyle='#ff384335';
-    ctx.fill();
-    ctx.strokeStyle='#ff7a78';
-    ctx.lineWidth=1;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(x,ground,radius,radius*.73,0,-Math.PI/2,-Math.PI/2+(1+age)*Math.PI*2);
-    ctx.strokeStyle='#ffceba';
-    ctx.lineWidth=1.6;
-    ctx.stroke();
+    if(!landed||age<.42)thunderMark(ctx,x,floorY(y),radius,landed,age);
   }
 }
 
@@ -391,7 +378,7 @@ export function paintWeatherSky(ctx,state,time,reduced) {
     if (!landed || age>.42) continue;
     const ground=floorY(y);
     ctx.globalAlpha=(1-age/.42)*(reduced?.58:1);
-    discharge(ctx,x+12,0,x,ground,x*7+y,age/.42,'sky',reduced,1.36);
+    skyStrike(ctx,x,ground,x*7+y,age/.42,reduced);
   }
   ctx.restore();
 }

@@ -1,12 +1,13 @@
-import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.0';
-import {night, sky} from './visuals.mjs?v=1.2.0';
-import {badgeImage,badges} from './status-icons.mjs?v=1.2.0';
-import { loadSprites, makeArena } from './arena.mjs?v=1.2.0';
-import { paintShutter } from './battlefield.mjs?v=1.2.0';
+import {mountCrest,loadingMark} from './crest.mjs?v=1.2.1';
+import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.1';
+import {night, sky} from './visuals.mjs?v=1.2.1';
+import {badgeImage,badges} from './status-icons.mjs?v=1.2.1';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.1';
+import { paintShutter } from './battlefield.mjs?v=1.2.1';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
-import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=spotlight';
+import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.1';
 import { makeGameAudio } from './game-audio.mjs?v=1.1.0';
 
 const audio=makeGameAudio();
@@ -289,8 +290,10 @@ const content = byId('dialog-content');
 const game = byId('game');
 document.documentElement.style.setProperty('--chart',backdrop());
 function interfaceScale() {
-  const scale=Math.max(1,Math.min(2.65,innerWidth/1380,innerHeight/755));
+  const scale=Math.max(1,Math.min(2.65,innerWidth/1220,innerHeight/695));
   document.documentElement.style.setProperty('--ui-size',String(scale));
+  const menu=Math.max(1,Math.min(3.2,innerWidth/1060,innerHeight/615));
+  document.documentElement.style.setProperty('--menu-size',String(menu));
 }
 interfaceScale();
 window.addEventListener('resize',interfaceScale);
@@ -1869,8 +1872,10 @@ async function decode(path) {
 }
 
 try {
+  const paintLoad=loadingMark(byId('forge'));
+  paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.2.0'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.2.1'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
@@ -1880,7 +1885,6 @@ try {
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
-    decode('./assets/logo-pixel.webp'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),
@@ -1888,6 +1892,7 @@ try {
   ];
   const bar=byId('load-bar'), caption=byId('loading').querySelector('p');
   function report(value) {
+    paintLoad(value);
     bar.setAttribute('aria-valuenow',value);
     bar.firstElementChild.style.width=value+'%';
     byId('load-percent').textContent=value+'%';
@@ -1895,7 +1900,10 @@ try {
   let completed=0;
   const [{setup}, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode] = await Promise.all(resources.map(async task=>{
     const result=await task;
-    report(Math.floor(++completed*100/(resources.length+1)));
+    completed++;
+    if(completed===6)caption.textContent='正在装配机甲';
+    if(completed===13)caption.textContent='正在注入奥术能量';
+    report(Math.floor(completed*100/(resources.length+1)));
     return result;
   }));
   caption.textContent='正在集结双方阵营';
@@ -1903,8 +1911,7 @@ try {
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode);
   arena=makeArena(document.querySelector('.arena canvas'),sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
-  showcase.prepend(sprites.portrait(0,23));
-  showcase.append(sprites.portrait(1,28,true));
+  mountCrest(showcase,motion);
   report(100);
   caption.textContent='战场就绪';
   if (!motion.matches) await new Promise(resolve=>setTimeout(resolve,260));

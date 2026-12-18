@@ -1,5 +1,6 @@
-import {wardImpact, guardHit} from './visuals.mjs?v=1.2.0';
-import {paintBadges} from './status-icons.mjs?v=1.2.0';
+import {closeArena} from './stormfront.mjs?v=1.2.1';
+import {wardImpact, guardHit} from './visuals.mjs?v=1.2.1';
+import {paintBadges} from './status-icons.mjs?v=1.2.1';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
 import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
@@ -1088,30 +1089,7 @@ export function makeCombatEffects(ctx,motion) {
   }
 
   function drawRing(ring,time) {
-    const x=160*ring, top=floorY(17+65*ring), bottom=floorY(147-65*ring), wall=floorY(17);
-    const h=Math.max(0,bottom-top), w=Math.max(0,320-2*x);
-    ctx.save();
-    ctx.globalAlpha=.36+ring*.22;
-    ctx.fillStyle='#46304c';
-    ctx.fillRect(0,wall,320,top-wall); ctx.fillRect(0,bottom,320,156-bottom);
-    ctx.fillRect(0,top,x,h); ctx.fillRect(320-x,top,x,h);
-    const phase=reduced()?0:time*14%12;
-    if (w>2 && h>2) {
-      ctx.globalAlpha=.75;
-      ctx.strokeStyle='#a65166'; ctx.lineWidth=4;
-      ctx.strokeRect(x,top,w,h);
-      ctx.strokeStyle='#ff8c88'; ctx.lineWidth=1;
-      ctx.setLineDash([8,4]); ctx.lineDashOffset=-phase;
-      ctx.strokeRect(x,top,w,h); ctx.setLineDash([]);
-    }
-    if (!reduced()) for (let i=0;i<24;i++) {
-      const px=(i*47+7)%320, py=wall+((i*23+time*(4+i%3))%(156-wall));
-      if (px<x || px>320-x || py<top || py>bottom) {
-        ctx.globalAlpha=.24+.25*(.5+.5*Math.sin(i*1.75+time*2));
-        rect(px,py,i%3===0?4:2,1,i%2===0?'#ffd097':'#e4a6d4');
-      }
-    }
-    ctx.restore();
+    closeArena(ctx,ring,reduced()?0:time,floorY(17),floorY(17+65*ring),floorY(147-65*ring));
   }
 
   function drawGate(progress,outgoing) {

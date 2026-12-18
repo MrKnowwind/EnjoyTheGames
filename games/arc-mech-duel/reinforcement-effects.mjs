@@ -1,5 +1,5 @@
-import {tendril, haloFringe} from './visuals.mjs?v=1.2.0';
-import {floorY} from './combat-effects.mjs?v=1.2.0';
+import {tendril, haloFringe} from './visuals.mjs?v=1.2.1';
+import {floorY} from './combat-effects.mjs?v=1.2.1';
 
 const blue=['#284165','#408fc6','#7de3ff','#e7ffff'];
 const violet=['#3b275b','#7654a0','#d7afff','#fff1fc'];

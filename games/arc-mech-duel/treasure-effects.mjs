@@ -1,5 +1,5 @@
-import {seal, coin, shine} from './visuals.mjs?v=1.2.0';
-import {floorY} from './combat-effects.mjs?v=1.2.0';
+import {seal, coin, shine} from './visuals.mjs?v=1.2.1';
+import {floorY} from './combat-effects.mjs?v=1.2.1';
 
 export function paintChest(ctx,sheet,unit,time,reduced) {
   if (unit.hp<=0 && unit.fall>.65) return;

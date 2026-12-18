@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.2.0">
+  <link rel="stylesheet" href="./game.css?v=1.2.1">
 </head>
 <body>
 <main>
   <section id="loading" class="entry">
-    <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
+    <div class="loading-emblem"><canvas id="forge" width="256" height="82" aria-hidden="true"></canvas><strong>械术对决</strong></div>
     <div class="load-panel">
       <div class="load-caption"><p role="status">正在连接战场</p><strong id="load-percent">0%</strong></div>
       <div id="load-bar" role="progressbar" aria-label="战场加载进度" aria-valuenow="0"><i></i></div>
@@ -25,14 +25,13 @@
       <button id="open-awards" type="button" aria-label="成就" title="成就" aria-haspopup="dialog"><span class="pixel-icon icon-trophy" aria-hidden="true"></span></button>
       <button id="home-settings" type="button" aria-label="设置" title="设置" aria-haspopup="dialog"><span class="pixel-icon icon-settings" aria-hidden="true"></span></button>
     </nav>
-    <img class="logo" src="./assets/logo-pixel.webp" alt="械术对决">
-    <div class="showcase" id="showcase" aria-hidden="true"><b>VS</b></div>
-    <button id="play" class="primary">开始游戏</button>
+    <div id="showcase" role="img" aria-label="械术对决 · 激光剑士 VS 血武士"></div>
+    <button id="play" class="primary"><i aria-hidden="true"></i>开始游戏<i aria-hidden="true"></i></button>
     <nav class="home-extras" aria-label="更多玩法">
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.2.0</small>
+    <small class="version">v1.2.1</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -134,6 +133,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.2.0"></script>
+<script type="module" src="./game.mjs?v=1.2.1"></script>
 </body>
 </html>

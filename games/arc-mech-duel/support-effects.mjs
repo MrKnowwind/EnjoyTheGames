@@ -1,5 +1,5 @@
-import {seal, missile} from './visuals.mjs?v=1.2.0';
-import {floorY} from './combat-effects.mjs?v=1.2.0';
+import {seal, missile} from './visuals.mjs?v=1.2.1';
+import {floorY} from './combat-effects.mjs?v=1.2.1';
 
 function plating(ctx,color,points) {
   ctx.beginPath();

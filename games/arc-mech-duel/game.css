@@ -51,7 +51,7 @@ main { min-height: 100dvh; background: #1c1824; }
     linear-gradient(#22182c4d,#1a1023ed 88%), var(--court,none) center/cover;
   image-rendering: pixelated;
 }
-.logo { width: min(78vw, 590px); max-height: 32dvh; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 4px #201025); }
+
 .entry p { max-width: 29rem; color: #ffdfb7; text-shadow: 1px 2px var(--ink); }
 .load-panel {width:min(73vw,410px);padding:12px 14px 16px;background:#170f24df;border-block:1px solid #b5886a;clip-path:var(--cut)}
 .load-caption {display:flex;align-items:center;justify-content:space-between;font-size:.9rem}
@@ -65,11 +65,15 @@ main { min-height: 100dvh; background: #1c1824; }
   #loading:has(#retry[hidden]) p::after {content:"…";display:inline-block;overflow:hidden;vertical-align:bottom;animation:loading-dots 1.05s steps(3,end) infinite}
   @keyframes loading-dots {from{width:0}to{width:1.5em}}
 }
-.showcase { display: flex; align-items: center; justify-content: center; width: min(80vw, 450px); margin-block: -.35rem .5rem; }
-.showcase canvas { width: min(32vw, 26dvh, 168px); height: auto; image-rendering: pixelated; filter: drop-shadow(0 7px 9px #121019); }
-.showcase canvas:first-child { filter: drop-shadow(0 5px 14px #65b8ed68); }
-.showcase canvas:last-child { filter: drop-shadow(0 5px 14px #cf99ff68); }
-.showcase b { display: grid; place-items: center; width: 39px; aspect-ratio: 1; border: 2px solid #e8ac70; background: #382438; color: #ffdfa0; font: 900 1.13rem ui-monospace, monospace; clip-path: var(--cut); }
+#showcase {width:min(96vw,145dvh,1420px);margin-inline:-4vw}
+#showcase canvas {display:block;width:100%;image-rendering:pixelated;filter:drop-shadow(0 6px 7px #090615aa)}
+@media (orientation:landscape) and (max-height:490px) {
+  #showcase {width:min(96vw,calc((100dvh - 156px)*2.26))}
+}
+@media (orientation:portrait) {
+
+  #home {overflow:clip}
+}
 
 .home-extras {display:flex;gap:12px}
 .home-extras button {display:flex;align-items:center;justify-content:center;gap:7px;background:#302238;border-color:#966a71;font-size:.92rem}
@@ -211,8 +215,8 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   color:#dfcdbf; font:600 13px ui-monospace,monospace; text-shadow:1px 2px var(--ink);
 }
 #play { min-width:min(208px,75vw); padding-inline:1.3rem; font-size:1.1rem; }
-#home:not([hidden]) .logo { animation: rise-in .38s var(--ease-out) both; }
-#home:not([hidden]) .showcase { animation: rise-in .44s var(--ease-out) 75ms both; }
+
+
 #home:not([hidden]) #play { animation: rise-in .38s var(--ease-out) 135ms both; }
 @keyframes rise-in { from { opacity: 0; translate: 0 9px; } }
 #game {
@@ -1430,4 +1434,141 @@ main:has(#game:not([hidden])) {
   #game:is([data-phase=scout],[data-phase=fight]) #teams {top:77px;bottom:66px}
   #game[data-phase=scout] .action-dock {width:min(94%,448px)}
   .flank {width:clamp(125px,19vw,174px)}
+}
+
+/* 1.2.1 — scale the menu independently of the battlefield. */
+#home,#loading {
+  --menu:var(--menu-size,1);
+  --bevel:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
+}
+#loading {background:#0d1022 var(--chart,none) center/cover}
+#forge {width:min(78vw,68dvh,950px);image-rendering:pixelated;filter:drop-shadow(0 5px #090916)}
+.load-panel,#retry,.home-tools,.home-extras,#play,#home .version {zoom:var(--menu)}
+.load-panel {
+  width:min(82vw,384px);border:2px solid #aa805e;clip-path:var(--bevel);
+  background:linear-gradient(100deg,#163047ed,#19172ef2 50%,#321d48ed);
+  box-shadow:inset 0 0 0 3px #0f1020,inset 0 0 0 4px #ac906349;
+  padding:16px 22px 21px;
+}
+.load-caption {font-size:1rem;font-weight:700;letter-spacing:.06em}
+#load-bar {height:18px;box-shadow:0 0 0 1px #e4bb77,0 0 0 3px #0b1020}
+#home {
+  padding:calc(68px * var(--menu)) 8px calc(22px * var(--menu));
+  gap:calc(11px * var(--menu));
+}
+#showcase {width:min(96vw,calc((100dvh - 238px * var(--menu)) * 2.26),3200px)}
+#home .home-tools {gap:8px;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+.home-tools button,.home-extras button,dialog :is(.dialog-close,.shop-close) {
+  background:linear-gradient(175deg,#46405b,#252036 60%,#19192e);
+  border:2px solid #c29868;color:#ffe3aa;
+  box-shadow:inset 0 0 0 2px #181327,inset 0 4px #ffde9e52,inset 0 -5px #0f0e1d99;
+}
+.home-tools button {width:49px;height:49px;clip-path:var(--bevel)}
+.home-tools button > * {scale:1.18}
+#play {
+  width:284px;max-width:86vw;min-height:60px;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 20px 3px;letter-spacing:.13em;font-size:1.42rem;
+  color:#3b1c22;text-shadow:0 1px #fff5be;
+  border:2px solid #ffdf89;clip-path:var(--bevel);
+  background:linear-gradient(#fff5ad,#ffcf6b 48%,#ffbd58 49%,#f39739);
+  box-shadow:inset 0 0 0 2px #834132,inset 0 0 0 4px #ffef978a,inset 0 -7px #ca6530;
+}
+#play i {width:12px;height:12px;rotate:45deg;border:2px solid #693823;background:#af5e2b;box-shadow:inset 0 0 0 2px #ffe293,1px 1px #ffec9b}
+.home-extras {gap:10px}
+.home-extras button {min-width:137px;min-height:48px;clip-path:var(--bevel);font-size:1rem;gap:10px}
+.home-extras button:last-child {border-color:#bd97d9;color:#f0dcff}
+#home .version {color:#d5c9dd;font-size:12px;letter-spacing:.05em}
+@media (orientation:portrait) {
+  #showcase {width:min(98vw,62dvh)}
+  #home .version {bottom:5px;right:9px}
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #home.entry {padding:52px 6px 7px;gap:6px}
+  #home .home-tools {top:4px;right:max(7px,env(safe-area-inset-right));gap:6px}
+  #home .home-tools button {width:44px;height:44px}
+  #showcase {width:min(94vw,calc((100dvh - 168px)*2.26))}
+  #play {width:252px;min-height:50px;font-size:1.22rem}
+  .home-extras button {min-width:121px;min-height:44px}
+}
+@media (max-width:340px) {
+  .home-extras button {min-width:114px;font-size:.87rem}
+}
+@media (max-width:550px) and (max-height:600px) and (orientation:portrait) {
+  #showcase {width:min(94vw,calc((100dvh - 244px)*1.14))}
+}
+
+/* The same brass rails and dark enamel across dialogs, the shop and HUD. */
+dialog[open],#wheel-panel[open],#stats-dialog[open] {
+  border:2px solid #d5a16c;
+  background:linear-gradient(125deg,#252a43,#1c192d 46%,#30203e);
+  box-shadow:inset 0 0 0 3px #0f1021,inset 0 0 0 4px #ce9d6c52,inset 0 7px #ffe6ab10;
+  max-height:calc(96dvh / var(--ui-size,1));
+  max-width:calc(97vw / var(--ui-size,1));
+}
+dialog::backdrop {background:#080916d9}
+dialog h2 {color:#ffe1a3;text-shadow:0 2px #100f21;letter-spacing:.05em}
+dialog :is(.dialog-close,.shop-close) {min-height:44px;width:44px;font-size:1.6rem}
+dialog button:where(:not(.primary,.status-link,.item-slot,.unit-skill,.dialog-close,.shop-close)) {border-color:#846d8a}
+dialog button[aria-pressed=true],dialog button[aria-selected=true] {
+  color:#ffeab0;border-color:#e7b875;box-shadow:inset 0 -3px #ce8d4766,inset 0 2px #fff4c32b;
+}
+dialog :is(.history-row,.award-row,.round-ledger li,.shop-inventory) {
+  background-color:#15172be8;box-shadow:inset 0 1px #c2cbff17,inset 0 -2px #0c0e20;
+}
+#tutorial-guide {border-color:#deb67c;background:linear-gradient(125deg,#21263e,#291b37);box-shadow:inset 0 0 0 2px #121125,0 4px 14px #080919a8}
+#tutorial-dismiss {min-height:2.7em;padding-inline:10px;font-size:.93em}
+#tutorial-progress {font-size:.95em}
+#tutorial-guide {font-size:calc(.875rem * var(--ui-size,1));padding:.65em .8em .16em}
+dialog #tutorial-guide {font-size:.875rem}
+.loading-emblem {display:grid;justify-items:center;gap:2px}
+.loading-emblem strong {
+  font-size:clamp(18px,3.7dvh,68px);letter-spacing:.45em;padding-left:.45em;
+  color:#ffe7b1;text-shadow:0 2px #5c3547,0 4px #0e1022;
+}
+#dialog-content .audio-setting {
+  background:linear-gradient(100deg,#1b3046,#211b32);border:1px solid #6d93aa;
+  box-shadow:inset 0 0 0 2px #110f21;
+}
+#dialog-content .audio-setting + .audio-setting {background:linear-gradient(100deg,#372447,#211b32);border-color:#9161ad}
+.audio-setting input {appearance:none;background:transparent}
+.audio-setting input::-webkit-slider-runnable-track {height:9px;background:#0e1124;border:1px solid #a77b60;box-shadow:inset 0 2px #06091d}
+.audio-setting input::-webkit-slider-thumb {
+  appearance:none;width:19px;height:23px;margin-top:-8px;border:2px solid #ffdc86;
+  background:linear-gradient(90deg,#9d5538,#ffd27d 50%,#a46344);clip-path:var(--cut);
+}
+#dialog-content .unit-book button {background:linear-gradient(160deg,#27344b,#16172a 80%);border-color:#638ea2}
+#dialog-content .unit-book[data-side="1"] button {background:linear-gradient(160deg,#402654,#1c172d 80%);border-color:#935ba5}
+#dialog-content .unit-book {max-height:min(60dvh,calc(96dvh / var(--ui-size,1) - 158px))}
+#dialog-content :is(.shop-pages,.award-pages) button,.pause-actions button {
+  border-color:#b48c63;color:#ffe1a9;background:linear-gradient(#47344b,#241d35);
+}
+@media (max-height:360px) {
+  #forge {width:53dvh}
+  #loading {padding:8px}
+  .load-panel {padding:10px 15px 12px}
+}
+#verdict {box-shadow:inset 0 0 0 3px #171323,inset 0 0 0 4px #d0aa6c66,0 6px 20px #0d091d99}
+#game .pull {box-shadow:inset 0 0 0 2px #0b0e20,inset 0 0 0 3px #d5bc8954,inset 0 5px #fff1}
+#item-drawer #drawer-toggle {min-height:36px}
+@media (orientation:landscape) {
+  #game .flank .pull {width:36px;height:60px}
+  #game #fold-stake {width:90px;height:32px}
+  #game .battle-markers button {width:40px;min-height:38px}
+  #game .battle-markers button > span {width:35px;height:33px}
+  #game[data-phase=scout] #stakes button {min-height:35px}
+  #game[data-phase=scout] #fight {min-height:50px}
+  #game .team .unit-skill {min-height:36px}
+  #game[data-phase=scout] .team .support {min-height:39px}
+  #game[data-phase=scout] .action-dock {border:1px solid #b88c60;background:linear-gradient(100deg,#172439ef,#21182df5,#32203bee)}
+  #game:is([data-phase=settled],[data-phase=final]) #fight {font-size:1.06rem;min-height:50px}
+}
+@media (orientation:landscape) and (max-height:480px) {
+  #game[data-phase=scout] #stakes button {min-height:31px}
+  #game[data-phase=scout] #fight {min-height:40px}
+  #game .team .unit-skill {min-height:32px}
+  #game[data-phase=scout] .team .support {min-height:33px}
+  #game .battle-markers button {width:34px;min-height:32px}
+  #game .battle-markers button > span {width:28px;height:26px}
+  #game .flank .pull {width:32px;height:51px}
 }

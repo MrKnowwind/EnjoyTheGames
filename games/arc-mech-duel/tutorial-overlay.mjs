@@ -59,7 +59,7 @@ export function makeTutorialOverlay(layer,dismiss) {
       const x=Math.max(point.left+8,point.right-13);
       position(pointer,x,point.bottom-7);
     }
-    const width=Math.min(310,view.right-view.left-20);
+    const width=Math.min(310*parseFloat(getComputedStyle(guide).fontSize)/13.44,view.right-view.left-20);
     const left=Math.min(...holes.map(hole=>hole.left));
     const right=Math.max(...holes.map(hole=>hole.right));
     const top=Math.min(...holes.map(hole=>hole.top));
