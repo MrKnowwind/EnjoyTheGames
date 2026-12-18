@@ -485,7 +485,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 .battle-markers button > span { display:grid; place-items:center; width:29px; height:25px; border:1px solid currentColor;
   border-radius:5px; background:#251e32f5; font:900 17px/1 system-ui,sans-serif; }
 .chest-icon {
-  width:20px; height:20px; background:url('./assets/treasure-chest.webp?v=pixel-grid') no-repeat 0 -2px / 40px 20px;
+  width:20px; height:20px; background:url('./assets/treasure-chest.webp?v=1.2.3') no-repeat 0 -2px / 200px 20px;
   image-rendering:pixelated;
 }
 #weather[data-weather=THUNDERSTORM] { color:#c4ddff; }

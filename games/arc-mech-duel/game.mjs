@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.2';
 import {night, sky} from './visuals.mjs?v=1.2.2';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.2.2';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.3';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -1881,7 +1881,7 @@ try {
     decode('./assets/reserve-units.webp?v=blood-sprites'),
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
-    decode('./assets/treasure-chest.webp?v=pixel-grid'),
+    decode('./assets/treasure-chest.webp?v=1.2.3'),
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),

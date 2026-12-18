@@ -10,7 +10,7 @@ import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, pa
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.2';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
 import {makeWardenEffects} from './warden-effects.mjs?v=1.2.2';
-import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.2';
+import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.3';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],

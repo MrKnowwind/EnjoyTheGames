@@ -1,7 +1,4 @@
-treasure-chest.webp contains original artwork generated with OpenAI ImageGen
-for 械术对决. The source was reduced to two 32×32 frames, with a shared
-15-color palette, redrawn latch and metal highlights, and a common ground anchor.
-
-Art brief: a closed and open three-quarter-view fantasy oak coffer, with aged
-bronze straps, a gold square latch, and coins in the open pose. Keep both poses
-registered and readable at small pixel-art game scale on a transparent canvas.
+treasure-chest.webp is original pixel artwork for 械术对决, drawn in code
+at native resolution. The strip contains ten 48 × 48 cells, from a closed
+oak coffer through unlatching, hinge lift and settling. The first cell
+also supplies the event marker in the HUD.

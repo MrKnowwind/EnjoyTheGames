@@ -1,47 +1,98 @@
 import {seal, coin, shine} from './visuals.mjs?v=1.2.2';
 import {floorY} from './combat-effects.mjs?v=1.2.2';
 
+const clamp=t=>Math.max(0,Math.min(1,t));
+const openTimes=[0,.035,.067,.093,.12,.15,.18,.214,.26,.315];
+
 export function paintChest(ctx,sheet,unit,time,reduced) {
-  if (unit.hp<=0 && unit.fall>.65) return;
-  const open=unit.hp<=0;
-  const age=Math.min(1,Math.max(0,(time-10)/.38));
+  const open=unit.hp<=0,fall=unit.fall||0;
+  if(open&&fall>=.65)return;
+  const age=Math.max(0,time-10);
+  const t=reduced||open?1:clamp(age/.24);
+  const lift=Math.round(14*(1-t*t)+(!reduced&&!open&&age>.24?2*Math.sin(Math.PI*clamp((age-.24)/.13)):0));
+  const hit=!reduced&&!open?clamp((unit.hit||0)/.13):0;
+  const frame=open?(reduced?9:openTimes.findLastIndex(v=>fall>=v)):0;
   ctx.save();
-  ctx.translate(Math.round(unit.x),Math.round(floorY(unit.y)));
-  ctx.globalAlpha=open?1-unit.fall/.65:reduced?1:.35+.65*age;
-  ctx.fillStyle='#19132180';
-  ctx.beginPath();ctx.ellipse(0,0,12,3,0,0,2*Math.PI);ctx.fill();
-  shine(ctx,0,-7,open?27:19,'#ff9622',open?.92:.37);
-  if(!reduced)seal(ctx,0,0,14,age*1.5+time*.2,'#ffda87');
-  ctx.translate(0,open||reduced?0:Math.round(-8*(1-age)**2));
+  ctx.translate(Math.round(unit.x*2)/2,Math.round(floorY(unit.y)*2)/2);
+  ctx.globalAlpha=open?1-clamp((fall-.39)/.26):reduced?1:clamp(age/.12);
   ctx.imageSmoothingEnabled=false;
-  if (!open && unit.flash) ctx.filter='brightness(1.35)';
-  ctx.drawImage(sheet,open?32:0,0,32,32,-12,-22,24,24);
-  ctx.filter='none';
-  if (!open) {
-    ctx.fillStyle='#211923';
-    ctx.fillRect(-9,4,19,4);
-    ctx.fillStyle='#73563d';
-    ctx.fillRect(-8,5,17,2);
-    ctx.fillStyle='#ffcf70';
-    ctx.fillRect(-8,5,Math.round(17*unit.hp),2);
+  // Ground stays fixed while the coffer drops and rebounds.
+  ctx.fillStyle='#09091c66';
+  for(let j=-4;j<=4;j++){
+    const r=Math.round((23-lift*.45)*Math.sqrt(1-j*j/21));
+    ctx.fillRect(-r/2,j*.5,r,.5);
+  }
+  if(!lift){
+    ctx.fillStyle='#0b091d9c';
+    ctx.fillRect(-9,-1,17,1.5);
+    ctx.fillRect(-8,0,14,1);
+  }
+  ctx.translate(Math.round(Math.sin(hit*6)*hit*2)/2,-lift*.5);
+  ctx.drawImage(sheet,frame*48,0,48,48,-12,-22.5,24,24);
+  if(open){
+    const flare=reduced?0:Math.sin(Math.PI*clamp((fall-.085)/.39));
+    if(flare>0){
+      shine(ctx,0,-10,15,'#ffb044',.52*flare);
+      ctx.fillStyle='#fff5bf';
+      ctx.fillRect(-6,-9,12,.5);
+    }
+  }else{
+    if(hit)shine(ctx,-2,-8,10,'#ffad68',hit*.48);
+    const glint=reduced?0:Math.max(0,Math.sin(time*3+unit.id*2))**12;
+    if(glint>.1){
+      shine(ctx,-2,-8,5,'#5adfd2',glint*.45);
+      ctx.fillStyle='#f2ffff';
+      const r=Math.ceil(glint*3)*.5;
+      ctx.fillRect(-2-r,-8,r*2+.5,.5);
+      ctx.fillRect(-2,-8-r,.5,r*2+.5);
+    }
+    ctx.translate(0,lift*.5);
+    ctx.fillStyle='#181425';
+    ctx.fillRect(-10,3.5,20,3);
+    ctx.fillStyle='#59404a';
+    ctx.fillRect(-9.5,4.5,19,1.5);
+    ctx.fillStyle='#edbc70';
+    ctx.fillRect(-9.5,4.5,Math.ceil(38*unit.hp)/2,1.5);
   }
   ctx.restore();
 }
 
 export function paintChestLoot(ctx,fx,reduced) {
-  const p=fx.age/fx.duration;
+  const chest=fx.kind==='CHEST_OPEN';
+  if(chest&&!reduced&&fx.age<.11)return;
+  const p=clamp(chest&&!reduced?(fx.age-.11)/(fx.duration-.11):fx.age/fx.duration);
   ctx.save();
   ctx.globalAlpha=Math.min(1,(1-p)*2.4);
-  if (!reduced) for (let i=0;i<8;i++) {
-    const angle=i*2.4+fx.seed;
-    const x=fx.x+Math.cos(angle)*p*23;
-    const y=fx.y-10+Math.sin(angle)*p*10-Math.sin(p*Math.PI)*(8+i%4*4);
-    ctx.fillStyle=fx.value>0 && i%2===0?'#ffce63':'#c38a5c';
-    coin(ctx,x,y,p*11+i);
+  if (!reduced) for (let i=0;i<(chest?5:8);i++) {
+    if(chest){
+      const t=clamp((p-i*.038)/.8);
+      if(!t||t===1)continue;
+      const x=fx.x+(i-2)*(2+8*t);
+      const y=fx.y-9+8*t-(9+(i*7)%6)*4*t*(1-t);
+      ctx.save();
+      ctx.globalAlpha*=clamp((1-t)*4);
+      ctx.translate(Math.round(x*2)/2,Math.round(y*2)/2);
+      const w=Math.round(1+2*Math.abs(Math.cos(t*10+i)));
+      for(let j=-3;j<=3;j++){
+        const span=Math.max(0,w-Math.max(0,Math.abs(j)-1));
+        ctx.fillStyle=j>1?'#86402d':'#c47732';
+        ctx.fillRect(-span/2,j/2,span+.5,.5);
+        if(span>0){
+          ctx.fillStyle=j<0?'#fff2aa':'#ffbf46';
+          ctx.fillRect((1-span)/2,j/2,span-.5,.5);
+        }
+      }
+      ctx.restore();
+    }else{
+      const angle=i*2.4+fx.seed;
+      const x=fx.x+Math.cos(angle)*p*23;
+      const y=fx.y-10+Math.sin(angle)*p*10-Math.sin(p*Math.PI)*(8+i%4*4);
+      coin(ctx,x,y,p*11+i);
+    }
   }
   if (fx.value>0) {
-    const y=fx.y-19-(reduced?0:p*10);
-    ctx.font='bold 10px ui-monospace, monospace';
+    const y=fx.y-(chest?25:19)-(reduced?0:p*10);
+    ctx.font=chest?'bold 8px ui-monospace, monospace':'bold 10px ui-monospace, monospace';
     ctx.textAlign='center';
     ctx.strokeStyle='#291922';
     ctx.lineWidth=2;
