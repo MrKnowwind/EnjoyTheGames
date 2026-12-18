@@ -1,4 +1,5 @@
-import {paintBadges} from './status-icons.mjs?v=1.1.1';
+import {wardImpact, guardHit} from './visuals.mjs?v=1.2.0';
+import {paintBadges} from './status-icons.mjs?v=1.2.0';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
 import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
@@ -576,7 +577,8 @@ export function makeCombatEffects(ctx,motion) {
         if (critical) number(x,y-21-rise*17,value,peach,true);
         break;
       }
-      case 'BLOCK': {
+      case 'BLOCK': {if(!reduced()&&(talent==='ROSE_GUARD'||talent==='LASER_BLADE')){wardImpact(ctx,fx,t,direction);break}
+        if(!reduced()&&guardHit(ctx,fx,t,direction))break;
         const ink=shieldInk[talent]??(side===0?cyan:violet);
         if(fx.depleted) shatter(fx,t,ink);
         if(fx.depleted && t>.38) break;
@@ -646,7 +648,7 @@ export function makeCombatEffects(ctx,motion) {
       case 'HEAL':
         if (talent==='MENDER') {
           const sweep=(y-21)+16*rise;
-          if(Math.hypot(x-toX,y-fx.toY)>5) line(toX,fx.toY-14,x,sweep,'#8bd9ce',1.2);
+          if(reduced()&&Math.hypot(x-toX,y-fx.toY)>5) line(toX,fx.toY-14,x,sweep,'#8bd9ce',1.2);
           bracket(x,y-13,8+rise*3,8,'#8bd9ce',1);
           line(x-8,sweep,x+8,sweep,'#cde7dc',1.3);
         } else if (talent==='BLOODAXE') {

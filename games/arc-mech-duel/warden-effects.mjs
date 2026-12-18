@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=ground-fields';
+import {seal, meteor, wave, guardian} from './visuals.mjs?v=1.2.0';
+import {floorY} from './combat-effects.mjs?v=1.2.0';
 
 const TAU=2*Math.PI;
 const emberColors=['#fff0ac','#ffd06e','#ff8e43','#b63c40'];
@@ -46,7 +47,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     if (mark.talent!=='WARDEN_FIRE') return false;
     const y=floorY(mark.toY);
     disc(mark.toX,y,mark.radius,'rgba(188,41,45,.16)','#ff706b');
-    if (mark.progress>.10) disc(mark.toX,y,mark.progress*mark.radius,null,'#ffb08c');
+    seal(ctx,mark.toX,y,mark.radius,mark.progress);if (mark.progress>.10) disc(mark.toX,y,mark.progress*mark.radius,null,'#ffb08c');
     return true;
   }
 
@@ -55,7 +56,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     const y=floorY(mark.y);
     if (!sky) {
       disc(mark.x,y,mark.radius,'rgba(178,35,47,.25)','#ff7771',1.4);
-      if (mark.progress>.08) disc(mark.x,y,mark.radius*mark.progress,null,'#ffa598',1);
+      seal(ctx,mark.x,y,mark.radius,mark.progress);if (mark.progress>.08) disc(mark.x,y,mark.radius*mark.progress,null,'#ffa598',1);
     } else if (mark.left<.46 && !reduced) {
       const p=1-mark.left/.46;
       const height=150*(1-p*p);
@@ -78,30 +79,8 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     ctx.translate(x,y);
     if (!reduced) {
       ctx.transform(1,0,-tilt,1,0,0);
-      const trail=ctx.createLinearGradient(0,-37,0,0);
-      trail.addColorStop(0,'#ff665500');
-      trail.addColorStop(.62,'#cf493e8c');
-      trail.addColorStop(1,'#ffb355');
-      ctx.fillStyle=trail;
-      ctx.beginPath();
-      ctx.moveTo(-2,-38);
-      ctx.lineTo(6,-7);
-      ctx.lineTo(3,4);
-      ctx.lineTo(-5,2);
-      ctx.lineTo(-6,-9);
-      ctx.closePath();
-      ctx.fill();
     }
-    for(let i=0;i<3;i++){
-      const r=6-i*2;
-      ctx.beginPath();
-      ctx.arc(0,0,r,0,TAU);
-      ctx.fillStyle=emberColors[3-i];
-      ctx.fill();
-    }
-    ctx.fillStyle='#fff5c1';
-    ctx.fillRect(-1,-4,2,8);
-    ctx.fillRect(-3,-1,6,2);
+    meteor(ctx,p,reduced);
     if(!reduced) {
       for(let i=0;i<6;i++){
         const a=i*2.4+p*4;
@@ -124,7 +103,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
       if (back) {
         cone({x:fx.x,y:fx.y,dx:Math.cos(direction),dy:Math.sin(direction),halfAngle,radius:fx.radius},
           'rgba(239,88,34,.22)','#fb783e',1.3);
-        ctx.translate(fx.x,fx.y);
+        wave(ctx,fx,direction,halfAngle,p);ctx.translate(fx.x,fx.y);
         ctx.scale(1,.73);
         for(let i=0;i<9;i++) {
           const a=direction+halfAngle*(i/4-1);
@@ -136,14 +115,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
           ctx.fillStyle=emberColors[1+i%2];
           ctx.fill();
         }
-        for (let i=0;i<3;i++) {
-          const radius=fx.radius*Math.min(1,.32+p*1.2-i*.10);
-          ctx.beginPath();
-          ctx.arc(0,0,radius,direction-halfAngle+i*.04,direction+halfAngle-i*.04);
-          ctx.lineWidth=(3.8-i*.9)*fade;
-          ctx.strokeStyle=emberColors[i];
-          ctx.stroke();
-        }
+
       } else if (!reduced) {
         for (let i=0;i<24;i++) {
           const angle=direction+((i+.5)/24*2-1)*halfAngle;
@@ -158,7 +130,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
       if (back) {
         disc(fx.x,fx.y,fx.radius*(.47+.53*p),'rgba(175,52,31,.24)','#ff7143',1.4);
         disc(fx.x,fx.y,fx.radius*(.25+.72*p),null,landing?'#ffc872':'#ffb358',2*fade);
-        if (landing) disc(fx.x,fx.y,fx.radius*(.18+.50*p),null,'#fff0aa');
+        seal(ctx,fx.x,fx.y,fx.radius*(.47+.53*p),p);if (landing) disc(fx.x,fx.y,fx.radius*(.18+.50*p),null,'#fff0aa');
       } else {
         const rise=(landing?27:20)*Math.sin(Math.PI*p);
         if (p<.50) {
@@ -184,15 +156,19 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     return true;
   }
 
-  function unit(warden,casting,reduced) {
+  function unit(warden,casting,reduced,time) {
     const {x,hp,fall,facing}=warden;
     if (hp<=0 && fall>.62) return;
     const y=floorY(warden.y);
     const alpha=hp>0?1:Math.max(0,1-fall/.62);
     disc(x,y,12,`rgba(24,12,25,${.46*alpha})`,null);
     const frame=hp<=0||warden.recover>.10?1:casting||warden.windup>0?2:0;
-    const stride=warden.moving && frame===0 && !reduced?Math.sin(warden.distanceWalked*.46)*1.2:0;
-    sprite(x,y+stride,frame,facing,alpha);
+
+    if(reduced) sprite(x,y,frame,facing,alpha);
+    else {
+      ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing,1);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=false;
+      guardian(ctx,sheet,warden,casting,time);ctx.restore();
+    }
     if (hp<=0) return;
     const width=25;
     const left=Math.round(x-width*.5);

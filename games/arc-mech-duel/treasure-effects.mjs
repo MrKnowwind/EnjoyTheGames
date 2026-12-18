@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=ground-fields';
+import {seal, coin, shine} from './visuals.mjs?v=1.2.0';
+import {floorY} from './combat-effects.mjs?v=1.2.0';
 
 export function paintChest(ctx,sheet,unit,time,reduced) {
   if (unit.hp<=0 && unit.fall>.65) return;
@@ -8,7 +9,9 @@ export function paintChest(ctx,sheet,unit,time,reduced) {
   ctx.translate(Math.round(unit.x),Math.round(floorY(unit.y)));
   ctx.globalAlpha=open?1-unit.fall/.65:reduced?1:.35+.65*age;
   ctx.fillStyle='#19132180';
-  ctx.fillRect(-11,-3,22,5);
+  ctx.beginPath();ctx.ellipse(0,0,12,3,0,0,2*Math.PI);ctx.fill();
+  shine(ctx,0,-7,open?27:19,'#ff9622',open?.92:.37);
+  if(!reduced)seal(ctx,0,0,14,age*1.5+time*.2,'#ffda87');
   ctx.translate(0,open||reduced?0:Math.round(-8*(1-age)**2));
   ctx.imageSmoothingEnabled=false;
   if (!open && unit.flash) ctx.filter='brightness(1.35)';
@@ -34,7 +37,7 @@ export function paintChestLoot(ctx,fx,reduced) {
     const x=fx.x+Math.cos(angle)*p*23;
     const y=fx.y-10+Math.sin(angle)*p*10-Math.sin(p*Math.PI)*(8+i%4*4);
     ctx.fillStyle=fx.value>0 && i%2===0?'#ffce63':'#c38a5c';
-    ctx.fillRect(Math.round(x),Math.round(y),i%2?2:3,3);
+    coin(ctx,x,y,p*11+i);
   }
   if (fx.value>0) {
     const y=fx.y-19-(reduced?0:p*10);
@@ -55,17 +58,24 @@ function parachute(ctx) {
   for (const x of [-16,-6,6,16]) {
     ctx.beginPath();ctx.moveTo(x,-32);ctx.lineTo(Math.sign(x)*8,-15);ctx.stroke();
   }
-  for (let x=-17;x<=17;x++) {
-    const top=-32-Math.round(Math.sqrt(289-x*x)*.6);
-    const inset=Math.abs(x);
-    const hem=-31-Math.round(2*Math.cos(x*.56));
-    ctx.fillStyle='#282031';
-    ctx.fillRect(x,top,1,hem-top+1);
-    ctx.fillStyle=inset<=5?'#fbc468':inset<=12?'#52b7aa':'#37607a';
-    ctx.fillRect(x,top+1,1,Math.max(0,hem-top-1));
-    ctx.fillStyle=inset<=5?'#fff4bc':'#adf3da';
-    ctx.fillRect(x,top+1,1,1);
+  // Half-unit pixels match the 640-wide stage. Seams flare toward the hem.
+  for(let x=-34;x<=34;x++){
+    const a=Math.abs(x),top=-64-Math.round(Math.sqrt(1156-x*x)*.64)
+    const hem=-62-Math.round(4*Math.cos(x*.28))
+    for(let y=top;y<=hem;y++){
+      const v=(y-top)/Math.max(1,hem-top)
+      const u=a/(.63+.37*v)
+      const band=u<=11?0:u<=23?1:2
+      const fold=Math.abs(u-[0,17,29][band])
+      const cloth=[['#8c432d','#ce7535','#ffa94d','#ffda7c','#fff4bc'],['#174758','#28787a','#49a499','#69c6ae','#c6f5c5'],['#172741','#243c58','#386381','#6392a4','#8bd9d0']][band]
+      let shade=v<.16?4:v>.83?1:fold>4?1:x<0?3:2
+      if(Math.abs(u-11)<1||Math.abs(u-23)<1)shade=0
+      ctx.fillStyle=y===top||y===hem||a===34?'#1f162c':y===hem-1?'#ffde93':cloth[shade]
+      ctx.fillRect(x*.5,y*.5,.5,.5)
+    }
   }
+  ctx.fillStyle='#8c492f';ctx.fillRect(-2,-44,4,1.5)
+  ctx.fillStyle='#ffe198';ctx.fillRect(-1,-44,2,.5)
 }
 
 export function paintPickup(ctx,sheet,unit,time,reduced) {
@@ -92,8 +102,10 @@ export function paintPickup(ctx,sheet,unit,time,reduced) {
     }
   } else if (a>0) {
     ctx.translate(reduced?0:Math.round(4*Math.sin(7*a)),-Math.round((unit.y*.73+40)*a));
-    parachute(ctx);
+    ctx.save();if(!reduced)ctx.rotate(.09*Math.sin(a*9));parachute(ctx);ctx.restore();
   }
+  shine(ctx,0,-8,17,pig?'#ffad45':'#32f8b1',.42);
+  if(pig&&!a&&!reduced)coin(ctx,0,-22+stride,time*4)
   if (unit.hit>0 || unit.leaving) ctx.filter='brightness(1.45)';
   ctx.drawImage(sheet,-12,-(pig?18:21),24,pig?18:21);
   ctx.restore();
@@ -117,7 +129,7 @@ export function paintSupplyBurst(ctx,fx,reduced) {
   const p=fx.age/fx.duration, r=fx.radius*(reduced?1:1-(1-p)**3);
   ctx.save();
   ctx.translate(fx.x,fx.y);
-  ctx.globalAlpha=1-p;
+  ctx.globalAlpha=1-p;seal(ctx,0,0,r,p,'#92ffcf');shine(ctx,0,0,r+1,'#37eb9b',.42);
   ctx.beginPath();ctx.ellipse(0,0,r,r*.73,0,0,Math.PI*2);
   ctx.fillStyle='#58ffbc50';ctx.fill();
   ctx.strokeStyle='#abffda';ctx.lineWidth=1.5;ctx.stroke();
@@ -133,7 +145,7 @@ export function paintSupplyBurst(ctx,fx,reduced) {
 export function paintSupplyBoost(ctx,unit,reduced) {
   ctx.save();
   ctx.translate(Math.round(unit.x),Math.round(floorY(unit.y))-9);
-  ctx.globalAlpha=Math.min(1,unit.supplyBuff*2);
+  ctx.globalAlpha=Math.min(1,unit.supplyBuff*2);shine(ctx,0,7,13,'#60e8ad',.36);
   for(const side of [-1,1]) {
     const x=side*11, y=reduced?0:Math.round((unit.supplyBuff*9)%7)-5;
     for(const dy of [0,4]) {

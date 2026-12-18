@@ -128,7 +128,7 @@ export function makeThreatEffects(ctx,reduced) {
       if (shape==='LINE') {
         const span=Math.hypot(dx,dy);
         if (talent==='CENTAUR') {
-          fanLane(span,radius,progress);
+          if(!reduced())ctx.globalAlpha*=.55;fanLane(span,radius,progress);
           ctx.restore();
           return;
         }

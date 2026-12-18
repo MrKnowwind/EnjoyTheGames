@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setup} from '../games/arc-mech-duel/engine.mjs';
+
+test('magnetic pulses refresh without resetting cadence or slowing attack speed',()=>{
+  const battle=setup(1187,'COURTYARD');
+  battle.start(0,0);
+  const victim=()=>battle.state().units.find(u=>u.id===2);
+  const pulses=[];
+  for(let frame=0;frame<540;frame++){
+    const before={...victim()};
+    battle.step(1/60,()=>{});
+    const u=victim();
+    if(u.magPulse>0 && !(before.magPulse>0)){
+      assert.ok(Math.abs(u.moveSpeed/before.moveSpeed-.2)<.001);
+      assert.equal(u.attackInterval,before.attackInterval);
+      assert.equal(u.slowed,false);
+      if(!before.shield)assert.equal(Math.round((before.hp-u.hp)*u.maxHp),1);
+      pulses.push(frame);
+    }
+  }
+  assert.ok(pulses.length>=3);
+  for(let i=1;i<pulses.length;i++)assert.equal(pulses[i]-pulses[i-1],60);
+});
+
+test('frost shield adds a 5% attack speed penalty to its slow',()=>{
+  const battle=setup(9,'COURTYARD');
+  battle.start(0,0);
+  for(let frame=0;frame<120;frame++){
+    const before=battle.state().units[0].attackInterval;
+    battle.step(1/60,()=>{});
+    const u=battle.state().units[0];
+    if(u.chill>0){
+      assert.ok(u.slowed);
+      assert.ok(Math.abs(u.attackInterval/before-1.2/.95)<.001);
+      return;
+    }
+  }
+  assert.fail('No shield chill');
+});

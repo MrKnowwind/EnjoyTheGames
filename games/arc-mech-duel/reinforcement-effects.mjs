@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=arcs';
+import {tendril, haloFringe} from './visuals.mjs?v=1.2.0';
+import {floorY} from './combat-effects.mjs?v=1.2.0';
 
 const blue=['#284165','#408fc6','#7de3ff','#e7ffff'];
 const violet=['#3b275b','#7654a0','#d7afff','#fff1fc'];
@@ -166,7 +167,7 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
         Math.round(y+Math.sin(a)*distance*.73-8-lift),Math.round(width),16);
     }
     ctx.globalAlpha=fade;
-    ellipse(x,y,r,.73,'#c895ef70',false);
+    if(!quiet)haloFringe(ctx,x,y,r,phase,time);ellipse(x,y,r,.73,'#c895ef70',false);
     for(let i=0;i<4;i++) {
       const a=(quiet?0:time*.44)+i*Math.PI/2+unit.id*.53;
       arc(x,y,r*.98,.73,a,a+.56,'#dcb3ffbd',1.3);
@@ -212,7 +213,7 @@ export function makeReinforcementEffects(ctx,reduced,beaconSprite) {
     dot(x+reach,y-height,1,colors[3]);
   }
 
-  function drawVineTrail(vine,time) {
+  function drawVineTrail(vine,time) {if(!reduced())return tendril(ctx,vine,time,floorY);
     ctx.save();
     for(let segment=1;segment<vine.points.length;segment++) {
       const from=vine.points[segment-1],to=vine.points[segment];

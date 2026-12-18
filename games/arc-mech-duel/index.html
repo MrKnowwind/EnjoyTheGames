@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1723">
   <title>械术对决</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./game.css?v=1.1.7">
+  <link rel="stylesheet" href="./game.css?v=1.2.0">
 </head>
 <body>
 <main>
@@ -32,7 +32,7 @@
       <button id="open-wheel" aria-haspopup="dialog"><i class="wheel-icon"></i>印章转盘</button>
       <button id="open-book" aria-haspopup="dialog"><i class="book-icon"></i>单位图鉴</button>
     </nav>
-    <small class="version">v1.1.7</small>
+    <small class="version">v1.2.0</small>
   </section>
   <section id="game" hidden>
     <div class="battle-frame" aria-hidden="true">
@@ -89,16 +89,22 @@
         <div class="shutter arcane"><canvas width="320" height="156"></canvas></div>
       </div>
     </div>
-      <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
+      <div id="item-drawer" hidden>
+        <button type="button" id="drawer-toggle" aria-controls="item-bar" aria-expanded="true">收起道具</button>
+        <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
+      </div>
     </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
       <div id="teams"></div>
+      <div class="action-dock">
+      <button class="pull" type="button" id="fold-stake" aria-expanded="true" aria-controls="controls ledger" aria-label="收起下注栏"></button>
       <section id="controls">
         <div class="choice"><div class="stake-caption"><span>使用金币</span><strong id="stake-preview" aria-live="polite"></strong></div><div id="stakes" role="group" aria-label="选择金币投入比例"></div></div>
         <p id="locked-stake" hidden></p>
         <button class="primary" id="fight">开始观战</button>
       </section>
-      <details id="ledger"><summary>回合记录</summary><ol></ol></details>
+      <button id="ledger" type="button" aria-haspopup="dialog">回合记录</button>
+      </div>
     </aside>
   </section>
 </main>
@@ -128,6 +134,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.1.7"></script>
+<script type="module" src="./game.mjs?v=1.2.0"></script>
 </body>
 </html>

@@ -1,14 +1,15 @@
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.1.1';
+import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.0';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.0';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.0.22';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.1.7';
+import {makeWardEffects} from './ward-effects.mjs?v=1.2.0';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.2.0';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.0.2';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.0.3';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.0.4';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.0';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.0';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.0';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
-import {makeWardenEffects} from './warden-effects.mjs?v=1.0.2';
-import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.0.3';
+import {makeWardenEffects} from './warden-effects.mjs?v=1.2.0';
+import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.0';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -96,6 +97,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     const keys = (i<28?[i*2,i*2+1]:[i-(i<37?28:i<50?37:i<56?50:56)])
       .map(index=>spriteCell(source,index%columns,Math.floor(index/columns)));
     if(i===56||i===59||i===60) keys.push(spriteCell(frontier,i===56?0:i-58,2));
+    if(i===19){keys[0]=prism();keys[1]=prism('fire',18)}
     const [ready] = keys;
     const compose = (x,y,angle) => {
       const frame = makeCanvas(CELL,CELL);
@@ -236,7 +238,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets, cruiser) {
+export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets, cruiser) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -253,17 +255,41 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
   const flat = terrain.getContext('2d');
   flat.imageSmoothingEnabled=false;
   let terrainName;
-  function prepareTerrain(name) {
-    if (terrainName===name) return;
+  let eclipsed=false;
+  function prepareTerrain(name,dark) {
+    if (terrainName===name && eclipsed===dark) return;
+    eclipsed=dark;
     terrainName=name;
-    flat.drawImage(backgrounds[name],0,0,terrain.width,terrain.height);
+    if(name!=='COURTYARD')region(flat,name,dark);
     if (name==='COURTYARD') {
-      flat.fillStyle='#24182b32';
+      night(flat,dark);flat.fillStyle='#10132610';
       flat.fillRect(0,0,canvas.width,canvas.height);
     }
   }
-  const effects=[];
-  const healthLayouts=new Map();
+  const effects=[],arrivals=[];
+  // Draw a one-pixel rim only where the original silhouette faces the sky.
+  const rims=new WeakMap();
+  function edgeLight(art,anchor,fit) {
+    let mask=rims.get(art);
+    if (!mask || mask.map!==terrainName) {
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=CELL;
+      const brush=tile.getContext('2d');
+      brush.drawImage(art,0,0);
+      brush.globalCompositeOperation='destination-out';
+      brush.drawImage(art,1,1);
+      brush.globalCompositeOperation='source-in';
+      brush.fillStyle=({MINES:'#ffb576',RUINS:'#d0fda8',FOG:'#a7dbff',COURTYARD:'#c6dfff'})[terrainName];
+      brush.fillRect(0,0,CELL,CELL);
+      mask={map:terrainName,tile};
+      rims.set(art,mask);
+    }
+    ctx.save();
+    ctx.globalAlpha*=.32;
+    ctx.drawImage(mask.tile,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+    ctx.restore();
+  }
+  const healthLayouts=new Map(),meters=[];
   const stages=new Map();
   const actionStages=new Map();
   const swallowed=new Map();
@@ -301,7 +327,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       }
     }
     const newFx=['BLADE_WAVE','CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
-    const castFx=kind==='CAST'&&reinforcementCasts.has(talent);
+    const castFx=kind==='CAST'&&(reinforcementCasts.has(talent)||talent==='CENTAUR'||talent==='GRAPPLE');
     if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
     const rail=kind==='SIGNATURE'&&talent==='DUSK_SHOT';
@@ -320,20 +346,20 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       const routine=effects.findIndex(effect=>!effect.prominent);
       effects.splice(Math.max(0,routine),1);
     }
-    const duration=wardenEffect||newFx||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
+    const serpent=kind==='DASH'&&side===1&&actor===11;const duration=serpent?.235:wardenEffect||newFx||chestLoot?life:castFx?(life||.54):kind==='REINFORCEMENT'?life:kind==='EVADE'?.52:effectDuration(kind,talent,life,value);
     const charging=kind==='ARM'||kind==='BOSS_SKILL'&&['QUAKE','OVERLOAD','BLOOD_MOON','ANCHOR','BLOOD_RAM'].includes(talent);
-    const simulated=charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
+    const simulated=talent==='FROST'||serpent||charging||newFx||castFx||kind==='REINFORCEMENT'||kind==='SWING'&&actor>=19||
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
-    effects.push(fx);
+    matchImpact(fx,arrivals);effects.push(fx);
     if (actorId>=0&&eventAttackPose(side,actor)&&['REINFORCEMENT','SWING','ARROW'].includes(kind)) {
       if (talent!=='EXOSUIT') actionStages.set(actorId,fx);
       if (talent==='DEVOUR'&&value>=0) swallowed.set(value,fx);
     }
     if (actorId>=0 && castFx && talent==='LASER_BLADE') actionStages.set(actorId,fx);
     if (actorId>=0 && ['MORTAR_SHELL','BOULDER_THROW','SHREDDER_VOLLEY','BLOOD_CUT','TORNADO','STORM_BOLT','WIND_PULL'].includes(kind)) actionStages.set(actorId,fx);
-    const poseEvent=kind==='BOSS_SKILL'||kind==='SIGNATURE'||kind==='COMBO'||
+    if(actorId>=0&&(kind==='RUNE'&&side===0&&actor===2||serpent||kind==='SWING'&&side===1&&actor===11||kind==='CAST'&&talent==='BLOOD_SWORD'||kind==='BLOOD_STEP'))actionStages.set(actorId,fx);const poseEvent=kind==='BOSS_SKILL'||kind==='SIGNATURE'||kind==='COMBO'||
       (kind==='GROUND_IMPACT'&&talent==='MATRIX_WAVE');
     if(poseEvent&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
   }
@@ -346,7 +372,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       const fx=effects[i];
       if (fx.simulated!==simulated) continue;
       fx.age+=dt;
-      if (fx.age>=fx.duration) effects.splice(i,1);
+      if (fx.age>=fx.duration){if(fx.kind==='RUNE'&&fx.side===1&&fx.talent==='CLASSIC')arrivals.push(fx);effects.splice(i,1)}
     }
     for (const [id,fx] of actionStages) {
       const window=fx.kind==='MORTAR_SHELL'?.39:fx.kind==='SWING'?.22:fx.kind==='BLOOD_CUT'?.17:
@@ -357,21 +383,21 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       if (fx.age>=fx.duration || !effects.includes(fx)) swallowed.delete(id);
     }
   }
-  function paintUnit(unit,time) {
+  function paintUnit(unit,time,unitWarnings) {
     const reduced=reducedMotion.matches;
     const takeoff=unit.airborne && !reduced && unit.swordProgress<.22;
     if (unit.airborne && !takeoff || unit.fall>.38 || (march?.out && unit.hp<=0)) return;
     const [,,tint,white]=palette[unit.side];
     const drop=unit.talent==='GARGOYLE';
     const rising=drop&&unit.flightStage==='RISE';
-    const y=floorY(unit.y);
+    const leap=actionStages.get(unit.id);const vault=unit.hp>0&&leap?.kind==='DASH'&&!reduced;const progress=vault?flight(leap.age):1;const y=vault?leap.y+(leap.toY-leap.y)*progress:floorY(unit.y);
     const pose=sprites.lookup(unit.side,unit.art);
     const bounds=pose.bounds;
     const fit=(unit.identity==='SLIME'&&unit.summoned ? .57 : 1)*characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
     const size=fit*60;
     const formation=formationAt(unit);
     const gate=unit.side===0?-16:336;
-    const x=formationX(unit,formation);
+    const x=vault?leap.x+(leap.toX-leap.x)*progress:formationX(unit,formation);
     const walking=(march||unit.moving)&&!reduced;
     const pace=march?Math.abs(x-gate):unit.distanceWalked;
     const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
@@ -379,39 +405,39 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     const attack=unit.identity!=='ENGINEER'&&unit.recover>(unit.signature?.17:.10);
     const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
     const stage=stages.get(unit.id);
-    const action=actionStages.get(unit.id);
+    const skill=unit.identity==='BLOOD_SWORD'&&!march&&effects.find(f=>f.actorId===unit.id&&f.kind==='BLOOD_CUT');const action=skill||actionStages.get(unit.id);
     const playing=stage && stage.age<Math.min(stage.duration,.46) && unit.hp>0 && !unit.moving && !march;
     const held=unit.chargePose||unit.salvoing;
     const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
-    const choreography=chosen?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
+    const choreography=chosen||tenth(unit)?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
-    const art=unit.identity==='CAPACITOR'?pose.ready:unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
+    let art=unit.identity==='CAPACITOR'?pose.ready:unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
       : sniper&&unit.windup>0 ? pose.windup
       : unit.windup>0 ? (unit.windup>(unit.signature?.23:.12)?pose.ready:unit.signature?pose.charge:pose.windup)
       : attack ? strike : unit.recover>0 ? pose.recover
       : walking ? cycle
       : pose.still ? (march||unit.moving?pose.ready:pose.still)
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
-    const direction=unit.grip?.x??unit.flightToX??
+    const featured=unit.identity==='FROST'||unit.identity==='VENOM'||unit.identity==='LASER_BLADE'||unit.identity==='BLOOD_SWORD';if(action&&unit.identity==='BLOOD_SWORD')action.artScale=fit;if(featured&&!reduced)art=stance(unit,pose,art,action,walking,pace,time);if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
         action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
     const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
-    const lunge=attack&&!reduced&&!sniper&&(!chosen||!pose.sword)?(unit.role<2||unit.role===5?facing:-facing)*
+    const [weight,rise]=featured&&!reduced?balance(unit,action,walking,pace,time):[0,0];const lunge=featured?weight*facing:attack&&unit.identity!=='GOLEM'&&!reduced&&!sniper&&(!chosen||!pose.sword)?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
-    const anchor=ANCHOR_X-(art===pose.impact?pose.registration:0);
+    const anchor=ANCHOR_X-(art.travel||0)-(art===pose.impact?pose.registration:0);
     const grip=unit.grip;
     const reach=grip?easeOut(clamp01(grip.progress/.20))*(1-easeOut(clamp01((grip.progress-.86)/.14))):0;
-    const drawX=x+bump+lunge+(choreography?.[0]??0)*facing*power+(grip?(grip.x-x-facing*6)*reach:0);
+    const step=!reduced&&!march&&unit.hp>0&&!unit.stunned&&!unit.knockedUp&&unit.recruitPose!=='SHEATHE'&&action?.kind==='BLOOD_STEP'?action:null;const bud=!reduced?budOffset(unit,effects,y):null;const drawX=x+(bud?.dx??0)+stride(step)+bump+lunge+(choreography?.[0]??0)*facing*power+(grip?(grip.x-x-facing*6)*reach:0);
     const floatHeight=takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
       : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!rising&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
       : unit.flightStage?Math.min(40,floorY(unit.flightOriginY)-31)*unit.flightHeight
       : ['MAGIC_GLOVE','VOID_JELLY','SHREDDER','STORM'].includes(unit.talent)?
         (unit.talent==='SHREDDER'?6:4)+(!reduced?Math.sin(time*5+unit.id)*1.5:0):0;
-    const lift=floatHeight+(!reduced&&unit.knockedUp>0?Math.sin(Math.PI*clamp01(unit.knockedUp/.58))*size*.40:0);
-    const drawY=y+(choreography?.[1]??0)*power-lift+(grip?(floorY(grip.y)-y-4)*reach:0);
+    const lift=floatHeight+(bud?.lift??0)+(!reduced&&unit.knockedUp>0?Math.sin(Math.PI*clamp01(unit.knockedUp/.58))*size*.40:0);
+    const drawY=y+(bud?.dy??0)+rise+(choreography?.[1]??0)*power-lift+(grip?(floorY(grip.y)-y-4)*reach:0);
     const shieldX=drawX+facing*((bounds.left+bounds.right)/2-anchor)*fit;
     const shieldY=y-lift;
     const shieldTop=shieldY-(ANCHOR_Y-bounds.top)*fit;
@@ -432,17 +458,15 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       }
       return;
     }
-    if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
+    if(step)trail(ctx,step,pose,fit,drawX,drawY,facing);if(featured&&!reduced)echo(ctx,unit,art,fit,drawX,drawY,facing,walking,pace,time,formation,terrainName);if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,true,effectTime);
     wards.drawBuds(unit,x,y,true);
     if (unit.hp>0 && formation>.92) reserve.bloodMist(unit,x,drawY,size,effectTime);
     ctx.save();
     ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
-    ctx.fillStyle='#201425bd';
-    const shadow=drop ? 1-.23*clamp01(floatHeight/18) : 1;
-    ctx.beginPath(); ctx.ellipse(x,y,size*.3*shadow,Math.max(2,size*.09*shadow),0,0,Math.PI*2); ctx.fill();
+    grounding(ctx,art,anchor,fit,drawX,y+(bud?.dy??0),facing,lift,reduced?0:time,terrainName);
     if (takeoff) ctx.globalAlpha*=clamp01((.22-unit.swordProgress)/.05);
-    ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced?0:unit.fall*15))*2)/2);
+    ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced||customFall(unit)?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
     if(unit.rolling&&!reduced) {
       const progress=clamp01((unit.rollProgress-.16)/.70);
@@ -457,21 +481,18 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       ctx.rotate(choreography[2]*power);
       ctx.scale(1+(choreography[3]-1)*power,1-(choreography[3]-1)*power);
     }
-    if (unit.fall && !reduced) ctx.rotate(-Math.min(.53,unit.fall*1.8));
+    if (unit.fall && !reduced && !customFall(unit)) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
     else if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
     else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
-    if(!reduced && unit.identity==='SLIME'){
-      const wave=Math.sin(time*(walking?13:4))*(walking?.13:.045);
-      ctx.scale(1-wave,1+wave);
-    }
+
     if(unit.identity==='GYRO'&&!reduced) ctx.translate(0,-2+Math.sin(time*8));
-    ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+    if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
       reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
-      reserve.unitStatus(unit,x,drawY,size,effectTime);
+      reserve.unitStatus(unit,x,drawY,size,effectTime);restraint(ctx,unit,x,drawY,size,effectTime,reduced);
       if(unit.identity==='CAPACITOR'){
         const pulse=reduced?0:Math.sin(time*6);
         ctx.save();
@@ -507,7 +528,15 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         fill(x-1,markY+1,2,1,'#ffb3a4');
         fill(x,markY+2,1,1,'#ffb3a4');
       }
+      meters.push({x,y,top:shieldTop,draw(compact){
       const boss=unit.tier===2;
+      if(compact){
+        ctx.save();
+        ctx.translate(x,y+3);
+        ctx.scale(.75,.68);
+        ctx.translate(-x,-y-3);
+        ctx.globalAlpha*=.66;
+      }
       const width=boss?25:healthBarWidth;
       const healthHeight=boss?2.5:1.5;
       const extraHeight=boss?1:0;
@@ -545,6 +574,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
           for(let i=0;i<3;i++) fill(origin+i*width/3,y+6+extraHeight,width/3-1,1.6,i<unit.ammo?'#ffd677':'#544664');
         } else fill(origin,y+6+extraHeight,width*progress,unit.coreTalent?1.5:1,energyTone);
       }
+      if(compact)ctx.restore();
+      }});
       visuals.drawStatus(unit,x,y,size,effectTime);
     }
   }
@@ -618,8 +649,8 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     ctx.restore();
     return true;
   }
-  function paintEffect(fx,back,units) {
-    if(frontierEffect(fx,back,units)) return;
+  function paintEffect(fx,back,units) {if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;
+    if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,floorY,effectTime);return}if(frontierEffect(fx,back,units)) return;
     if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
       const holder=units.find(unit=>unit.id===fx.actorId);
       const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
@@ -702,7 +733,7 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
     get marching() { return march!==null; },
     get stopped() { return !reducedMotion.matches && stop>0; },
     get active() { return march!==null || effects.length>0 || castQueues.some(queue=>queue.visible.length>0); },
-    tickCombat(dt) { ageEffects(dt,true); },
+    tickCombat(dt) { arrivals.length=0;ageEffects(dt,true); },
     tick(dt) {
       effectTime+=dt;
       trauma=Math.max(0,trauma-dt*4.6);
@@ -732,14 +763,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       march=null; trauma=0; stop=0; impactCooldown=0;
     },
     draw(state, animationTime = state.time, hideUnits = false) {
-      prepareTerrain(state.arena??'COURTYARD');
+      meters.length=0;prepareTerrain(state.arena??'COURTYARD',state.weather==='ECLIPSE');
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);
       const dy=Math.round(Math.sin(effectTime*133)*amount*3);
       ctx.setTransform(1,0,0,1,0,0);
       if (amount) ctx.drawImage(terrain,dx-4,dy-3,canvas.width+8,canvas.height+6);
       else ctx.drawImage(terrain,0,0);
-      ctx.scale(canvas.width/320,canvas.height/156);
+      if(terrainName!=='COURTYARD')air(ctx,terrainName,reducedMotion.matches?0:animationTime);if(terrainName==='COURTYARD') sky(ctx,reducedMotion.matches?0:animationTime);ctx.scale(canvas.width/320,canvas.height/156);
       ctx.save();
       ctx.translate(dx/2,dy/2);
       paintBattlefieldGround(ctx,state,animationTime,reducedMotion.matches);
@@ -752,11 +783,11 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       if (state.phase==='FIGHT') {
         for (const repairer of state.units) {
           if (!repairer.nanoLinks?.length) continue;
-          const startY=floorY(repairer.y)-13;
+          const startY=floorY(repairer.y)-13;const model=sprites.lookup(repairer.side,repairer.art);const linkedPose=reducedMotion.matches?null:machinePose(repairer,model,effects,animationTime,repairer.moving,repairer.distanceWalked);
           for (const id of repairer.nanoLinks) {
             const ally=state.units.find(unit=>unit.id===id);
             if (!ally || ally.hp<=0) continue;
-            const endY=floorY(ally.y)-10;
+            const endY=floorY(ally.y)-10;if(!reducedMotion.matches){mend(ctx,repairer,ally,animationTime,floorY(repairer.y),endY,linkedPose,characterHeights[repairer.side][repairer.art]/(model.bounds.bottom-model.bounds.top+1));continue}
             ctx.beginPath();
             ctx.moveTo(repairer.x,startY);
             const bend=Math.min(14,Math.abs(ally.x-repairer.x)*.18);
@@ -779,14 +810,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (state.time>=45) visuals.drawRing(state.ring,effectTime);
         reinforcements.fields(state,effectTime);
         for (const zone of state.hazards) {
-          if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
+          if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
         }
         for (const [index,warning] of state.warnings.entries()) {
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&
             (warning.shape==='CIRCLE'||other.talent===warning.talent)&&other.side===warning.side&&
             Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
           if (warden.warning(warning)) {
-            wardenCasting ||= warning.talent==='ECLIPSE_WARDEN';
+            if(warning.talent==='ECLIPSE_WARDEN')wardenCasting=warning.progress;
             continue;
           }
           threats.drawWarning(warning,overlap);
@@ -803,17 +834,17 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
       }
       if (march) visuals.drawGate(march.elapsed/march.duration,march.out);
       for (const fx of effects) if (fx.prominent) paintEffect(fx,true,state.units);
-      const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
+      if(!reducedMotion.matches)follow(effects,state.units,floorY);if(!reducedMotion.matches)for(const fx of effects){eventLight(ctx,fx,sprites);floorLight(ctx,fx,terrainName!=='MINES');spellLight(ctx,fx);}const cover=(state.cover??[]).slice().sort((a,b)=>a.y-b.y);
       if(!hideUnits) for(const [x,y] of state.nodes??[]) {
-        ctx.drawImage(sprites.magneticNode,x-8,floorY(y)-8,16,10);
+        if(reducedMotion.matches)ctx.drawImage(sprites.magneticNode,x-8,floorY(y)-8,16,10);else drawNode(ctx,sprites.magneticNode,x,floorY(y),y,state.units,effects,animationTime,terrainName!=='MINES');
       }
       let rock=0;
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
         if (unit.pickup) paintPickup(ctx,pickupSheets[unit.pickup],unit,state.time,reducedMotion.matches);
         else if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);
-        else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches);
-        else paintUnit(unit,animationTime);
+        else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches,animationTime);
+        else paintUnit(unit,animationTime,state.warnings);
         if (unit.supplyBuff>0 && unit.hp>0) paintSupplyBoost(ctx,unit,reducedMotion.matches);
       }
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
@@ -824,7 +855,14 @@ export function makeArena(canvas, backgrounds, sprites, reducedMotion, wardenShe
         if (fx.kind==='RESULT') settlement=fx;
         else if (fx.prominent) paintEffect(fx,false,state.units);
       }
-      for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches,cruiser);
+      if(terrainName!=='COURTYARD')foreground(ctx,terrainName,reducedMotion.matches?0:animationTime);
+      for(let i=0;i<meters.length;i++){
+        const bar=meters[i];
+        const crowded=meters.some((front,j)=>j>i && Math.abs(front.x-bar.x)<17 &&
+          front.top<bar.y+8 && front.y>bar.y+2);
+        bar.draw(crowded);
+      }
+      if(terrainName==='COURTYARD')frameCity(ctx,reducedMotion.matches?0:animationTime);for (const effect of state.supports) paintSupportSky(ctx,effect,reducedMotion.matches,cruiser);
       warden.arrival(state.wardenArrival,true,reducedMotion.matches);
       if (state.phase==='FIGHT') for (const warning of state.warnings) warden.falling(warning,reducedMotion.matches);
       if (!hideUnits && state.phase!=='SETTLED' && state.phase!=='FINAL') {

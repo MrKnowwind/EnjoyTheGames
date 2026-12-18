@@ -1,6 +1,8 @@
-import {badgeImage,badges} from './status-icons.mjs?v=1.1.1';
-import { loadSprites, makeArena } from './arena.mjs?v=1.1.7';
-import { paintShutter } from './battlefield.mjs?v=1.0.3';
+import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.0';
+import {night, sky} from './visuals.mjs?v=1.2.0';
+import {badgeImage,badges} from './status-icons.mjs?v=1.2.0';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.0';
+import { paintShutter } from './battlefield.mjs?v=1.2.0';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -43,7 +45,7 @@ const skills = {
   STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内降下 4 道落雷。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
   STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
   BLOOD_SWORD:['纳刀反斩','后撤并纳刀，等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
-  FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其减速 1.6 秒。'],
+  FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其麻痹 3 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
   VOLLEY: ['轨道火力', '技能至多额外发射两枚副弹，在主目标位置留下 4.3 秒的持续伤害区。'],
@@ -69,7 +71,7 @@ const skills = {
   RAM: ['撞击', '击退主目标 10 场地单位，并对命中点半径 41 内的其他敌人造成主目标这一击 42% 的伤害。'],
   PIERCE: ['弹射', '强化射击，伤害提高 25%。在主目标周围 56 场地单位内额外弹射一次，造成主目标这一击 62% 的伤害。'],
   EMBER: ['灼痕', '在主目标脚下留下燃烧区，持续 4.2 秒。敌人持续受伤并陷入燃烧。'],
-  AID: ['战地急救', '立即为射程内一名友军回复相当于攻击力 120% 的生命，并清除减速和沉默。随后持续治疗 3 秒，每秒回复约 30%。战斗 45 秒后施放时，治疗量减半。'],
+  AID: ['战地急救', '立即为射程内一名友军回复相当于攻击力 120% 的生命，并清除减速、麻痹和沉默。随后持续治疗 3 秒，每秒回复约 30%。战斗 45 秒后施放时，治疗量减半。'],
   JAM: ['干扰斩', '沉默敌人 1.6 秒，打断其正在蓄力的技能。'],
   ANCHOR: ['锚定力场', '蓄力 0.83 秒后，对自身周围半径 58 内的敌人造成 68% 攻击力伤害，并减速 3.2 秒。'],
   SCAN: ['目标标记', '标记一名敌人，造成伤害并沉默 1.8 秒。'],
@@ -79,7 +81,7 @@ const skills = {
   PYRE: ['日冕封印', '点燃敌人脚下半径 44 的区域，持续 5.2 秒，二阶段延长至 6.7 秒。每次火场伤害为攻击力的 34%，并施加燃烧。'],
   SHROUD: ['影缚印记', '锁定一名敌人，造成 85% 攻击力伤害并沉默 2.8 秒。可移动时闪到目标身旁。'],
   BLOOD_MOON: ['血月引力', '蓄力 0.83 秒后，使自身周围半径 67 内的敌人朝自己移动 12 场地单位，并造成 47% 攻击力伤害。'],
-  DAWN: ['破晓誓言', '治疗目标并清除减速和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
+  DAWN: ['破晓誓言', '治疗目标并清除减速、麻痹和沉默。为自身施放时护盾为最大生命的 14%，为其他友军施放时为 22%。'],
   FUSE: ['熔芯倒计时', '生命降至 38% 时加速，2.3 秒后自爆。清除半径 47 内敌人的护盾和挡伤层，造成 470% 攻击力伤害，附加击退和燃烧。提前被击毁会中断自爆。'],
   SAWBLADE: ['过载', '生命低于 50% 时进入过载，攻击间隔缩短 36%，每 0.75 秒流失最大生命的 1.8%。'],
   CLOAK: ['幽频闪遁', '技力充满后受击，会随机闪到至少 44 距离外并隐身 2 秒，同时重置攻击冷却，下一枪伤害提高 55%。禁锢期间保留技力。'],
@@ -106,9 +108,9 @@ const skills = {
 const traits={
   CENTAUR:['惊弦疾驰','受敌方伤害时进入疾驰，移速提升至 420%，持续 1.2 秒。结束后冷却 3 秒。'],
   BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
-  FROST:['低温弹头','普攻命中会减速。'],
+  FROST:['磁感弹头','普攻命中施加 3 秒麻痹。'],
   ASH_WHEEL:skills.SAWBLADE,
-  RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒。'],
+  RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒，期间额外降低 5% 攻速。'],
   VENOM:['遗毒','阵亡后留下持续 6.2 秒的毒雾，使敌人中毒。'],
   CLOAK:['幽频伪装','开场隐身 4.8 秒。隐身时可以开火，仍会受到范围伤害。'],
   EXOSUIT:['双模式武装','普攻随机使用机炮单发或五连发机枪。'],
@@ -143,7 +145,7 @@ const summaries = {
   STORM_LIGHTNING:'在周围{impact|召唤落雷}。',
   STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
   BLOOD_SWORD:'后撤纳刀并{ward|减免伤害}。挡下敌人攻击后打出{impact|三段范围次元斩}，到时未触发则打出弱化版。',
-  FROST: '打出磁脉冲，{impact|击退}主目标并{control|减速}附近敌人。',
+  FROST: '打出磁脉冲，{impact|击退}主目标并使附近敌人{control|麻痹}。',
   ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
   VOLLEY: '向多名敌人射击，在主目标脚下留下{impact|持续伤害区}。',
@@ -159,7 +161,7 @@ const summaries = {
   MATRIX_WAVE: '连续释放逐圈扩大的{impact|矩阵冲击波}，把敌人向外推开。',
   ORBITAL_BOMB: '预先标记敌人的位置，再依次{impact|从轨道轰炸}。敌人可以走位躲开。',
   RAGE: '释放{impact|连锁电弧}，弹射到邻近敌人，后续伤害逐渐降低。',
-  RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时{control|减速}攻击者。',
+  RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时{control|减速}攻击者并额外降低 5% 攻速。',
   VENOM: '给敌人施加{impact|中毒}，阵亡时留下毒雾。',
   BLOODAXE: '{mobility|突进}后横扫敌群，并{impact|击退}主目标。',
   BLOOD_RAM: '{mobility|蓄力冲撞}，击飞沿途敌人并打断行动。',
@@ -169,7 +171,7 @@ const summaries = {
   RAM: '冲撞并{impact|击退}主目标，波及附近敌人。',
   PIERCE: '强化射击，并向主目标附近的敌人{impact|弹射}。',
   EMBER: '在目标脚下留下{impact|燃烧区}。',
-  AID: '立即{care|救治伤员}并清除减速和沉默，随后持续治疗 3 秒。',
+  AID: '立即{care|救治伤员}并清除减速、麻痹和沉默，随后持续治疗 3 秒。',
   JAM: '{control|沉默}敌人，打断正在蓄力的技能。',
   ANCHOR: '展开力场，伤害并{control|减速}附近敌人。',
   SCAN: '标记敌人，造成伤害并{control|沉默}目标。',
@@ -285,10 +287,26 @@ const statsDialog = byId('stats-dialog');
 byId('stats-close').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
+document.documentElement.style.setProperty('--chart',backdrop());
+function interfaceScale() {
+  const scale=Math.max(1,Math.min(2.65,innerWidth/1380,innerHeight/755));
+  document.documentElement.style.setProperty('--ui-size',String(scale));
+}
+interfaceScale();
+window.addEventListener('resize',interfaceScale);
 const teams = byId('teams');
 const fight = byId('fight');
 const stakes = byId('stakes');
-const ledger = byId('ledger').querySelector('ol');
+game.style.setProperty('--gear',insignia(false));
+game.style.setProperty('--crystal',insignia(true));
+byId('ledger').onclick=()=>{
+  const rows=state.results.map(([round,winner,pick,net])=>{
+    const result=winner<0?'平局':faction[winner]+'获胜';
+    const delta=pick<0?'仅观战':sign(net)+' 金币';
+    return '<li><span>第 '+round+' 场</span><span>'+result+'</span><b class="'+(net>0?'gain':net<0?'loss':'')+'">'+delta+'</b></li>';
+  });
+  popup('回合记录',rows.length?'<ol class="round-ledger">'+rows.join('')+'</ol>':'<p>首场战斗结束后，这里会显示每场胜负和金币变化。</p>','ledger');
+};
 const callouts = document.querySelector('.skill-callouts');
 const calloutRows = new Map();
 const speedButton = byId('battle-speed');
@@ -303,6 +321,34 @@ const sealCount = byId('seals');
 const sealDelta = byId('seal-delta');
 const verdictSeals=byId('verdict-seals');
 const itemBar = byId('item-bar');
+const landscape = matchMedia('(orientation: landscape)');
+function setPanel(button,open,label) {
+  button.setAttribute('aria-expanded',String(open));
+  button.setAttribute('aria-label',(open?'收起':'展开')+label);
+  button.parentElement.classList.toggle('tucked',!open);
+}
+function bindPanel(button,label,open) {
+  setPanel(button,open,label);
+  button.onclick=()=>setPanel(button,button.getAttribute('aria-expanded')!=='true',label);
+}
+const stakePull=byId('fold-stake');
+bindPanel(stakePull,'下注栏',true);
+const drawer=byId('item-drawer'), drawerToggle=byId('drawer-toggle');
+const drawerKey='arc-mech-duel:drawer';
+let folded=false;
+try { folded=localStorage.getItem(drawerKey)==='closed'; } catch {}
+function syncDrawer() {
+  const closed=landscape.matches && folded && tutorial?.round!==3;
+  drawerToggle.setAttribute('aria-expanded',String(!closed));
+  drawerToggle.textContent=closed?'展开道具':'收起道具';
+  drawer.classList.toggle('folded',closed);
+}
+drawerToggle.onclick=()=>{
+  folded=!folded;
+  try { localStorage.setItem(drawerKey,folded?'closed':'open'); } catch {}
+  syncDrawer();
+};
+landscape.addEventListener('change',syncDrawer);
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const weatherButton = byId('weather');
@@ -475,7 +521,9 @@ function updateCooldowns() {
 
 function updateItemBar() {
   const fighting=state.phase==='FIGHT';
-  itemBar.hidden=!fighting || !showBattleItems;
+  drawer.hidden=itemBar.hidden=!fighting || !showBattleItems;
+  drawerToggle.hidden=tutorial?.round===3;
+  syncDrawer();
   if (itemBar.hidden) {
     itemBar.replaceChildren();
     return;
@@ -1043,7 +1091,18 @@ function renderTutorial() {
   const [step,controls,text,container,regions]=cue;
   if (step==='item' && game.dataset.tutorial!=='item') last=0;
   game.dataset.tutorial=step;
-  tutorialOverlay.show('新手引导 · 第 '+tutorial.round+' 轮',text,controls,container,regions);
+  for (const control of controls) {
+    const pull=control.closest('.flank,.action-dock')?.querySelector('.pull[aria-expanded=false]');
+    if (pull) pull.click();
+  }
+  const hints={
+    roster:'左右阵容栏可用箭头收放。点单位卡查看属性和技能。',
+    faction:'在左右阵容栏选择支持的一方。开战后自动收起，仍可从两侧拉出查看。',
+    stake:'在下方选择投入比例。猜中返还两倍投入（含本金），平局退回本金。',
+    start:'锁定后自动交战，底栏切换为已携带的道具。'
+  };
+  const guide=landscape.matches && state.chips && hints[step] || text;
+  tutorialOverlay.show('新手引导 · 第 '+tutorial.round+' 轮',guide,controls,container,regions);
 }
 
 function showPause() {
@@ -1110,6 +1169,7 @@ function showRestart() {
 }
 
 const statuses={
+  麻痹:'持续 3 秒，每秒造成 1 点伤害并降低 80% 移速，持续 0.2 秒。重复施加刷新时长，不叠加。',
   过载:'攻击间隔缩短 36%，每 0.75 秒流失最大生命的 1.8%。生命回到 50% 时结束。',
   狂暴:'攻击间隔缩短 28%，攻击伤害提高 18%，持续到战斗结束。',
   光刃共振:'普攻击出剑波，对目标身后的敌人造成该次攻击 72% 的伤害。剑波遇岩石停止。',
@@ -1337,7 +1397,12 @@ function refreshSeals() {
 function update() {
   state = api.state();
   audio.setTheme(state.arena);
-  game.dataset.phase = state.phase.toLowerCase();
+  const opening = state.phase==='FIGHT' && game.dataset.phase==='scout';
+  const phase=state.phase.toLowerCase();
+  const changed=game.dataset.phase!==phase;
+  game.dataset.phase=phase;
+  if (changed) setPanel(stakePull,true,'下注栏');
+  if (opening && landscape.matches) window.scrollTo(0,0);
   byId('round').textContent = state.round+' / 10';
   updateStreak(state.streak);
   if (verdictDelay<=0) refreshSeals();
@@ -1399,7 +1464,18 @@ function update() {
       syncFight();
       renderTutorial();
     };
-    return card;
+    const flank=document.createElement('div');
+    const button=document.createElement('button');
+    const key=side?'magic':'tech';
+    flank.className='flank '+key+'-flank';
+    card.id='list-'+key;
+    button.id='fold-'+key;
+    button.className='pull';
+    button.type='button';
+    button.setAttribute('aria-controls',card.id);
+    flank.append(card,button);
+    bindPanel(button,faction[side]+'阵容',changed?scouting:byId(button.id)?.getAttribute('aria-expanded')!=='false');
+    return flank;
   }));
   stakes.replaceChildren(...['10%','25%','50%','ALL IN'].map((label,index)=>{
     const button=document.createElement('button');
@@ -1418,12 +1494,7 @@ function update() {
     };
     return button;
   }));
-  ledger.replaceChildren(...state.results.map(([round,winner,pick,net])=>{
-    const entry=document.createElement('li');
-    entry.textContent='第 '+round+' 场 · '+(winner<0?'平局':faction[winner]+'获胜')+
-      ' · '+(pick<0?'仅观战':sign(net)+' 金币');
-    return entry;
-  }));
+
   const showVerdict=!scouting && !watching && verdictDelay<=0;
   const settling=verdict.hidden && showVerdict;
   verdict.hidden=!showVerdict;
@@ -1478,12 +1549,12 @@ function paint() {
   if (clock.textContent!==timer) clock.textContent=timer;
   treasureButton.hidden=!state.treasureEvent;
   if (weatherButton.dataset.weather!==state.weather) {
-    const [icon,label]=weatherInfo[state.weather];
+    const [,label]=weatherInfo[state.weather];
     weatherButton.dataset.weather=state.weather;
     weatherButton.title=label;
     weatherButton.setAttribute('aria-label','天气 · '+label);
     const mark=document.createElement('span');
-    mark.textContent=icon;
+    mark.append(weatherBadge(state.weather));
     mark.setAttribute('aria-hidden','true');
     weatherButton.replaceChildren(mark);
   }
@@ -1799,10 +1870,9 @@ async function decode(path) {
 
 try {
   const resources=[
-    import('./engine.mjs?v=1.1.7'), decode('./assets/arena-pixel.webp'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.2.0'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
-    decode('./assets/arena-slag-quarry.webp'), decode('./assets/arena-broken-arch.webp'), decode('./assets/arena-mist-harbor.webp'),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
     decode('./assets/reserve-motion.webp?v=blood-sprites'),
     decode('./assets/eclipse-warden.webp?v=eclipse-warden'),
@@ -1823,7 +1893,7 @@ try {
     byId('load-percent').textContent=value+'%';
   }
   let completed=0;
-  const [{setup}, background, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, slag, ruins, harbor, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode] = await Promise.all(resources.map(async task=>{
+  const [{setup}, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode] = await Promise.all(resources.map(async task=>{
     const result=await task;
     report(Math.floor(++completed*100/(resources.length+1)));
     return result;
@@ -1831,14 +1901,21 @@ try {
   caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode);
-  arena=makeArena(document.querySelector('.arena canvas'),{COURTYARD:background, MINES:slag, RUINS:ruins, FOG:harbor},sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
+  arena=makeArena(document.querySelector('.arena canvas'),sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
   const showcase=byId('showcase');
-  showcase.prepend(sprites.portrait(0,4));
-  showcase.append(sprites.portrait(1,4,true));
+  showcase.prepend(sprites.portrait(0,23));
+  showcase.append(sprites.portrait(1,28,true));
   report(100);
   caption.textContent='战场就绪';
   if (!motion.matches) await new Promise(resolve=>setTimeout(resolve,260));
   byId('loading').hidden=true;
+  const backdrop=document.createElement('canvas');
+  backdrop.width=640;
+  backdrop.height=312;
+  const brush=backdrop.getContext('2d');
+  night(brush);
+  sky(brush,0);
+  document.documentElement.style.setProperty('--court','url('+backdrop.toDataURL()+')');
   byId('home').hidden=false;
 } catch(error) {
   console.error(error);

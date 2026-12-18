@@ -675,7 +675,7 @@ test("the first grounded unit to step on a mine starts a neutral 0.7 second warn
 });
 
 test("mines break shields and halve their true damage after the four closest targets", () => {
-  const duel = openChallenge(8, "MINES");
+  const duel = openChallenge(3, "MINES");
   let lightlyArmored = false;
   let shieldedArmor = false;
   let shieldedBoss = false;
@@ -957,7 +957,7 @@ test("a rooted plant keeps striking at its vine tip and relocates the tip after 
 
 test("the plant deals heavy bite damage to a boss and digests a smaller prey faster", () => {
   const digestion = [];
-  for (const [seed,round,boss] of [[5,2,false],[2, 6,true]]) {
+  for (const [seed,round,boss] of [[2,1,false],[19,9,true]]) {
     const duel = openingAt(seed,round);
     assert.ok(duel.state().units.some(unit => unit.identity === "DEVOUR"));
     duel.start(0,0);
@@ -1427,7 +1427,7 @@ test("a charged prayer keeper closes on the allied group before channeling", () 
 });
 
 test("prayer keepers channel near the frontline but only shield themselves when no other kinds are left", () => {
-  const duel=openingAt(3, 6);
+  const duel=openingAt(30, 7);
   assert.ok(duel.state().units.filter(unit=>unit.identity==="PRAYER").length>1);
   duel.start(0,0);
   let frontlineCast=false, onlyKeepers=false;
@@ -2722,7 +2722,7 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
 });
 
 test("the spotlight sweeps across the arena, marks units in its radius, and expires after thirty seconds", () => {
-  const duel = earnSeals("FOG",8);
+  const duel = earnSeals("FOG",2);
   assert.equal(duel.buy("SPOTLIGHT"),true);
   assert.ok(duel.start(0,0));
   assert.equal(duel.useItem(0),true);

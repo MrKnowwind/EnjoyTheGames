@@ -1,3 +1,4 @@
+import {tether, halo, orbit, facets} from './visuals.mjs?v=1.2.0';
 const PI = Math.PI;
 const TAU = 2*PI;
 const clamp = value => Math.min(1,Math.max(0,value));
@@ -246,8 +247,9 @@ export function makeWardEffects(ctx, reduced) {
     const phase=reduced()?0:time;
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
-    if (unit.barrier>0) {
-      if (art==='LASER_BLADE') {
+    const custom=unit.barrier>0&&!reduced()&&facets(ctx,unit,x,cy,rx,ry,back,phase);
+    if (unit.barrier>0&&!custom) {
+      if(!reduced()&&(art==='LASER_BLADE'||art==='ROSE_GUARD')){halo(ctx,unit,x,cy,rx,ry,back,phase)}else if (art==='LASER_BLADE') {
         bladeWard(x,cy,rx,ry,back,phase,unit.shieldDeploy);
       } else if (art==='PRAYER') {
         if (unit.selfPrayerWard) sanctuary(x,cy,rx,ry,back,phase);
@@ -303,13 +305,14 @@ export function makeWardEffects(ctx, reduced) {
         drawWard(x,cy,Math.max(rx,ry*.89),ry,back,phase);
       }
     }
-    if(unit.barrier>0 && !back && !reduced() && unit.shieldDeploy>0) {
+    if(!custom && unit.barrier>0 && !back && !reduced() && unit.shieldDeploy>0) {
       const py=cy+ry*(1-2*p);
       const extent=rx*Math.sqrt(Math.max(0,4*p*(1-p)));
       const ink=art==='RIME_GUARD'?ice:unit.side===0?'#b0fcff':'#ffe1ff';
       for(const d of [-1,1]) line(x+d*extent*.62,py,x+d*extent,py,ink,1.5);
     }
     if (unit.blockCharges>0 && unit.identity==='PHASE_GUARD') {
+      if(!reduced()){facets(ctx,unit,x,cy,rx,ry,back,phase,true);ctx.restore();return}
       const left=x-rx-1, right=x+rx+1;
       if (back) {
         polygon([[left,cy-ry*.5],[x,cy-ry*.90],[right,cy-ry*.5],[right,cy+ry*.62],
@@ -364,7 +367,7 @@ export function makeWardEffects(ctx, reduced) {
     ctx.restore();
   }
 
-  function drawBinding(x,y,size,remaining,back) {
+  function drawBinding(x,y,size,remaining,back) {if(!reduced())return tether(ctx,x,y,size,remaining,back);
     const snap=reduced()?1:clamp((2.35-remaining)/.29);
     const radius=(size*.29+6)*(1.34-.34*snap);
     const ink='#ab73e0', glow='#e8b9ff';
@@ -393,7 +396,7 @@ export function makeWardEffects(ctx, reduced) {
   }
 
   function drawBuds(unit,x,y,back) {
-    if (!unit.buds) return;
+    if (!unit.buds) return;if(!reduced())return orbit(ctx,unit,x,y,back);
     ctx.save();
     for(const bud of unit.buds) {
       ctx.globalAlpha=Math.min(1,bud.life/.40);

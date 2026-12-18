@@ -1,5 +1,6 @@
+import {mineArt, seal} from './visuals.mjs?v=1.2.0';
 import {discharge} from './discharge.mjs?v=arcs';
-import {floorY} from './combat-effects.mjs?v=arcs';
+import {floorY} from './combat-effects.mjs?v=1.2.0';
 
 function polygon(ctx, points, color) {
   ctx.beginPath();
@@ -124,12 +125,12 @@ function makeCoverArt(radius,shape) {
   for(let i=0;i<base.length;i++) {
     const next=(i+1)%base.length;
     if (base[next][0]>=base[i][0]) continue;
-    const face=['#7c7861','#625e4c','#555446'][(i+shape)%3];
+    const face=['#475b53','#344748','#273941'][(i+shape)%3];
     const surface=[top[i],top[next],base[next],base[i]];
     polygon(ctx,surface,face);
     stoneTexture(ctx,surface,i+shape*7,Math.ceil(radius*1.45),['#d4c6a42d','#28271d42','#a3a18743','#434c3045']);
     const [ax,ay]=base[i], [bx,by]=base[next];
-    polygon(ctx,[[ax,ay-2],[bx,by-2],[bx,by],[ax,ay]],'#494735');
+    polygon(ctx,[[ax,ay-2],[bx,by-2],[bx,by],[ax,ay]],'#192e37');
     const [tx,ty]=top[i],[ux,uy]=top[next];
     const fracture=[[.05,.58],[.37,.63],[.55,.55],[.63,.68],[.97,.64]].map(([across,down])=>{
       const x=tx+(ux-tx)*across, z=ty+(uy-ty)*across;
@@ -149,10 +150,10 @@ function makeCoverArt(radius,shape) {
     }
   }
   const split=[Math.round(margin-radius*.17),Math.round(y-radius*(profile.height+.13))];
-  polygon(ctx,top,'#938971');
-  polygon(ctx,[top.at(-1),top[0],top[1],split],'#b8ac8b');
-  polygon(ctx,[top[1],top[2],top[3],split],'#a4977a');
-  polygon(ctx,[split,top[3],top[4],top[5]],'#8d8269');
+  polygon(ctx,top,'#587769');
+  polygon(ctx,[top.at(-1),top[0],top[1],split],'#97ad7a');
+  polygon(ctx,[top[1],top[2],top[3],split],'#799373');
+  polygon(ctx,[split,top[3],top[4],top[5]],'#526e65');
   stoneTexture(ctx,top,shape*9+3,Math.ceil(radius*3),['#e7dbb46e','#59544358','#8a8f5a76','#c1b79868']);
   const moss=[top[0],top[1],split,top.at(-1)];
   stoneTexture(ctx,moss,shape+16,Math.ceil(radius*1.45),['#656d438f','#9093509b','#b0ac6b81']);
@@ -160,15 +161,48 @@ function makeCoverArt(radius,shape) {
   ctx.fillRect(split[0],split[1],2,1);ctx.fillRect(split[0]+2,split[1]+1,2,1);
   ctx.fillRect(split[0]+3,split[1]+2,1,2);ctx.fillRect(split[0]+4,split[1]+4,2,1);
   ctx.fillStyle='#76764e';ctx.fillRect(top[0][0]+2,top[0][1]+2,3,1);
+  // Paint chipped ledges on the native pixel grid, following the actual cover profile.
+  const pixel=(x,y,c,w=1,h=1)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+  for(let n=0;n<top.length;n++){
+    const [ax,ay]=top[n], [bx,by]=top[(n+1)%top.length];
+    const span=Math.max(Math.abs(ax-bx),Math.abs(ay-by),1);
+    for(let i=0;i<=span;i++){
+      const u=i/span, x=ax+u*(bx-ax), z=ay+u*(by-ay);
+      const chip=(i*13+shape+n*5)%17;
+      pixel(x,z+1,'#243a42',1,2);
+      pixel(x,z,chip<3?'#587161':n%3?'#b2c592':'#d3d6a2');
+      if(chip<5){
+        pixel(x-1,z-2,'#355840',3,2);
+        pixel(x,z-3,'#8fa64a',2,1);
+        if(chip===1) pixel(x,z-4,'#c6d77b');
+      }
+    }
+    if(bx>=ax)continue;
+    const length=Math.max(1,Math.round((base[n][1]-ay)*.83));
+    let offset=0;
+    for(let k=1;k<length;k++){
+      if(k%3===0)offset+=Math.sign(Math.sin(k*3.7+n));
+      const x=ax+(base[n][0]-ax)*k/length+offset;
+      pixel(x,ay+k,'#192937',2,1);
+      pixel(x-1,ay+k,k%5?'#859179':'#536b63');
+      if(k===Math.floor(length*.5))for(let j=1;j<6;j++)pixel(x+j,ay+k-Math.floor(j/2),'#253947');
+    }
+  }
+  for(let j=0;j<radius;j++){
+    const a=(shape+1)*7+j*2.4;
+    const x=margin+Math.cos(a)*radius*.58, z=y-radius*profile.height+Math.sin(a)*radius*.29;
+    pixel(x,z,'#47634f',2,1);
+    pixel(x,z-1,j%3?'#839f5c':'#bcc879');
+  }
   return {canvas,anchorX:margin,anchorY:y};
 }
 
 const coverArt = new Map();
 export function paintCover(ctx,{x,y,radius,shape}) {
   const key=radius+'-'+shape;
-  if(!coverArt.has(key)) coverArt.set(key,makeCoverArt(radius,shape));
+  if(!coverArt.has(key)) coverArt.set(key,makeCoverArt(radius*2,shape));
   const {canvas,anchorX,anchorY}=coverArt.get(key);
-  ctx.drawImage(canvas,Math.round(x)-anchorX,Math.round(floorY(y))-anchorY);
+  ctx.drawImage(canvas,Math.round(x)-anchorX/2,Math.round(floorY(y))-anchorY/2,canvas.width/2,canvas.height/2);
 }
 
 export function makeFogSight(ctx) {
@@ -220,7 +254,8 @@ export function makeFogSight(ctx) {
 
     // Lift the deep night tint around light sources before adding their glow.
     darkness.globalCompositeOperation='copy';
-    darkness.fillStyle='#020011ad';
+    const tint=darkness.createLinearGradient(0,57,0,128);
+    tint.addColorStop(0,'#0a062018');tint.addColorStop(1,'#05042391');darkness.fillStyle=tint;
     darkness.fillRect(0,0,night.width,night.height);
     darkness.globalCompositeOperation='destination-out';
     darkness.drawImage(mask,0,0);
@@ -231,7 +266,7 @@ export function makeFogSight(ctx) {
     shade.fillStyle='#83b7dc64';
     shade.fillRect(0,0,320,156);
     shade.globalCompositeOperation='destination-over';
-    shade.fillStyle='#08102166';
+    shade.fillStyle='#08102136';
     shade.fillRect(0,0,320,156);
     shade.restore();
     ctx.drawImage(mask,0,0,320,156);
@@ -305,7 +340,12 @@ function paintSandstorm(ctx,time,windAngle,reduced) {
       const x=Math.floor(wrap(index*97+layer*39+flow*(61+layer*40+index%4*8),352))-16;
       const y=40+(index*43+layer*29)%116;
       const length=1+index%4*(layer+1);
-      ctx.fillRect(x,y,length,layer && index%5===0?1.5:.7);
+      const offset=Math.sin(time*(reduced?0:2)+index)*3;
+      ctx.fillRect(x,y+offset,length,.6);
+      if(index%4===0){
+        ctx.fillRect(x-direction*length,y+offset+1,length*.65,.5);
+        ctx.fillRect(x-direction*length*2,y+offset+2,1,.5);
+      }
     }
   }
 }
@@ -316,10 +356,17 @@ export function paintWeatherSky(ctx,state,time,reduced) {
   ctx.save();
   if (weather==='SANDSTORM') paintSandstorm(ctx,time,windAngle,reduced);
   if (weather==='THUNDERSTORM') {
-    const dx=-6, dy=16;
+    const dx=-4, dy=13;
+    const charge=bolts.reduce((v,b)=>Math.max(v,b.landed?Math.max(0,1-b.age/.22):0),0);
+    if(charge&&!reduced){
+      ctx.globalAlpha=charge*.15;
+      ctx.fillStyle='#bbdeff';
+      ctx.fillRect(0,0,320,156);
+      ctx.globalAlpha=1;
+    }
     const drift=reduced?0:time*12;
     for (let layer=0;layer<2;layer++) {
-      ctx.strokeStyle=layer?'#c5e4f282':'#a3c6dd57';
+      ctx.strokeStyle=layer?'#c5e4f265':'#a3c6dd44';
       ctx.lineWidth=layer?.8:.5;
       ctx.beginPath();
       for (let index=0;index<(reduced?19:53);index++) {
@@ -327,15 +374,16 @@ export function paintWeatherSky(ctx,state,time,reduced) {
         const x=((index*97+layer*37+dx*travel)%354+354)%354-17;
         const y=((index*43+layer*19+dy*travel)%182+182)%182-13;
         ctx.moveTo(x,y);
-        ctx.lineTo(x+dx*(.55+index%5*.12),y+dy*(.55+index%5*.12));
+        ctx.lineTo(x+dx*(.31+index%5*.13),y+dy*(.31+index%5*.13));
       }
       ctx.stroke();
     }
   }
   if (weather==='ECLIPSE') {
     const shade=ctx.createLinearGradient(0,0,0,156);
-    shade.addColorStop(0,'#47176358');
-    shade.addColorStop(1,'#46134518');
+    shade.addColorStop(0,'#210d53a8');
+    shade.addColorStop(.42,'#36165584');
+    shade.addColorStop(1,'#18144662');
     ctx.fillStyle=shade;
     ctx.fillRect(0,0,320,156);
   }
@@ -348,7 +396,69 @@ export function paintWeatherSky(ctx,state,time,reduced) {
   ctx.restore();
 }
 
+// Subtle material response beneath combatants. Each tile is a native half-world pixel.
+function atmosphere(ctx,state,time,reduced) {
+  const t=reduced?0:time;
+  const {sin,cos,round}=Math;
+  ctx.save();
+  ctx.scale(.5,.5);
+  const point=(x,y,color,w=1,h=1)=>{
+    ctx.fillStyle=color;
+    ctx.fillRect(round(x),round(y),w,h);
+  };
+  switch(state.arena) {
+    case 'MINES':
+      for(let i=0;i<30;i++){
+        const q=(t*.52+i*.237)%1;
+        const x=[214,449,585][i%3]+sin(i*28+q*4)*11+q*8;
+        point(x,101-q*43,q<.4?'#ffde86b9':'#ff84498a',1,2);
+        point(x,112+i%6,'#fd884734',3+i%7);
+      }
+      break;
+    case 'RUINS':
+      for(let i=0;i<19;i++){
+        const q=(t*.083+i*.317)%1;
+        const x=(i*177+q*50+9*sin(q*17+i))%640,y=25+q*214;
+        point(x,y,'#294735ba',3);
+        point(x+sin(i+t*2),y-1,'#c5ce6ea3',2);
+      }
+      break;
+    case 'FOG':
+      for(let i=0;i<62;i++){
+        const d=(i*71)%177,x=[173,357,465][i%3]+sin(i*7+t*.49)*(12+d*.22);
+        point(x,109+d,i%3===1?'#d7a6df29':'#ffab7324',2+round(4+4*sin(i+t*1.8)));
+      }
+      break;
+    case 'COURTYARD':
+      for(let i=0;i<16;i++){
+        const x=i%2?94:547,a=t*.4+i*Math.PI/4;
+        point(x+cos(a)*32,71+sin(a)*24,i%2?'#8feeffbf':'#f5b3ffbf',2);
+      }
+      break;
+  }
+  if(state.weather==='CLEAR'){
+    for(let i=0;i<28;i++){
+      const x=(i*77+t*3)%640,y=33+i*31%70+sin(t+i)*4;
+      point(x,y,i%2?'#fff4c790':'#fcffce5c',i%3?1:2);
+    }
+  }
+  if(state.weather==='THUNDERSTORM'){
+    for(let i=0;i<50;i++){
+      const q=(i*.39+t*1.62)%1,x=i*113%640,y=118+i*31%180;
+      const w=round(5*q);
+      if(q<.34)point(x-1,y-2,'#a2e3f583',1,2);
+      if(q<.7){
+        point(x-w,y,'#9bdaf470',2);
+        point(x+w,y,'#9bdaf470',2);
+        point(x-1,y+1,'#b1eaff40',3);
+      }
+    }
+  }
+  ctx.restore();
+}
+
 export function paintBattlefieldGround(ctx,state,time,reduced) {
+  atmosphere(ctx,state,time,reduced);
   for (const {x,y,radius,progress} of state.mines??[]) {
     const py=floorY(y);
     if (progress>=0) {
@@ -360,10 +470,7 @@ export function paintBattlefieldGround(ctx,state,time,reduced) {
       ctx.fillStyle='#ff495b74';ctx.fill();
     }
     const cx=Math.round(x), cy=Math.round(py);
-    polygon(ctx,[[cx-6,cy],[cx-3,cy-3],[cx+3,cy-3],[cx+6,cy],[cx+4,cy+3],[cx-4,cy+3]],'#141319');
-    ctx.fillStyle='#5b4b40';ctx.fillRect(cx-4,cy-1,8,2);
-    ctx.fillStyle=progress>=0?'#ffe2c0':reduced||Math.sin(time*3+x*.09)>0?'#ffab6e':'#9d6653';
-    ctx.fillRect(cx-2,cy-1,4,1);
+    mineArt(ctx,cx,cy,reduced?0:time,progress);if(progress>=0)seal(ctx,x,py,radius,progress);
   }
   if (state.arena==='FOG') {
     for(let i=0;i<7;i++) {

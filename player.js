@@ -21,6 +21,12 @@ if (game) {
   message.textContent = "正在载入游戏…";
   stage.append(frame);
   stage.hidden = false;
+  if (game.id === "arc-mech-duel") {
+    const hint = document.createElement("p");
+    hint.className = "player-message";
+    hint.textContent = "推荐横屏游玩。开战后阵容面板会自动收起，点击全屏可放大战场。竖屏也可正常游玩。";
+    stage.after(hint);
+  }
 
   if (document.fullscreenEnabled && stage.requestFullscreen) {
     fullscreen.hidden = false;

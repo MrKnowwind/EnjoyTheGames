@@ -1,4 +1,5 @@
-import {floorY} from './combat-effects.mjs?v=battlefields';
+import {seal, missile} from './visuals.mjs?v=1.2.0';
+import {floorY} from './combat-effects.mjs?v=1.2.0';
 
 function plating(ctx,color,points) {
   ctx.beginPath();
@@ -19,7 +20,7 @@ export function paintSupportGround(ctx,effect,reduced) {
     const beam=ctx.createLinearGradient(0,47,0,ground);
     beam.addColorStop(0,'#fff8ce04');beam.addColorStop(.62,'#ffe4a43b');beam.addColorStop(1,'#ffde9314');
     plating(ctx,beam,[[emitterX-7,47],[emitterX+7,47],[x+radius*.79,ground],[x-radius*.79,ground]]);
-    ctx.translate(x,ground);ctx.scale(1,.73);
+    seal(ctx,x,ground,radius,reduced?0:time,"#ffe6a3");ctx.translate(x,ground);ctx.scale(1,.73);
     const halo=ctx.createRadialGradient(0,0,0,0,0,radius);
     halo.addColorStop(0,'#fff0b454');
     halo.addColorStop(.76,'#ffdf8a38');
@@ -40,22 +41,20 @@ export function paintSupportGround(ctx,effect,reduced) {
     for (const {x,y,radius,progress} of effect.bombs) {
       const ground=floorY(y);
       ctx.beginPath();ctx.ellipse(x,ground,radius,radius*.73,0,0,2*Math.PI);
-      ctx.fillStyle='#e44e404d';ctx.fill();
+      ctx.fillStyle='#e44e4033';ctx.fill();
       ctx.strokeStyle='#ff8a7e';ctx.lineWidth=1.4;ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,ground,radius,radius*.73,0,-Math.PI/2,-Math.PI/2+progress*2*Math.PI);
       ctx.strokeStyle='#ffd2a5';ctx.lineWidth=2.2;ctx.stroke();
       ctx.fillStyle='#ffd0a4';
       ctx.fillRect(Math.round(x)-3,Math.round(ground-7),7,2);
       ctx.fillRect(Math.round(x)-1,Math.round(ground-9),3,6);
-      const dropY=ground-(1-progress)**2*58;
+      seal(ctx,x,ground,radius,progress,"#ffa071");const dropY=ground-(1-progress)**2*58;
       if (!reduced) {
         for(let trail=0;trail<4;trail++) {
           ctx.fillStyle=['#ffd695ad','#e0ad856e','#c57d6556','#9b6c7940'][trail];
           ctx.fillRect(Math.round(x)-1-trail%2,Math.round(dropY)-3-trail*4,2+trail,3);
         }
-        ctx.fillStyle='#20192d';ctx.fillRect(Math.round(x)-3,Math.round(dropY),6,7);
-        ctx.fillStyle='#f5b780';ctx.fillRect(Math.round(x)-2,Math.round(dropY)+1,4,4);
-        ctx.fillStyle='#ffe8b7';ctx.fillRect(Math.round(x)-1,Math.round(dropY)+4,2,2);
+        missile(ctx,x,dropY);
       }
     }
     return;
@@ -79,6 +78,13 @@ export function paintSupportGround(ctx,effect,reduced) {
     const spread=1-(1-growth)**2;
     const x=12+col*97+Math.sin(drift*.58+i*2.1)*9;
     const y=69+row*35+Math.sin(i*1.7+drift*.65)*6;
+    for(let j=0;j<3;j++){
+      let u=(drift*.37+i*.17+j*.33)%1;
+      ctx.globalAlpha=spread*fade*Math.sin(u*Math.PI)*.7;
+      let px=Math.round(x+j*11+Math.sin(u*7)*4),py=Math.round(y-21*u);
+      ctx.fillStyle='#caffce';ctx.fillRect(px,py,1,4);ctx.fillRect(px-1,py+1,3,1)
+    }
+    ctx.globalAlpha=1;
     const radius=16+62*spread;
     ctx.save();ctx.translate(x,y);ctx.scale(1,.23);
     ctx.scale(1,1.65+row*.30);
@@ -117,6 +123,11 @@ export function paintSupportSky(ctx,effect,reduced,cruiser) {
     ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(direction,1);
     const pulse=Math.round(2*Math.sin(elapsed*96+plane));
     for (const offset of [-2,2.5]) {
+      for(let j=0;j<7;j++){
+        ctx.fillStyle=j%3?'#589cff77':'#befaff9a';
+        const distance=(j*7+Math.floor(elapsed*144))%30;
+        ctx.fillRect(-25-distance,offset+Math.round(Math.sin(distance*.31+j)*1.5),3+j%4,.5);
+      }
       ctx.fillStyle='#9662ef50';
       ctx.fillRect(-43-pulse,offset-1,23+pulse,2);
       ctx.fillStyle='#56dfffbe';
