@@ -48,3 +48,31 @@ test("a map change retires the old track and retries a failed load on the next g
   await flush();
   assert.deepEqual(started,["music-fog.mp3","music-ruins.mp3"]);
 });
+
+test("without workers the first click synthesizes only the requested sound and reuses it", t => {
+  const buffers=[];
+  const node=()=>({gain:{setTargetAtTime(){},value:0},connect(next){return next;},disconnect(){}});
+  class AudioContext {
+    state="running";
+    currentTime=0;
+    createDynamicsCompressor(){return {...node(),threshold:{},knee:{},ratio:{}};}
+    createGain(){return node();}
+    createBufferSource(){return {...node(),start(){}};}
+    createBuffer(channels,length,rate){
+      const pcm=new Float32Array(length);
+      buffers.push({channels,rate,pcm});
+      return {getChannelData:()=>pcm};
+    }
+  }
+  t.mock.method(globalThis,"fetch",async()=>({ok:false}));
+  globalThis.window={AudioContext};
+  t.after(()=>delete globalThis.window);
+  const audio=makeGameAudio();
+  audio.unlock();
+  audio.play("ui");
+  audio.play("ui");
+  assert.equal(buffers.length,1);
+  assert.equal(buffers[0].channels,1);
+  assert.equal(buffers[0].rate,48000);
+  assert.ok(buffers[0].pcm.some(value=>value!==0));
+});

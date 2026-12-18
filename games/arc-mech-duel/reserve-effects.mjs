@@ -1,5 +1,5 @@
 import {discharge} from './discharge.mjs?v=arcs';
-import {floorY} from './combat-effects.mjs?v=arcs';
+import {floorY} from './combat-effects.mjs?v=1.2.4';
 
 const TAU=Math.PI*2;
 const clamp=value=>Math.max(0,Math.min(1,value));

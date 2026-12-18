@@ -1,5 +1,5 @@
-import {seal, meteor, wave, guardian} from './visuals.mjs?v=1.2.2';
-import {floorY} from './combat-effects.mjs?v=1.2.2';
+import {seal, meteor, wave, guardian} from './visuals.mjs?v=1.2.4';
+import {floorY} from './combat-effects.mjs?v=1.2.4';
 
 const TAU=2*Math.PI;
 const emberColors=['#fff0ac','#ffd06e','#ff8e43','#b63c40'];

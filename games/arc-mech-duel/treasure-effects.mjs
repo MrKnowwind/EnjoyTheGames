@@ -1,5 +1,5 @@
-import {seal, coin, shine} from './visuals.mjs?v=1.2.2';
-import {floorY} from './combat-effects.mjs?v=1.2.2';
+import {seal, coin, shine} from './visuals.mjs?v=1.2.4';
+import {floorY} from './combat-effects.mjs?v=1.2.4';
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 const openTimes=[0,.035,.067,.093,.12,.15,.18,.214,.26,.315];

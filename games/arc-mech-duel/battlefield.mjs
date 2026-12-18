@@ -1,6 +1,6 @@
-import {mineArt, seal} from './visuals.mjs?v=1.2.2';
+import {mineArt, seal} from './visuals.mjs?v=1.2.4';
 import {skyStrike,thunderMark} from './stormfront.mjs?v=1.2.2';
-import {floorY} from './combat-effects.mjs?v=1.2.2';
+import {floorY} from './combat-effects.mjs?v=1.2.4';
 
 function polygon(ctx, points, color) {
   ctx.beginPath();

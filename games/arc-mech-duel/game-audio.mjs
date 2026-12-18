@@ -53,32 +53,34 @@ function readVolumes() {
   return volumes;
 }
 
-function soundBank(ctx) {
-  const rate=ctx.sampleRate;
+const sampleRate=48000;
+function soundBank() {
+  const rate=sampleRate;
   const samples=new Map();
   function synth(name,duration,layers) {
-    const buffer=ctx.createBuffer(1,Math.ceil(duration*rate),rate);
-    const output=buffer.getChannelData(0);
-    let seed=127, low=0;
-    for (let index=0;index<output.length;index++) {
-      const time=index/rate;
-      seed=(Math.imul(seed,1664525)+1013904223)|0;
-      const noise=seed/2147483648;
-      low+=.12*(noise-low);
-      let mixed=0;
-      for (const [wave,start,length,from,to,volume,attack=.004] of layers) {
-        const t=time-start;
-        if (t<0 || t>=length) continue;
-        const ratio=t/length;
-        const phase=2*Math.PI*t*(from+(to-from)*ratio/2);
-        const sample=wave==='noise'?noise-low:wave==='rumble'?low:
-          wave==='metal'?Math.sin(phase)*.6+Math.sin(phase*1.427)*.25+Math.sin(phase*2.19)*.15:
-          wave==='pulse'?Math.sin(phase)*.74+Math.sin(phase*3)*.21:Math.sin(phase);
-        mixed+=sample*volume*Math.min(1,t/attack)*(1-ratio)**(wave==='metal'?2.2:1.65);
+    samples.set(name,()=>{
+      const output=new Float32Array(Math.ceil(duration*rate));
+      let seed=127, low=0;
+      for (let index=0;index<output.length;index++) {
+        const time=index/rate;
+        seed=(Math.imul(seed,1664525)+1013904223)|0;
+        const noise=seed/2147483648;
+        low+=.12*(noise-low);
+        let mixed=0;
+        for (const [wave,start,length,from,to,volume,attack=.004] of layers) {
+          const t=time-start;
+          if (t<0 || t>=length) continue;
+          const ratio=t/length;
+          const phase=2*Math.PI*t*(from+(to-from)*ratio/2);
+          const sample=wave==='noise'?noise-low:wave==='rumble'?low:
+            wave==='metal'?Math.sin(phase)*.6+Math.sin(phase*1.427)*.25+Math.sin(phase*2.19)*.15:
+            wave==='pulse'?Math.sin(phase)*.74+Math.sin(phase*3)*.21:Math.sin(phase);
+          mixed+=sample*volume*Math.min(1,t/attack)*(1-ratio)**(wave==='metal'?2.2:1.65);
+        }
+        output[index]=Math.tanh(mixed);
       }
-      output[index]=Math.tanh(mixed);
-    }
-    samples.set(name,buffer);
+      return output;
+    });
   }
   const sweep=(name, wave, length, from, to, volume, texture=.12)=>{
     synth(name,length,[[wave,0,length,from,to,volume],['noise',0,length*.75,0,0,texture]]);
@@ -163,11 +165,31 @@ function soundBank(ctx) {
   return samples;
 }
 
+// The module worker renders effects while the menu loads, before audio unlock.
+if (typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope) {
+  const bank=soundBank();
+  for (const name of new Set(['ui','shutter',...bank.keys()])) {
+    const pcm=bank.get(name)();
+    self.postMessage({name,pcm},[pcm.buffer]);
+  }
+  self.close();
+}
+
 export function makeGameAudio() {
   const volumes=readVolumes();
   const lastEffect=new Map();
   const tracks=new Map();
-  let context, music, effects, duck, samples, activeTrack, pendingTrack;
+  let context, music, effects, duck, activeTrack, pendingTrack;
+  const samples=new Map(), prepared=new Map(), generators=soundBank();
+  if (volumes.effects && typeof Worker!=='undefined') {
+    try {
+      const worker=new Worker(import.meta.url,{type:'module'});
+      worker.onmessage=({data})=>{
+        if (!samples.has(data.name)) prepared.set(data.name,data.pcm);
+      };
+      worker.onerror=event=>{ event.preventDefault(); worker.terminate(); };
+    } catch { /* Use the single-effect fallback when workers are blocked. */ }
+  }
   let wanted='home', muted=false, voices=0, ducked=false;
 
   function setGain(node,value,time=.035) {
@@ -269,9 +291,15 @@ export function makeGameAudio() {
     if (!context || muted || !volumes.effects || voices>=(important.has(name)?24:16)) return;
     const time=context.currentTime;
     if (combat && time-(lastEffect.get(name)??-1)<(limits[name]??.12)) return;
-    samples??=soundBank(context);
-    const buffer=samples.get(name);
-    if (!buffer) return;
+    let buffer=samples.get(name);
+    if (!buffer) {
+      const pcm=prepared.get(name)??generators.get(name)?.();
+      if (!pcm) return;
+      buffer=context.createBuffer(1,pcm.length,sampleRate);
+      buffer.getChannelData(0).set(pcm);
+      prepared.delete(name);
+      samples.set(name,buffer);
+    }
     if (combat) lastEffect.set(name,time);
     const source=context.createBufferSource(), gain=context.createGain();
     source.buffer=buffer;

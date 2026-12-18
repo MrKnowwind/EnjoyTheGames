@@ -1,15 +1,24 @@
 import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2-gate';
-import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.2';
-import {night, sky} from './visuals.mjs?v=1.2.2';
+import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
+import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.2.3';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.4';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.2';
-import { makeGameAudio } from './game-audio.mjs?v=1.2.2';
+import { makeGameAudio } from './game-audio.mjs?v=1.2.4';
 
 const audio=makeGameAudio();
+const plates=new Map();
+// Generate static scenery off the main thread. The arena also supports cold cache misses.
+if (typeof OffscreenCanvas!=='undefined' && typeof Worker!=='undefined') {
+  try {
+    const worker=new Worker(new URL('./terrain-worker.mjs?v=1.2.4',import.meta.url),{type:'module'});
+    worker.onmessage=({data})=>plates.set(data.key,data.plate);
+    worker.onerror=event=>{ event.preventDefault(); worker.terminate(); };
+  } catch { /* Embedded browsers may disallow workers. */ }
+}
 const itemSounds={AIRSTRIKE:'airstrike',SPOTLIGHT:'spotlight',LIFE_MIST:'mist',SUPPLY_DROP:'summon',PIGGY_BANK:'coin'};
 
 const byId = id => document.getElementById(id);
@@ -287,7 +296,16 @@ const statsDialog = byId('stats-dialog');
 byId('stats-close').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
-document.documentElement.style.setProperty('--chart',backdrop());
+// Keep large PNG strings out of inherited CSS properties during scene changes.
+// These four URLs live for the lifetime of the game document.
+function texture(name,canvas,target=document.documentElement) {
+  return new Promise(resolve=>canvas.toBlob(blob=>{
+    const url=blob?URL.createObjectURL(blob):canvas.toDataURL();
+    target.style.setProperty(name,'url('+url+')');
+    resolve();
+  }));
+}
+texture('--chart',backdrop());
 function interfaceScale() {
   const scale=Math.max(1,Math.min(2.65,innerWidth/1220,innerHeight/695));
   document.documentElement.style.setProperty('--ui-size',String(scale));
@@ -299,8 +317,8 @@ window.addEventListener('resize',interfaceScale);
 const teams = byId('teams');
 const fight = byId('fight');
 const stakes = byId('stakes');
-game.style.setProperty('--gear',insignia(false));
-game.style.setProperty('--crystal',insignia(true));
+texture('--gear',insignia(false),game);
+texture('--crystal',insignia(true),game);
 byId('ledger').onclick=()=>{
   const rows=state.results.map(([round,winner,pick,net])=>{
     const result=winner<0?'平局':faction[winner]+'获胜';
@@ -1569,7 +1587,8 @@ function paint() {
     alert.hidden = !zone;
     alert.textContent = zone?'双方攻击提升':'';
   }
-  arena.draw(state,performance.now()/1000,gate?.opened===true);
+  if (gate?.opened) gate.needsTerrain=true;
+  else arena.draw(state,performance.now()/1000);
   const casts = arena.casts;
   for (const [cast, row] of calloutRows) {
     if (!casts.includes(cast)) {
@@ -1615,12 +1634,19 @@ function step(now) {
   last=now;
   if (gate) {
     gate.time+=dt;
+    // Split simulation setup, HUD layout and the first battlefield paint across frames.
+    if (!gate.prepared && (gate.time>=latchTime*.55 || motion.matches)) {
+      openNewChallenge();
+      gate.prepared=true;
+    }
     if (!gate.opened && (gate.time>=latchTime || motion.matches)) {
       gate.opened=true;
       showGame();
-      openNewChallenge();
       resetRoundSelection();
       update();
+    } else if (gate.needsTerrain) {
+      gate.needsTerrain=false;
+      arena.draw(state,now/1000,true);
     }
     if (gate.time>=gateDuration || motion.matches) {
       gate=null;
@@ -1898,32 +1924,45 @@ try {
     bar.firstElementChild.style.width=value+'%';
     byId('load-percent').textContent=value+'%';
   }
-  let completed=0;
+  let completed=0,pendingReport=0;
   const [{setup}, atlas, specialists, reinforcements, motionAtlas, beacon, swordAtlas, reserveAtlas, reserveMotion, warden, chest, supply, pig, cruiser, rabbitIdle, frontier, magneticNode, beastSheet] = await Promise.all(resources.map(async task=>{
     const result=await task;
     completed++;
     if(completed===6)caption.textContent='正在装配机甲';
     if(completed===13)caption.textContent='正在注入奥术能量';
-    report(Math.floor(completed*100/(resources.length+1)));
+    if(!pendingReport) pendingReport=requestAnimationFrame(()=>{
+      pendingReport=0;
+      report(Math.floor(completed*100/(resources.length+1)));
+    });
     return result;
   }));
   caption.textContent='正在集结双方阵营';
   createChallenge=()=>setup(null,null,progress.seals,progress.items);
   sprites=loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode,beastSheet);
-  arena=makeArena(document.querySelector('.arena canvas'),sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser);
+  arena=makeArena(document.querySelector('.arena canvas'),sprites,motion,warden,chest,{SUPPLY_DROP:supply,PIGGY_BANK:pig},cruiser,plates);
   const showcase=byId('showcase');
   mountCrest(showcase,motion);
+  cancelAnimationFrame(pendingReport);
   report(100);
   caption.textContent='战场就绪';
-  if (!motion.matches) await new Promise(resolve=>setTimeout(resolve,260));
-  byId('loading').hidden=true;
+  const readyAt=performance.now()+150;
+  if (!motion.matches) drawGate(0);
+  // Warm the HUD fonts and grid without exposing the game to input or assistive tools.
+  game.style.setProperty('display','grid','important');
+  game.style.visibility='hidden';
+  void game.offsetWidth;
+  game.style.removeProperty('display');
+  game.style.removeProperty('visibility');
   const backdrop=document.createElement('canvas');
   backdrop.width=640;
   backdrop.height=312;
   const brush=backdrop.getContext('2d');
-  night(brush);
+  if(plates.has('COURTYARD0')) brush.drawImage(plates.get('COURTYARD0'),0,0);
+  else night(brush);
   sky(brush,0);
-  document.documentElement.style.setProperty('--court','url('+backdrop.toDataURL()+')');
+  await texture('--court',backdrop);
+  if (!motion.matches && performance.now()<readyAt) await new Promise(resolve=>setTimeout(resolve,readyAt-performance.now()));
+  byId('loading').hidden=true;
   byId('home').hidden=false;
 } catch(error) {
   console.error(error);

@@ -83,7 +83,7 @@ export function backdrop() {
     dot(x,y,i%4?'292d40':'414058');
     if(i%37===0){dot(x-2,y,'645340',5);dot(x,y-2,'645340',1,5);dot(x,y,'bba073')}
   }
-  return 'url('+c.toDataURL()+')';
+  return c;
 }
 
 // Engraved faction insignia. The bronze inlay is shared, the cores use different cuts.
@@ -153,5 +153,5 @@ export function insignia(arcane) {
   }
   for(let j=0;j<5;j++)p(64,44+j,j%2?metal:light);
   gem(64,49,2,3);
-  return 'url('+c.toDataURL()+')';
+  return c;
 }

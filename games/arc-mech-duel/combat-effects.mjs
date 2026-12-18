@@ -1,5 +1,5 @@
 import {closeArena} from './stormfront.mjs?v=1.2.2';
-import {wardImpact, guardHit} from './visuals.mjs?v=1.2.2';
+import {wardImpact, guardHit} from './visuals.mjs?v=1.2.4';
 import {paintBadges} from './status-icons.mjs?v=1.2.2';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';

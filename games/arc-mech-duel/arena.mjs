@@ -1,16 +1,16 @@
 import {galeCut} from './stormfront.mjs?v=1.2.2';
-import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.2';
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.2';
+import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.2.2';
+import {makeWardEffects} from './ward-effects.mjs?v=1.2.4';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.2.2';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
-import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.2';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.2';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.2';
-import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.0.2';
-import {makeWardenEffects} from './warden-effects.mjs?v=1.2.2';
-import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.3';
+import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.4';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.2.4';
+import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.2.4';
+import {makeWardenEffects} from './warden-effects.mjs?v=1.2.4';
+import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.2.4';
 
 const palette = [
   ['#26385d','#428ca1','#79f3fc','#e2fcff'], ['#342b58','#874fba','#e4a9ff','#fff0ca'],
@@ -82,7 +82,7 @@ function footing(frame) {
 
 function spriteCell(source,column,row) {
   const frame=makeCanvas(CELL,CELL);
-  frame.getContext('2d').drawImage(source,column*CELL,row*CELL,CELL,CELL,0,0,CELL,CELL);
+  frame.getContext('2d',{willReadFrequently:true}).drawImage(source,column*CELL,row*CELL,CELL,CELL,0,0,CELL,CELL);
   return frame;
 }
 
@@ -240,7 +240,7 @@ function actionFrame(unit,pose,stage,bossStage,time,reduced) {
   return null;
 }
 
-export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets, cruiser) {
+export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestSheet, pickupSheets, cruiser, plates=new Map()) {
   const ctx = canvas.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled = false;
   const visuals=makeCombatEffects(ctx,reducedMotion);
@@ -262,9 +262,12 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if (terrainName===name && eclipsed===dark) return;
     eclipsed=dark;
     terrainName=name;
-    if(name!=='COURTYARD')region(flat,name,dark);
+    const plate=plates.get(name+Number(dark));
+    if(plate) flat.drawImage(plate,0,0);
+    else if(name!=='COURTYARD') region(flat,name,dark);
     if (name==='COURTYARD') {
-      night(flat,dark);flat.fillStyle='#10132610';
+      if(!plate) night(flat,dark);
+      flat.fillStyle='#10132610';
       flat.fillRect(0,0,canvas.width,canvas.height);
     }
   }
