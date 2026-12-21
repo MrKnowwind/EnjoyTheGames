@@ -1575,3 +1575,6 @@ dialog #tutorial-guide {font-size:.875rem}
   #game .flank .pull {width:32px;height:51px}
 }
 
+@media (orientation:landscape) and (max-height:490px) {
+  #game:is([data-phase=settled],[data-phase=final]) .match-panel {top:57%}
+}
