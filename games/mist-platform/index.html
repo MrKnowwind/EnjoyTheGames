@@ -17,21 +17,21 @@ button:hover,button.on{background:#644529;border-color:#edbb77}
 .gold{color:#191e1f;background:#efbf7c;font-weight:bold;border:none}
 .gold:hover{background:#ffda96}
 #start{margin-top:1em;letter-spacing:.22em;padding:.75em 2em}
-header,footer{position:absolute;display:flex;align-items:center;gap:8px;left:3%;right:3%;pointer-events:none}
-header{top:4%}footer{bottom:4%;justify-content:center}
+header{position:absolute;display:flex;align-items:center;gap:8px;left:3%;right:3%;pointer-events:none}
+header{top:4%}
 header b{margin-right:auto;text-shadow:0 2px 4px black}
 button{pointer-events:auto}
 .pin{position:absolute;border:1px solid #ffdfa0;transform:translate(-50%,-50%) rotate(45deg);width:26px;height:26px;padding:0;background:#0d1f2ca8;box-shadow:0 0 0 5px #ffd27125,0 0 17px #ffbb5677}
 .pin:before{content:"";display:block;width:8px;height:8px;background:#ffda85;margin:auto;border-radius:50%}
 .done{opacity:.6;border-color:#92c3ce;box-shadow:none}
 .done:before{background:#92c3ce}
-#tip{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;background:#03131cdd;padding:6px 14px;font-size:13px;pointer-events:none;animation:fade 4.5s forwards}@keyframes fade{70%{opacity:1}100%{opacity:0}}dialog{background:#0d232c;color:inherit;width:min(470px,94vw);max-height:92dvh;border:1px solid #af986d;padding:24px;box-shadow:0 10px 80px #0009}
+#tip{position:absolute;bottom:6%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;background:#03131cdd;padding:6px 14px;font-size:13px;pointer-events:none;animation:fade 4.5s forwards}@keyframes fade{70%{opacity:1}100%{opacity:0}}dialog{background:#0d232c;color:inherit;width:min(470px,94vw);max-height:92dvh;border:1px solid #af986d;padding:24px;box-shadow:0 10px 80px #0009}
 dialog::backdrop{background:#010a10b8}
 .close{position:absolute;top:10px;right:10px;padding:2px 11px}
 .row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
 .row button{flex:auto;font-size:14px;padding:7px}
 [hidden]{display:none}
-@media(max-height:520px),(max-width:620px){body{font-size:13px}button{padding:.48em .7em}#start{margin:0}header,footer{gap:4px}.pin{width:21px;height:21px}}
+@media(max-height:520px),(max-width:620px){body{font-size:13px}button{padding:.48em .7em}#start{margin:0}header{gap:4px}.pin{width:21px;height:21px}}
 @media(orientation:portrait){main{align-items:end;padding-bottom:10vh;background:linear-gradient(transparent 35%,#041520 76%)}h1{font-size:10vw}header b{font-size:0}}
 #pad{position:absolute;bottom:17%;left:2%;display:grid;place-items:center;width:clamp(52px,10vmin,90px);aspect-ratio:1;background:#04121b66;border:1px solid #ffe9c280;border-radius:50%;touch-action:none}
 #pad i{width:42%;aspect-ratio:1;border-radius:50%;background:#ffe7af77;border:1px solid #ffebc9}
@@ -50,14 +50,19 @@ dialog p b{color:#f5c887}
 .pin{z-index:1}
 @media(pointer:fine){#pad{display:none}}
 @media(max-height:430px){dialog{padding:14px 20px}dialog h2{font-size:18px}.row{margin:4px 0}.row button{padding:5px}}
+.pin.extra{border-radius:50%;width:22px;height:22px}
+#focus{display:none}
+.aim #focus{display:block;position:absolute;top:58%;width:100%;text-align:center;pointer-events:none;text-shadow:0 1px 4px black}
+.aim:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 3px black;width:6px;height:6px;border-radius:50%;z-index:2;pointer-events:none}
+.aim header button:before{content:attr(data-key) " ";color:#c59563;font-size:12px}
 </style>
 <canvas></canvas><div class="veil"></div>
 <main><article><small>档案  01　 /　 雾港 · 23:10</small>
 <h1>雾港末班车</h1>
-<p>末班车发车前，押运箱里的蓝钻消失了。<br>三名嫌疑人，六处痕迹。谁在雨夜里动了手？</p>
+<p>末班车发车前，押运箱里的蓝钻消失了。<br>三名嫌疑人，十二处痕迹。谁在雨夜里动了手？</p>
 <button class="gold" id="start" disabled>正在重建现场…</button></article></main>
-<section hidden><span id="tip" hidden>WASD 或摇杆移动 · 拖动转头 · 点击菱形搜证</span>
-<header><b>雾港末班车</b><button id="help">玩法</button><button id="notes"></button><button id="solve" class="gold">推理结案</button></header>
-<footer><button>长椅侧</button><button>全景</button><button>车头侧</button><button id="zoom">放大</button><button id="duck">蹲下</button></footer><div id="pad" aria-label="移动摇杆"><i></i></div>
+<section hidden><span id="tip" hidden></span>
+<header><b>雾港末班车</b><button id="help" data-key="H">玩法</button><button id="notes" data-key="N"></button><button id="solve" data-key="R" class="gold">推理结案</button></header>
+<div id="focus"></div><div id="pad" aria-label="移动摇杆"><i></i></div>
 </section>
 <dialog></dialog><script src="app.js"></script></html>
