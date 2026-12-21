@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "mist-platform",
+    title: "雾港末班车",
+    category: "益智",
+    description: "走进高斯泼溅构成的雨夜车站，绕到行李箱后寻找物证，追查蓝钻失窃案。",
+    cover: "./games/mist-platform/cover.webp",
+    orientation: "landscape",
+  },
+  {
     id: "fortune-paws",
     title: "天才接宝",
     category: "街机",
