@@ -1140,8 +1140,16 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   #game[data-phase=fight] .match-panel,
   #game:not([data-phase=scout]) :is(#teams,#ledger,.choice,#locked-stake) {display:none}
   #game:is([data-phase=settled],[data-phase=final]) .match-panel {
-    position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:50%;
-    transform:translateX(-50%); width:clamp(165px,24vw,280px); z-index:8;
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:clamp(244px,36vw,370px); z-index:8; gap:clamp(8px,2dvh,16px);
+  }
+  #game:is([data-phase=settled],[data-phase=final]):has(#verdict:not([hidden])) .battle-markers {visibility:hidden}
+  #game .match-panel > #verdict {
+    position:static; translate:none; width:100%; max-width:none; zoom:1;
+  }
+  #game:is([data-phase=settled],[data-phase=final]) .match-panel > #verdict[hidden] ~ .action-dock #controls {display:none}
+  #game:is([data-phase=settled],[data-phase=final]) #controls {
+    justify-self:center; width:76%; box-shadow:none;
   }
   #game:not([data-phase=scout]) #controls {padding:0;border:none;background:none}
   #game[data-phase] .hud {
@@ -1191,7 +1199,6 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   #item-bar .item-recharge {padding:0}
 }
 @media (orientation:landscape) and (max-height:490px) {
-  #item-drawer {left:auto;right:max(5px,env(safe-area-inset-right));translate:none;justify-items:end}
   #item-bar .item-slot > span {display:none}
   #item-bar .item-slot {height:38px;flex-basis:38px;min-height:38px}
   #item-bar {padding:2px;gap:2px}

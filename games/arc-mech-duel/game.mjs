@@ -341,6 +341,14 @@ const sealDelta = byId('seal-delta');
 const verdictSeals=byId('verdict-seals');
 const itemBar = byId('item-bar');
 const landscape = matchMedia('(orientation: landscape)');
+const verdictArena=verdict.parentElement;
+const matchPanel=game.querySelector('.match-panel');
+function placeVerdict() {
+  if (landscape.matches) matchPanel.prepend(verdict);
+  else verdictArena.append(verdict);
+}
+landscape.addEventListener('change',placeVerdict);
+placeVerdict();
 function setPanel(button,open,label) {
   button.setAttribute('aria-expanded',String(open));
   button.setAttribute('aria-label',(open?'收起':'展开')+label);
