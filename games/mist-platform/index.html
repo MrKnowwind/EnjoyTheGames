@@ -63,7 +63,7 @@ body:has(.playing) section :is(header,.pin,#focus){display:none}
 body:has(.playing) #pad{bottom:max(24%,110px);z-index:5}
 body:has(.playing) .aim:before{display:none}
 #memory canvas{background:#010d1c3d}
-@media(pointer:fine){#sceneName:after{content:"　 WASD 移动 · 空格暂停 · E 标记 · T 退出";font-size:12px;color:#94b8cc}}
+@media(pointer:fine){#sceneName:after{content:"　 WASD 移动 · 空格暂停 · E 标记 · Alt 鼠标 · T 退出";font-size:12px;color:#94b8cc}}
 @media(max-width:680px){#sceneName:after{display:none}}
 #memory canvas{pointer-events:none}
 #memory nav,#strip{position:absolute;display:flex;align-items:center;gap:10px;left:4%;right:4%;color:#b6f6ff}
@@ -79,6 +79,9 @@ body:has(.playing) .aim:before{display:none}
 #strip{gap:5px;padding:7px;bottom:2%}#caption,#stamp{font-size:12px}
 #memory nav{top:2%}header b{font-size:0}header button{padding:.4em .55em}
 }
+section.aim,section.aim *,body:has(section.aim) #memory *{cursor:none}
+section.aim button,body:has(section.aim) #memory :is(input,button){pointer-events:none}
+dialog{cursor:auto}
 </style>
 <canvas></canvas><div class="veil"></div>
 <main><article><small>档案  01　 /　 雾港 · 23:10</small>
