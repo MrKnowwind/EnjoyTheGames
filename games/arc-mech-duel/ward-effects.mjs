@@ -237,6 +237,66 @@ export function makeWardEffects(ctx, reduced) {
     }
   }
 
+  // A translucent field with separate rear and front passes keeps the body readable.
+  function bossWard(unit,x,y,w,h,back,time) {
+    const art=unit.shieldArt;
+    const heavy=art==='QUAKE', judge=art==='EXECUTE';
+    const solar=judge||art==='WILDFIRE', moon=art==='BLOODAXE';
+    const [deep,mid,light]=solar?['#984722','#ffae47','#fff6bf']:
+      moon?['#7b174a','#ff608e','#ffe9dc']:unit.side?['#542494','#b578ff','#f8deff']:
+      heavy?['#2f5079','#ffb554','#fff4d2']:['#185091','#50dafa','#ebffff'];
+    const pulse=time*2.2,charge=1-(unit.shieldDeploy||0);
+    const start=back?PI:0;
+    ctx.save();
+    ctx.translate(x,y);
+    const jewel=(px,py,r)=>{
+      diamond(px,py,r,r*1.6,deep,mid);
+      diamond(px,py,r*.52,r,light,light);
+    };
+    if(heavy||judge||moon) {
+      const field=ctx.createRadialGradient(0,0,.12,0,0,1);
+      field.addColorStop(0,deep+'00');
+      field.addColorStop(.76,mid+'0b');
+      field.addColorStop(.96,mid+'40');
+      field.addColorStop(1,light+'80');
+      ctx.save();ctx.scale(w,h);
+      ctx.beginPath();ctx.ellipse(0,0,1,1,0,0,TAU);
+      ctx.fillStyle=field;ctx.fill();ctx.restore();
+      ellipse(0,0,w,h,mid+'ab',.65,start,start+PI);
+      ellipse(0,h*.73,w*.77,h*.24,mid+'aa',.55,start,start+PI);
+      if(!back)for(const d of [-1,1]){
+        ctx.save();ctx.scale(d,1);
+        const spread=(heavy?.87:1.08)*(.74+.26*charge);
+        ellipse(0,0,w,h,deep+'aa',2.6,-spread,spread);
+        ellipse(0,0,w,h,mid,1.3,-spread,spread);
+        ellipse(0,0,w+.45,h,light,.5,-spread,spread);
+        for(let j=-2;j<=2;j++){
+          const a=j*spread*.39;
+          ellipse(0,0,w-1.8,h-1,mid+'ad',.7,a-.13,a+.13);
+          if(j!==0)ellipse(0,0,w+1.7,h,light,.58,a-.045,a+.045);
+        }
+        const glint=Math.sin(pulse)*spread*.8;
+        ellipse(0,0,w,h,light,1.25,glint-.12,glint+.12);
+        jewel(w,0,heavy?2.25:1.8);
+        ctx.restore();
+      }
+    }else{
+      const n=art==='RAGE'?4:6,tilt=art==='NIGHTFALL'?-.24:.16;
+      ctx.rotate(tilt);
+      w*=1.14;h*=art==='VOLLEY'?.38:.49;
+      ellipse(0,0,w,h,deep+'a0',2,start,start+PI);
+      ellipse(0,0,w,h,mid+'b8',.7,start,start+PI);
+      ellipse(0,0,w-1.7,h-1.2,mid+'60',.5,start,start+PI);
+      for(let i=0;i<n;i++){
+        const a=i*TAU/n+pulse*.36;
+        if((Math.sin(a)<0)!==back)continue;
+        for(let j=0;j<4;j++)ellipse(0,0,w,h,j===0?light:mid+['ff','bb','80','44'][j],1.2-j*.2,a-(j+1)*.14,a-j*.14);
+        jewel(w*Math.cos(a),h*Math.sin(a),1.55+.28*Math.sin(pulse+i));
+      }
+    }
+    ctx.restore();
+  }
+
   function drawShield(unit,x,y,top,width,size,back,time) {
     const art=unit.shieldArt;
     const p=1-unit.shieldDeploy;
@@ -247,7 +307,9 @@ export function makeWardEffects(ctx, reduced) {
     const phase=reduced()?0:time;
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
-    const custom=unit.barrier>0&&!reduced()&&facets(ctx,unit,x,cy,rx,ry,back,phase);
+    const boss=unit.tier===2 && art===unit.identity && art!=='BULWARK';
+    if (unit.barrier>0 && boss) bossWard(unit,x,cy,rx,ry,back,phase);
+    const custom=unit.barrier>0 && (boss || ((!reduced() || art==='BULWARK') && facets(ctx,unit,x,cy,rx,ry,back,phase)));
     if (unit.barrier>0&&!custom) {
       if(!reduced()&&(art==='LASER_BLADE'||art==='ROSE_GUARD')){halo(ctx,unit,x,cy,rx,ry,back,phase)}else if (art==='LASER_BLADE') {
         bladeWard(x,cy,rx,ry,back,phase,unit.shieldDeploy);

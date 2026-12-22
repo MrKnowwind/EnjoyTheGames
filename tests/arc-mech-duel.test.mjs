@@ -1964,7 +1964,7 @@ test("the sniper can fire while cloaked, takes splash damage and reveals on its 
   let firedWhileHidden = false;
   let hurtWhileHidden = false;
   let revealedOnTimer = false;
-  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3], [4, 5]]) {
+  for (const [seed, round] of [[1, 2], [8, 5], [4, 10], [13, 3], [4, 5], [7, 3]]) {
     const duel = openingAt(seed,round);
     const sniperIds = duel.state().units.filter(unit => unit.talent === "CLOAK").map(unit => unit.id);
     if (!sniperIds.length) continue;
@@ -2468,7 +2468,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(1);
+  const duel=setup(16);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);

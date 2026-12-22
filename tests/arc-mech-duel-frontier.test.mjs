@@ -19,7 +19,8 @@ function simulate(seed,observe=()=>{},arena='COURTYARD',weather='CLEAR'){
 
 test('three grenade shots then a complete recharge',()=>{
   const ammo=new Set();
-  const {events}=simulate(5,s=>ammo.add(s.units.find(u=>u.identity==='GRENADIER').ammo));
+  // Seed 61 keeps the grenadier alive through its second reload.
+  const {events}=simulate(61,s=>ammo.add(s.units.find(u=>u.identity==='GRENADIER').ammo));
   assert.deepEqual([...ammo].sort(),[0,1,2,3]);
   const grenades=events.filter(e=>e.talent==='GRENADIER');
   const [first,second]=grenades.filter(e=>e.kind==='CAST');
@@ -154,4 +155,32 @@ test('centaur volley stacks six units of displacement per arrow before moving th
       return arrows.length===hits && Math.abs(Math.hypot(p.tx-p.x,p.ty-p.y)-6*hits)<.01;
     }),String(seed));
   }
+});
+
+test('a crowded rabbit pack closes its own files before overlapping the caster',()=>{
+  const army=setup(47,'COURTYARD',0,null,true,'CLEAR',false).state().units.filter(u=>u.side===1);
+  const rabbits=army.filter(u=>u.identity==='HORN_RABBIT');
+  const caster=army.find(u=>u.identity!=='HORN_RABBIT');
+  assert.equal(rabbits.length,16);
+  const columns=[...new Set(rabbits.map(u=>u.x))].sort((a,b)=>a-b);
+  assert.ok(columns.length>1);
+  const gap=Math.min(...columns.map(x=>Math.abs(caster.x-x)));
+  assert.ok(gap>=24 && columns.slice(1).every((x,i)=>x-columns[i]<gap));
+});
+
+test('grenadier repositions between volleys at the reduced speed',()=>{
+  const battle=setup(5,'COURTYARD',0,null,true,'CLEAR',false);
+  battle.start(0,0);
+  let empty;
+  for(let tick=0;tick<210;tick++){
+    battle.step(1/30,()=>{});
+    const unit=battle.state().units.find(u=>u.identity==='GRENADIER');
+    if(!unit || unit.hp<=0) break;
+    if(unit.ammo>0){empty=null;continue;}
+    if(tick<10) continue;
+    assert.ok(Math.abs(unit.moveSpeed-28*.82)<.01);
+    empty??=unit;
+    if(Math.hypot(unit.x-empty.x,unit.y-empty.y)>10) return;
+  }
+  assert.fail('expected evasive movement while reloading');
 });

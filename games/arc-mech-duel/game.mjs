@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.2.4';
+import { loadSprites, makeArena } from './arena.mjs?v=1.2.6';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -139,7 +139,7 @@ const traits={
   EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。生命降至 45% 时进入狂暴，并回复 32% 技力。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const summaries = {
-  GRENADIER:'抛射炸药造成范围伤害。弹药打空后，攒满技力补充 3 发。',
+  GRENADIER:'优先轰击密集目标，装填时尝试避敌。弹药打空后，攒满技力补充 3 发。',
   GYRO:'受击时向周围放电。阵亡后留下磁能节点，用电流连接陀螺和其他节点。',
   CAPACITOR:'固定在前排。吸收磁能节点回血并随机电击敌人，没有时抛出一枚。',
   MINOTAUR:'向后排冲锋，击飞沿途敌人，在终点挥斧劈砍。',
@@ -367,7 +367,8 @@ try { folded=localStorage.getItem(drawerKey)==='closed'; } catch {}
 function syncDrawer() {
   const closed=landscape.matches && folded && tutorial?.round!==3;
   drawerToggle.setAttribute('aria-expanded',String(!closed));
-  drawerToggle.textContent=closed?'展开道具':'收起道具';
+  drawerToggle.title=closed?'展开道具':'收起道具';
+  drawerToggle.setAttribute('aria-label',drawerToggle.title);
   drawer.classList.toggle('folded',closed);
 }
 drawerToggle.onclick=()=>{
@@ -1909,7 +1910,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.2.2'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.2.6'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

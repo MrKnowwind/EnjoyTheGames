@@ -273,7 +273,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 }
 .item-slot[data-empty] > span { position:relative; color:#ad9fb1; }
 .item-count {
-  position:absolute; top:2px; right:2px; padding:1px 3px; border-radius:4px;
+  position:absolute; bottom:2px; right:2px; padding:1px 3px; border-radius:4px;
   background:#1c1429; color:#ffdf9e; font:800 .65rem/1.15 ui-monospace,monospace;
 }
 .item-slot[data-empty] .item-count { color:#b6abbc; }
@@ -984,7 +984,7 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 }
 #seal-shop .shop-label { color:#f6deff; text-shadow:0 0 7px #cf77ff; }
 .hud #battle-speed {
-  position:relative; padding-bottom:8px; font:900 16px/1 system-ui,sans-serif;
+  position:relative; padding:0; font:900 16px/1 system-ui,sans-serif;
   color:#d6faff; border-color:#7ddfff; background:linear-gradient(#284f70,#17233d);
   box-shadow:inset 0 2px #9af1ff55,inset 0 -2px #102338;
 }
@@ -992,18 +992,6 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   color:#442019; border-color:#fff2af; background:linear-gradient(#fff2a6,#ffbb45 56%,#f17a29);
   box-shadow:inset 0 2px #fffadc,inset 0 -3px #c65b22,0 0 9px #ffa43585;
 }
-#battle-speed[aria-pressed=true]::before,
-#battle-speed::after {
-  content:""; position:absolute; bottom:5px; width:7px; height:7px;
-  background:#78eaff; clip-path:polygon(0 0,100% 50%,0 100%);
-}
-#battle-speed[aria-pressed=true]::before,
-#battle-speed[aria-pressed=true]::after {
-  height:8px; background:#562009;
-  clip-path:polygon(0 0,3px 0,100% 50%,3px 100%,0 100%,4px 50%);
-}
-#battle-speed[aria-pressed=true]::before { right:calc(50% + 1px); }
-#battle-speed[aria-pressed=true]::after { left:calc(50% + 1px); }
 .arena {
   background:linear-gradient(90deg,#417fa1,#262037 34%,#262037 66%,#9560b1);
   box-shadow:inset 0 1px #ffe4afaa,0 3px #130e20,0 0 9px #e6a97524;
@@ -1064,9 +1052,7 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   .magic .health-track i:last-child::after { animation-direction:reverse; animation-delay:2.8s; }
   .hud button,.team button,#controls button,.battle-markers button { transition:scale .14s ease-out,filter .14s; }
   :is(.hud,.team,#controls,.battle-markers) button:enabled:active { scale:.95; filter:brightness(1.3); }
-  #battle-speed[aria-pressed=true]::before,
-  #battle-speed[aria-pressed=true]::after { animation:boost-arrows 1.05s ease-in-out infinite; }
-  #battle-speed[aria-pressed=true]::after { animation-delay:.16s; }
+
   #game[data-phase=scout] #clock { animation:duel-light 2.6s ease-in-out infinite; }
   .battle-markers button > span { animation:marker-in .4s ease-out; }
   :is(#fight:enabled,#play)::after { animation:panel-glint 3.5s ease-in-out infinite; }
@@ -1076,10 +1062,7 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   0% { transform:translateX(-100%); }
   16%,100% { transform:translateX(100%); }
 }
-@keyframes boost-arrows {
-  0%,62%,100% { opacity:.48; }
-  28% { opacity:1; }
-}
+
 @keyframes duel-light { 50% { color:#fff9dc; text-shadow:0 0 8px #ffb035,0 0 3px #ffba51; } }
 @keyframes marker-in { from { transform:translateY(-5px) scale(.7); opacity:0; } 70% { transform:scale(1.1); } }
 @keyframes panel-glint { 35%,100% { transform:translateX(100%); } }
@@ -1194,7 +1177,7 @@ dialog[data-view=awards] #dialog-content {gap:8px}
     background:linear-gradient(110deg,#121933ad,#291e36ac);box-shadow:0 0 15px #05071662}
   #item-bar .item-slot {flex:0 0 clamp(46px,7dvh,64px);height:clamp(46px,7dvh,64px);background:#20183077;border-width:1px;gap:1px;padding:1px;font-size:10px}
   #item-bar .shop-item-icon {width:clamp(21px,3.5dvh,32px);height:clamp(21px,3.5dvh,32px)}
-  #item-bar .item-count {top:1px;right:1px}
+  #item-bar .item-count {bottom:1px;right:1px}
   #item-bar .item-slot[data-empty]::before {background:#0a0b1e45}
   #item-bar .item-recharge {padding:0}
 }
@@ -1577,4 +1560,40 @@ dialog #tutorial-guide {font-size:.875rem}
 
 @media (orientation:landscape) and (max-height:490px) {
   #game:is([data-phase=settled],[data-phase=final]) .match-panel {top:57%}
+}
+
+/* Compact inventory and faction tabs */
+@media (orientation:landscape) {
+  #item-drawer #drawer-toggle {
+    width:58px;height:25px;min-height:25px;padding:0;display:grid;place-items:center;
+    color:#ffe2a1;background:#30253b;border:1px solid #d3a36a;border-radius:6px 6px 0 0;
+    box-shadow:inset 0 0 0 2px #0c1024,inset 0 0 0 3px #fff2;
+  }
+  #item-drawer #drawer-toggle::after {
+    width:16px;height:9px;border:0;background:currentColor;transform:none;
+    clip-path:polygon(0 0,23% 0,50% 52%,77% 0,100% 0,100% 32%,55% 100%,45% 100%,0 32%);
+  }
+  #item-drawer.folded #drawer-toggle::after {transform:rotate(180deg)}
+  #item-drawer #item-bar {
+    padding:5px 7px;gap:4px;background:#141325ed;border:1px solid #c09b6e;
+    box-shadow:inset 0 0 0 2px #090c1c,inset 0 0 0 3px #96765577;
+  }
+  #item-bar .item-slot {
+    background:linear-gradient(#493954,#26213a);border-color:#88728a;
+    box-shadow:inset 0 2px #ffd59f40,inset 0 -3px #131021;
+  }
+  #item-bar .item-count {padding:0 2px;color:#ffe1a2;line-height:12px;font-size:10px}
+  #item-bar .item-slot > span {display:none}
+  #item-bar .shop-item-icon {width:26px;height:26px;translate:0 -4px}
+  #game .flank .team {
+    background:linear-gradient(110deg,var(--plate),#151425 75%);border-color:var(--tint);
+    box-shadow:inset 0 0 0 2px #0b0d20,inset 0 0 0 3px #ffffff24;
+  }
+  #game .flank .team header {color:var(--tint);border-color:var(--tint);background:#ffffff0e}
+  #game .flank .roster li {background:#0e102280;border-bottom:1px solid #ffffff18}
+  #game .flank .support {color:var(--tint);border-color:var(--tint)}
+}
+@media (orientation:landscape) and (max-height:490px) {
+  #item-bar .item-slot {height:42px;flex-basis:42px}
+  #item-bar .shop-item-icon {width:23px;height:23px;translate:0 -5px}
 }
