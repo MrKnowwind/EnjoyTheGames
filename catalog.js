@@ -4,7 +4,7 @@ const games = [
     id: "delta-duo",
     title: "三角洲 · 极限撤离",
     category: "街机",
-    description: "墨镜哥和爆破犬接力闪避，搜集物资，穿过密集弹幕从水坝撤离。",
+    description: "看红线预警，借掩体躲开高速交叉火力，搜齐物资后从水坝北侧撤离。",
     cover: "./games/delta-duo/cover.webp",
     orientation: "portrait",
   },
