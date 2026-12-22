@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "delta-duo",
+    title: "三角洲 · 极限撤离",
+    category: "街机",
+    description: "墨镜哥和爆破犬接力闪避，搜集物资，穿过密集弹幕从水坝撤离。",
+    cover: "./games/delta-duo/cover.webp",
+    orientation: "portrait",
+  },
+  {
     id: "mist-platform",
     title: "雾港末班车",
     category: "益智",
