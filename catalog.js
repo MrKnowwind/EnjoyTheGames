@@ -4,7 +4,7 @@ const games = [
     id: "delta-duo",
     title: "三角洲 · 极限撤离",
     category: "街机",
-    description: "看红线预警，借掩体躲开高速交叉火力，搜齐物资后从水坝北侧撤离。",
+    description: "沿坝区向北突围，躲开交叉火力、搜集物资，在撤离圈内连续守住 10 秒。",
     cover: "./games/delta-duo/cover.webp",
     orientation: "portrait",
   },
