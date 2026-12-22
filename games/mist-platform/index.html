@@ -55,26 +55,21 @@ dialog p b{color:#f5c887}
 .aim #focus{display:block;position:absolute;top:58%;width:100%;text-align:center;pointer-events:none;text-shadow:0 1px 4px black}
 .aim:before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 3px black;width:6px;height:6px;border-radius:50%;z-index:2;pointer-events:none}
 .aim header button:before{content:attr(data-key) " ";color:#c59563;font-size:12px}
-#echo{color:#96efff;border-color:#61c5df99}
 #memory{position:fixed;inset:0;pointer-events:none;visibility:hidden}
 #memory.playing{visibility:visible}
 #memory button,#memory input{pointer-events:auto}
 body:has(.playing) section :is(header,.pin,#focus){display:none}
 body:has(.playing) #pad{bottom:max(24%,110px);z-index:5}
 body:has(.playing) .aim:before{display:none}
-#memory canvas{background:#010d1c3d}
-@media(pointer:fine){#sceneName:after{content:"　 WASD 移动 · 空格暂停 · E 标记 · Alt 鼠标 · T 退出";font-size:12px;color:#94b8cc}}
+body:has(.playing) #ghost{background:#010d1c3d}
 @media(max-width:680px){#sceneName:after{display:none}}
-#memory canvas{pointer-events:none}
+#ghost{pointer-events:none}
 #memory nav,#strip{position:absolute;display:flex;align-items:center;gap:10px;left:4%;right:4%;color:#b6f6ff}
 #memory nav{top:4%;justify-content:space-between;text-shadow:0 1px 4px black}
 #strip{bottom:4%;background:#031422ed;padding:12px 16px;border-top:1px solid #4bcbdb77;flex-wrap:wrap}
 #scrub{flex:1;min-width:50px;accent-color:#6be5fd;touch-action:none}
 #caption{width:100%;font-size:14px}
 #stamp{font:14px monospace}
-.clip{display:flex;justify-content:space-between;width:100%;margin:.6em 0;text-align:left}
-.clip span{color:#87deeb}
-.clip:disabled{opacity:.62;cursor:default}
 @media(max-width:600px),(max-height:480px){
 #strip{gap:5px;padding:7px;bottom:2%}#caption,#stamp{font-size:12px}
 #memory nav{top:2%}header b{font-size:0}header button{padding:.4em .55em}
@@ -82,17 +77,44 @@ body:has(.playing) .aim:before{display:none}
 section.aim,section.aim *,body:has(section.aim) #memory *{cursor:none}
 section.aim button,body:has(section.aim) #memory :is(input,button){pointer-events:none}
 dialog{cursor:auto}
+header{align-items:flex-start}
+#lead{margin-right:auto;background:linear-gradient(90deg,#02101ad9,transparent);padding:4px 12px;border-left:2px solid #dbb16a;max-width:63%}
+#chapter{display:block;font:11px/1.6 system-ui;letter-spacing:.12em;color:#ffcf86}
+#objective{display:block;font-size:clamp(12px,1.4vw,16px);line-height:1.55}
+.pin.memory{border-color:#73faff;box-shadow:0 0 0 5px #5cffff22,0 0 18px #66ffff85}
+.pin.memory:before{background:#72ffff}
+.pin.next{outline:1px solid #fff9;outline-offset:7px}
+#strip{bottom:2%;padding:7px 12px;gap:7px}
+#caption{color:#deeef2;text-shadow:0 1px 3px black}
+#stamp{color:#80efff}
+#memory nav{background:linear-gradient(90deg,#031323b3,transparent);padding-left:10px}
+#sceneName{font-weight:500}
+#entry{display:flex;gap:7px;flex-wrap:wrap}
+#entry button{font-size:14px}
+#entry .local{background:#86e6e6;color:#092630;border:0}
+.log{border-left:1px solid #73979c66;padding-left:14px;margin:16px 0}
+.log b{color:#ffcd82}.log p{margin:4px 0 12px}.log em{color:#8ee5ee;font-style:normal}
+#feedback{color:#ffcf86}
+#objective,#lead{pointer-events:none}
+@media(max-width:490px){header{left:2%;right:2%}#lead{padding:2px 6px;max-width:61%}#chapter{font-size:10px}#strip{left:2%;right:2%;gap:4px;padding:6px}#mark{padding:6px}#tip{max-width:96vw;white-space:normal;text-align:center;width:max-content}}
+@media(max-height:440px){#strip{padding:4px 8px}#strip button{padding:3px 8px}#caption{width:auto;flex:1}#scrub{max-width:25vw}}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#digits{text-align:center;color:#84fbff;background:#061518;font:26px monospace;letter-spacing:.2em;margin:10px auto;padding:8px}
+.hint{color:#91e7ef;font-size:.94em}
+#caption{line-height:1.35}
+@media(max-height:460px){#lead{padding:0 6px}#objective{font-size:12px}#chapter{font-size:10px}#strip{bottom:1%}article p{margin:.5em 0}}
+@media(pointer:fine) and (min-width:800px){#sceneName:after{content:"　 空格 暂停　E 记录　T 退出";font:12px system-ui;color:#c2dae5}}
 </style>
-<canvas></canvas><div class="veil"></div>
-<main><article><small>档案  01　 /　 雾港 · 23:10</small>
+<canvas></canvas><canvas id="ghost"></canvas><div class="veil"></div>
+<main><article><small>雾港站　 /　 夜班记录  01</small>
 <h1>雾港末班车</h1>
-<p>末班车发车前，押运箱里的蓝钻消失了。<br>三名嫌疑人，十二处痕迹。谁在雨夜里动了手？</p>
-<button class="gold" id="start" disabled>正在重建现场…</button></article></main>
+<p>「钥匙一直在我兜里。我就接了个电话，回来一看，袋子和钻石都没了。」<br><br>站长扣下了末班车。你得赶在放行前，把钻石找回来。</p>
+<button class="gold" id="start" disabled>正在进站…</button></article></main>
 <section hidden><span id="tip" hidden></span>
-<header><b>雾港末班车</b><button id="echo" data-key="T">回溯</button><button id="help" data-key="H">玩法</button><button id="notes" data-key="N"></button><button id="solve" data-key="R" class="gold">推理结案</button></header>
+<header><div id="lead"><small id="chapter"></small><b id="objective"></b></div><button id="help" data-key="H">玩法</button><button id="notes" data-key="N">手记</button></header>
 <div id="focus"></div><div id="pad" aria-label="移动摇杆"><i></i></div>
 </section>
-<div id="memory"><canvas id="ghost"></canvas>
-<nav><b id="sceneName"></b><button id="leave">返回现场</button></nav>
-<div id="strip"><div id="caption"></div><button id="pause">暂停</button><span id="stamp"></span><input id="scrub" type="range" min="0" max="8" step=".01" value="0" aria-label="回溯时间"><button id="mark" class="gold">标记瞬间</button></div></div>
+<div id="memory">
+<nav><b id="sceneName"></b><button id="leave">结束回溯</button></nav>
+<div id="strip"><div id="caption"></div><button id="pause">暂停</button><span id="stamp"></span><input id="scrub" type="range" min="0" max="8" step=".01" value="0" aria-label="回溯时间"><button id="mark" class="gold">记下这一刻</button></div></div>
 <dialog></dialog><script src="app.js"></script></html>
