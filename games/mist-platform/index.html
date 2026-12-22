@@ -57,7 +57,14 @@ dialog p b{color:#f5c887}
 .aim header button:before{content:attr(data-key) " ";color:#c59563;font-size:12px}
 #echo{color:#96efff;border-color:#61c5df99}
 #memory{position:fixed;inset:0;pointer-events:none;visibility:hidden}
-#memory.playing{pointer-events:auto;visibility:visible}
+#memory.playing{visibility:visible}
+#memory button,#memory input{pointer-events:auto}
+body:has(.playing) section :is(header,.pin,#focus){display:none}
+body:has(.playing) #pad{bottom:max(24%,110px);z-index:5}
+body:has(.playing) .aim:before{display:none}
+#memory canvas{background:#010d1c3d}
+@media(pointer:fine){#sceneName:after{content:"　 WASD 移动 · 空格暂停 · E 标记 · T 退出";font-size:12px;color:#94b8cc}}
+@media(max-width:680px){#sceneName:after{display:none}}
 #memory canvas{pointer-events:none}
 #memory nav,#strip{position:absolute;display:flex;align-items:center;gap:10px;left:4%;right:4%;color:#b6f6ff}
 #memory nav{top:4%;justify-content:space-between;text-shadow:0 1px 4px black}
