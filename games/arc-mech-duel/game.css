@@ -1614,7 +1614,7 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #game .flank .team header {color:var(--tint);border-color:var(--tint);background:#ffffff0e}
   #game .flank .roster li {background:#0e102280;border-bottom:1px solid #ffffff18}
-  #game .flank .support {color:var(--tint);border-color:var(--tint)}
+  #game .flank .support[aria-pressed=false] {color:var(--tint);border-color:var(--tint)}
 }
 @media (orientation:landscape) and (max-height:490px) {
   #item-bar .item-slot {height:42px;flex-basis:42px}
