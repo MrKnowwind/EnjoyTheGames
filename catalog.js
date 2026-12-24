@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "pocket-orbit",
+    title: "疯狂星期4",
+    category: "休闲",
+    description: "小猪有个酝酿了整整一周的请求。",
+    cover: "./games/pocket-orbit/poster.webp",
+    orientation: "landscape",
+  },
+  {
     id: "delta-duo",
     title: "三角洲 · 极限撤离",
     category: "街机",
