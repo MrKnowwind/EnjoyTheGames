@@ -1,3 +1,4 @@
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect} from './six.mjs?v=1.3.0';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
@@ -51,8 +52,8 @@ const makeCanvas = (width, height) => Object.assign(document.createElement('canv
 // Visible height above the feet by coat ID, including unused slots.
 const towerHeight=38, orbHeight=towerHeight*.91;
 const characterHeights=[
-  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight],
-  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight,19,21,32,15],
+  [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17,31,36,37],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 const animationCells=new Map([[44,[0,0,4]],[45,[1,0,4]],[47,[2,0,4]],[39,[3,0,2]],[40,[3,2,1]]]);
@@ -86,7 +87,8 @@ function spriteCell(source,column,row) {
   return frame;
 }
 
-export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode,beastSheet) {
+export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,swordAtlas,reserveAtlas,reserveMotion,rabbitIdle,frontier,magneticNode,beastSheet,sixSheet) {
+  mountSix(sixSheet);
   const swordFrames=new Map();
   if (swordAtlas) {
     swordFrames.set(41,Array.from({length:4},(_,index)=>spriteCell(swordAtlas,index,0)));
@@ -121,7 +123,12 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
       windup:motion.strikes?.[0]??compose(-2,1,-4),charge:motion.strikes?.[0]??compose(-5,2,-8),
       recover:motion.strikes?.[3]??compose(1,0,3)};
   });
+  const recruits=[['AQUA','HAWK','WORM','LINK'],['LANCE','YETI','BAMBOO']].map(row=>row.map(identity=>{
+    const ready=sixPose({identity,hp:1});
+    return {ready,idle:ready,impact:ready,registration:0,bounds:measureSprite(ready),walk:[ready],gait:1};
+  }));
   const lookup = (side, art) => {
+    if(art>=32)return recruits[side][art-32];
     if (art>=29) return fighters[56+side*3+art-29];
     if (art>=26) return fighters[50+side*3+art-26];
     if (art===25) return fighters[49];
@@ -278,24 +285,25 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     let mask=rims.get(art);
     if (!mask || mask.map!==terrainName) {
       const tile=document.createElement('canvas');
-      tile.width=tile.height=CELL;
+      tile.width=art.width;tile.height=CELL;
       const brush=tile.getContext('2d');
       brush.drawImage(art,0,0);
       brush.globalCompositeOperation='destination-out';
       brush.drawImage(art,1,1);
       brush.globalCompositeOperation='source-in';
       brush.fillStyle=({MINES:'#ffb576',RUINS:'#d0fda8',FOG:'#a7dbff',COURTYARD:'#c6dfff'})[terrainName];
-      brush.fillRect(0,0,CELL,CELL);
+      brush.fillRect(0,0,tile.width,CELL);
       mask={map:terrainName,tile};
       rims.set(art,mask);
     }
     ctx.save();
     ctx.globalAlpha*=.32;
-    ctx.drawImage(mask.tile,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+    ctx.drawImage(mask.tile,-anchor*fit,-ANCHOR_Y*fit,mask.tile.width*fit,CELL*fit);
     ctx.restore();
   }
   const healthLayouts=new Map(),meters=[];
   const stages=new Map();
+  const rollStops=new Map();
   const actionStages=new Map();
   const swallowed=new Map();
   const castQueues=Array.from({length:2},()=>({visible:[],waiting:[]}));
@@ -339,7 +347,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         if (waiting.length>3) waiting.shift();
       }
     }
-    const newFx=['BLADE_WAVE','CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
+    const newFx=sixCue(kind,talent)||['BLADE_WAVE','CURRENT','FAN_ARROW','CORE_DROP','SLIME_POP','AXE_FLASH'].includes(kind)||reserveCue(kind,talent);
     const castFx=kind==='CAST'&&(reinforcementCasts.has(talent)||talent==='CENTAUR'||talent==='GRAPPLE');
     if (kind==='CAST'&&!castFx&&!newFx) return;
     const heavy=kind==='REINFORCEMENT'&&(heavyReinforcementHits.has(talent)||talent==='CLOAK');
@@ -415,13 +423,13 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const pace=march?Math.abs(x-gate):unit.distanceWalked;
     const cycle=pose.walk[Math.floor(pace*pose.walk.length/pose.gait)%pose.walk.length];
     const sniper=unit.talent==='CLOAK';
-    const attack=unit.identity!=='ENGINEER'&&unit.recover>(unit.signature?.17:.10);
+    const attack=unit.art<32&&unit.identity!=='ENGINEER'&&unit.recover>(unit.signature?.17:.10);
     const strike=pose.strikes && unit.recover>(unit.signature?.33:.24)?pose.strikes[1]:pose.impact;
     const stage=stages.get(unit.id);
     const skill=unit.identity==='BLOOD_SWORD'&&!march&&effects.find(f=>f.actorId===unit.id&&f.kind==='BLOOD_CUT');const action=skill||actionStages.get(unit.id);
     const playing=stage && stage.age<Math.min(stage.duration,.46) && unit.hp>0 && !unit.moving && !march;
     const held=unit.chargePose||unit.salvoing;
-    const chosen=unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
+    const chosen=unit.art<32&&unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
     const choreography=chosen||tenth(unit)?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
     let art=unit.identity==='CAPACITOR'?pose.ready:unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
@@ -431,7 +439,17 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       : walking ? cycle
       : pose.still ? (march||unit.moving?pose.ready:pose.still)
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
-    const featured=unit.identity==='FROST'||unit.identity==='VENOM'||unit.identity==='LASER_BLADE'||unit.identity==='BLOOD_SWORD';if(action&&unit.identity==='BLOOD_SWORD')action.artScale=fit;if(featured&&!reduced)art=stance(unit,pose,art,action,walking,pace,time);if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
+    const featured=unit.identity==='FROST'||unit.identity==='VENOM'||unit.identity==='LASER_BLADE'||unit.identity==='BLOOD_SWORD';if(action&&unit.identity==='BLOOD_SWORD')action.artScale=fit;if(featured&&!reduced)art=stance(unit,pose,art,action,walking,pace,time);if(unit.art>=32){
+      const deploying=unit.identity==='HAWK'&&effects.some(f=>f.actorId===unit.id&&f.kind==='NAPALM'&&f.age<.46);
+      const dash=unit.identity==='BAMBOO'&&effects.find(f=>f.actorId===unit.id&&f.kind==='LEAF_STEP'&&f.age<.32);
+      const charge=unit.identity==='LANCE'&&effects.find(f=>f.actorId===unit.id&&f.kind==='GALLOP');
+      let travel=pace;
+      if(unit.identity==='AQUA'&&!march){
+        if(unit.mode==='JET'&&unit.timer<=2.9)rollStops.set(unit.id,pace);
+        travel=Math.max(0,pace-(rollStops.get(unit.id)??0));
+      }
+      art=sixPose(deploying||dash||charge?{...unit,deploy:deploying,dashAge:dash?.age,launchAge:charge?.age}:unit,time,walking,travel,reduced);
+    }else if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
         action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
     const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
@@ -444,7 +462,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const grip=unit.grip;
     const reach=grip?easeOut(clamp01(grip.progress/.20))*(1-easeOut(clamp01((grip.progress-.86)/.14))):0;
     const step=!reduced&&!march&&unit.hp>0&&!unit.stunned&&!unit.knockedUp&&unit.recruitPose!=='SHEATHE'&&action?.kind==='BLOOD_STEP'?action:null;const bud=!reduced?budOffset(unit,effects,y):null;const drawX=x+(bud?.dx??0)+stride(step)+bump+lunge+(choreography?.[0]??0)*facing*power+(grip?(grip.x-x-facing*6)*reach:0);
-    const floatHeight=takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
+    const floatHeight=unit.identity==="HAWK"?2.5:takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
       : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!rising&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
       : unit.flightStage?Math.min(40,floorY(unit.flightOriginY)-31)*unit.flightHeight
       : ['MAGIC_GLOVE','VOID_JELLY','SHREDDER','STORM'].includes(unit.talent)?
@@ -476,7 +494,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     wards.drawBuds(unit,x,y,true);
     if (unit.hp>0 && formation>.92) reserve.bloodMist(unit,x,drawY,size,effectTime);
     ctx.save();
-    ctx.globalAlpha=(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
+    ctx.globalAlpha=(unit.phaseOut?.22:1)*(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
     grounding(ctx,art,anchor,fit,drawX,y+(bud?.dy??0),facing,lift,reduced?0:time,terrainName);
     if (takeoff) ctx.globalAlpha*=clamp01((.22-unit.swordProgress)/.05);
     ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced||customFall(unit)?0:unit.fall*15))*2)/2);
@@ -505,9 +523,23 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       ctx.translate(0,bob);
       magneticPorts.set(unit.id,[Math.round(drawX*2)/2,Math.round(drawY*2)/2+bob-8]);
     }
-    if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
+    if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
+      if(unit.cold>0)for(let i=-1;i<=1;i++)fill(x+i*4,y-4+(i===0?-2:0),2,5,'#a6faff');
+      if(unit.intent)for(let i=0;i<unit.intent;i++){
+        const a=i*Math.PI/2+(reduced?0:time*3);
+        fill(x+Math.cos(a)*14,drawY-17+Math.sin(a)*7,3,1,unit.drunk?'#ffca69':'#67ffbd');
+      }
+      if(unit.echoX!=null){
+        ctx.save();ctx.translate(unit.echoX,floorY(unit.echoY));ctx.globalAlpha=.33;
+        ctx.drawImage(pose.ready,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);ctx.restore();
+      }
+      if(unit.segment){
+        meterRect(x-4,y+2,8,1.5,'#251830');
+        meterRect(x-4,y+2,8*unit.hp,1,'#50dafa');
+        return;
+      }
       reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
       reserve.unitStatus(unit,x,drawY,size,effectTime);restraint(ctx,unit,x,drawY,size,effectTime,reduced);
       if(unit.identity==='CAPACITOR'){
@@ -657,7 +689,9 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.restore();
     return true;
   }
-  function paintEffect(fx,back,units) {if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;
+  function paintEffect(fx,back,units) {
+    if(sixCue(fx.kind,fx.talent))return sixEffect(ctx,fx,back,units,reducedMotion.matches);
+    if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;
     if(fx.kind==='SIGNATURE'&&fx.talent==='GALE'&&!reducedMotion.matches){
       galeCut(ctx,fx,back);
       return;
@@ -768,6 +802,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     },
     clear(){
       effects.length=0;
+        rollStops.clear();
       stages.clear();
       actionStages.clear();
       swallowed.clear();
@@ -822,7 +857,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
 
         reinforcements.fields(state,effectTime);
         for (const zone of state.hazards) {
-          if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
+          if(zone.talent==='HAWK')visuals.drawZone({...zone,talent:'EMBER'},effectTime);else if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
         }
         for (const [index,warning] of state.warnings.entries()) {
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&
@@ -854,7 +889,15 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         }
       }
       let rock=0;
-      if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y)) {
+      if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
+        if(unit.segment){
+          const head=state.units.find(other=>other.id===unit.parentId);
+          if(!head?.hp||march||unit.phaseOut||head.distanceWalked<unit.segment*13-5)continue;
+          if(!unit.hp){
+            ctx.drawImage(sixPose(unit),unit.x-11,floorY(unit.y)-19,22,22);
+            continue;
+          }
+        }
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++]);
         if (unit.pickup) paintPickup(ctx,pickupSheets[unit.pickup],unit,state.time,reducedMotion.matches);
         else if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);

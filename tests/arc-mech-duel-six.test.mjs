@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setup} from '../games/arc-mech-duel/engine.mjs';
+
+test('rolling and walking follow distance, and a stationary ball keeps its last orientation',async()=>{
+  const {frameIndex}=await import('../games/arc-mech-duel/six.mjs');
+  const ball={identity:'AQUA'},sword={identity:'BAMBOO'};
+  const sample=(u,x)=>frameIndex(u,0,true,x);
+  assert.equal(sample(ball,17),frameIndex(ball,2,false,17));
+  assert.equal(sample(ball,0),sample(ball,19*Math.PI));
+  assert.ok(new Set(Array.from({length:60},(_,i)=>sample(ball,i))).size>=32);
+  assert.ok(new Set(Array.from({length:22},(_,i)=>sample(sword,i))).size>=18);
+  assert.equal(sample(sword,0),sample(sword,22));
+});
+
+test('windups, hits, recoveries and reduced motion select stable atlas frames',async()=>{
+  const {frameIndex}=await import('../games/arc-mech-duel/six.mjs');
+  for(const [identity,mode,combo,timer] of [['YETI','THROW',1,.4],['YETI','FIST',2,.32],['LANCE','LUNGE',0,.17],['BAMBOO','DRAW',1,.14]]){
+    const before=frameIndex({identity,mode,timer,combo:0});
+    const held=frameIndex({identity,mode,timer:0,combo:0});
+    const hit=frameIndex({identity,combo,recover:.4});
+    assert.ok(before<held && held+1===hit);
+    assert.ok(frameIndex({identity,combo,recover:.1})>hit);
+    assert.equal(frameIndex({identity,mode,timer},0,false,0,true),frameIndex({identity,mode,timer},2,false,0,true));
+  }
+});
+
+test('both armies recruit one new unit per tier without reusing art IDs',()=>{
+  setup(1).catalog().forEach((army,side)=>{
+    const additions=army.filter(u=>u.art>=32);
+    assert.deepEqual(additions.map(u=>u.name),side?['皇家骑士','大雪怪','竹林客']:['水球','焚鹰','毁灭者']);
+    assert.deepEqual(additions.map(u=>u.tier),[0,1,2]);
+  });
+});
+
+function fight(seed){
+  const battle=setup(seed,'COURTYARD',0,null,true,'CLEAR',false);
+  battle.start(0,0);
+  return battle;
+}
+
+test('snow and napalm land behind fighters at the simulated radius even after the attacker leaves',async()=>{
+  const {effect,handlesCue}=await import('../games/arc-mech-duel/six.mjs');
+  assert.equal(handlesCue('GROUND_IMPACT','MATRIX_WAVE'),false);
+  for(const [seed,talent,radius] of [[3,'YETI',10],[21,'HAWK',18]]){
+    const b=fight(seed);
+    let impact;
+    for(let i=0;i<400&&!impact;i++)b.step(1/60,(kind,x,y,tx,ty,duration,t,v,s,a,r)=>{
+      if(kind==='GROUND_IMPACT'&&t===talent)impact={kind,x,y,talent,duration,radius:r,age:.2,seed:1};
+    });
+    assert.ok(impact && handlesCue(impact.kind,talent));
+    const rings=[];
+    const g={save(){},restore(){},beginPath(){},fill(){},stroke(){},ellipse(x,y,r){rings.push([x,y,r])}};
+    effect(g,impact,true,[],true);
+    assert.deepEqual(rings[0],[impact.x,impact.y,radius]);
+  }
+});
+test('mounted opening crosses the field and hits each victim at most once per rider',()=>{
+  const b=fight(4), rider=b.state().units.find(u=>u.identity==='LANCE');
+  const hits=[];
+  for(let i=0;i<130;i++) b.step(1/60,(kind,x,y,tx,ty,d,t,id,s,a,r,owner)=>{
+    if(kind==='TRAMPLE'&&owner===rider.id) hits.push(id);
+  });
+  assert.ok(b.state().units.find(u=>u.id===rider.id).x<35);
+  assert.ok(hits.length && new Set(hits).size===hits.length);
+});
+
+function simulate(b,frames) {
+  const events=[];
+  for(let i=0;i<frames;i++) b.step(1/60,(kind,x,y,tx,ty,d,t,target,s,a,r,owner)=>{
+    if(a>=32)events.push({kind,i,target,owner,tx,ty});
+  });
+  return kind=>events.filter(e=>e.kind===kind);
+}
+
+test('water jets keep their target and close for at least two seconds before retargeting',()=>{
+  const jets=simulate(fight(8),500)('JET');
+  const change=jets.findIndex(e=>e.target!==jets[0].target);
+  assert.ok(change>2);
+  assert.ok(jets[change].i-jets[change-1].i>=120);
+  for(let i=1;i<change;i++)assert.equal(jets[i].i-jets[i-1].i,12);
+});
+
+test('hawk holds its heading and strafes vertically during a flame burst',()=>{
+  const b=fight(21), pulses=[];
+  for(let i=0;i<180;i++)b.step(1/60,(kind,x,y,tx,ty)=>{
+    if(kind==='FLAME')pulses.push({x,y,tx,ty});
+  });
+  assert.equal(pulses.length,6);
+  for(const p of pulses){
+    assert.equal(p.ty,p.y);
+    assert.equal(p.x,pulses[0].x);
+    assert.ok(p.tx>p.x);
+  }
+  assert.ok(Math.abs(pulses[0].y-pulses.at(-1).y)>5);
+});
+
+test('one hawk volley lands in three separate burning zones after flight',()=>{
+  const b=fight(21),shots=simulate(b,320)('NAPALM');
+  assert.equal(shots.length,3);
+  assert.equal(new Set(shots.map(e=>e.tx+','+e.ty)).size,3);
+  const fields=()=>b.state().hazards.filter(h=>h.talent==='HAWK');
+  assert.equal(fields().length,0);
+  simulate(b,30);
+  assert.equal(fields().length,3);
+  assert.ok(fields().every(h=>h.duration===5));
+  assert.ok(b.state().units.some(u=>u.burning));
+});
+
+test('snowballs precede a four-second blizzard with ten pulses and both slow effects',()=>{
+  const b=fight(3),base=b.state().units.find(u=>u.identity==='ENGINEER');
+  const log=simulate(b,341);
+  assert.ok(log('SNOWBALL')[0].i<log('BLIZZARD')[0].i);
+  const frozen=b.state().units.find(u=>u.id===base.id);
+  assert.ok(frozen.cold>0);
+  assert.ok(Math.abs(frozen.moveSpeed/base.moveSpeed-.65)<.001);
+  assert.ok(Math.abs(base.attackInterval/frozen.attackInterval-.75)<.001);
+  assert.equal(log('BLIZZARD').length+simulate(b,190)('BLIZZARD').length,10);
+});
+
+function laterRound(seed,n) {
+  const b=fight(seed);
+  for(let round=1;round<n;round++){
+    for(let i=0;i<75&&b.state().phase==='FIGHT';i++)simulate(b,60);
+    assert.equal(b.state().phase,'SETTLED');
+    b.advance();
+    b.start(0,0);
+  }
+  return b;
+}
+
+test('eight independent links deploy along the head path and cannot outlive it',()=>{
+  const b=laterRound(9,6);
+  const links=()=>b.state().units.filter(u=>u.identity==='LINK');
+  assert.equal(links().length,8);
+  assert.ok(links().every(u=>u.phaseOut));
+  const first=simulate(b,480);
+  assert.ok(new Set(first('PULSE_SHOT').map(e=>e.owner)).size>1);
+  assert.ok(first('RAY').length>0);
+  assert.equal(first('OVERLOAD_RUN').length,1);
+  assert.ok(new Set(links().map(u=>u.x)).size>4);
+  assert.ok(new Set(links().map(u=>u.hp)).size>1);
+  simulate(b,3600);
+  assert.equal(b.state().units.find(u=>u.identity==='WORM').hp,0);
+  assert.ok(links().every(u=>u.hp===0));
+});
+
+test('swordsman returns to the echo, cuts six times before sheathing, drinks once',()=>{
+  const b=laterRound(5,8), events=simulate(b,1800);
+  const [out,back]=events('LEAF_STEP');
+  assert.ok(Math.abs(back.i-out.i-150)<=1);
+  const start=events('GROVE')[0],finish=events('SHEATHE_END')[0];
+  const cuts=events('GROVE_CUT').filter(e=>e.i>start.i&&e.i<finish.i);
+  assert.equal(cuts.length,6);
+  assert.ok(cuts[0].i-start.i>=42);
+  assert.equal(events('DRINK').length,1);
+  assert.ok(b.state().units.find(u=>u.identity==='BAMBOO').drunk);
+});
+
+test('sword passes never turn the swordsman into a hidden worm segment',()=>{
+  const b=laterRound(5,8);
+  let passes=0;
+  for(let i=0;i<1800;i++){
+    b.step(1/60,kind=>{if(kind==='GROVE_CUT')passes++});
+    if(!passes)continue;
+    const sword=b.state().units.find(u=>u.identity==='BAMBOO');
+    assert.equal(sword.segment,undefined);
+    if(passes===6 && !sword.phaseOut)return;
+  }
+  assert.fail('missing sheathe pose');
+});
+test('mounted charge launches and brakes independently of stride, grove holds until the first pass',async()=>{
+  const {frameIndex}=await import('../games/arc-mech-duel/six.mjs');
+  const run={identity:'LANCE',mode:'RUN',timer:.25,x:150,facing:1};
+  assert.equal(new Set([frameIndex({...run,launchAge:.04}),frameIndex(run),frameIndex({...run,timer:.05})]).size,3);
+  const grove={identity:'BAMBOO',mode:'GROVE'};
+  assert.equal(frameIndex({...grove,timer:.41}),frameIndex({...grove,timer:1.55}));
+  assert.notEqual(frameIndex({...grove,timer:.41}),frameIndex({...grove,timer:.1}));
+});

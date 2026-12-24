@@ -29,7 +29,7 @@ test("both catalogs include bosses, reserve units and shared mercenaries with ba
   const book=setup(5).catalog();
   assert.equal(book.length,2);
   for(const list of book){
-    assert.equal(list.filter(u=>u.tier===2).length,4);
+    assert.equal(list.filter(u=>u.tier===2).length,5);
     assert.ok(list.some(u=>u.art>=26));
     assert.ok(list.some(u=>u.name==="界隙佣兵"));
     assert.ok(list.every(u=>u.maxHp>0 && u.cost>0 && Number.isFinite(u.attack)));

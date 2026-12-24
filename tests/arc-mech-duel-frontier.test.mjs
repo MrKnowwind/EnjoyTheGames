@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup} from '../games/arc-mech-duel/engine.mjs';
+import {setup as createBattle} from '../games/arc-mech-duel/engine.mjs';
+// These seeded fixtures depend on the 1.2.6 roster and its random draw order.
+const setup=(seed,arena,seals,inventory,reserve,weather,events)=>
+  createBattle(seed,arena,seals,inventory,reserve,weather,events,true,false);
 
 function simulate(seed,observe=()=>{},arena='COURTYARD',weather='CLEAR'){
   const battle=setup(seed,arena,0,null,true,weather,false);

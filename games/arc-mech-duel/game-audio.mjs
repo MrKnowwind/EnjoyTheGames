@@ -3,6 +3,9 @@ const key='arc-mech-duel:audio';
 const defaults={music:70,effects:75};
 
 const combatSounds={
+  JET:'shot',FLAME:'gale',NAPALM:'missile',TRAMPLE:'heavy',GALLOP:'dash',THRUST:'swipe',
+  BLIZZARD:'frost',SNOWBALL:'shot',SMASH:'heavy',PULSE_SHOT:'shot',OVERLOAD_RUN:'boss',
+  SWORD_ARC:'swipe',LEAF_STEP:'dash',GROVE:'charge',GROVE_CUT:'gale',SHEATHE_END:'critical',DRINK:'heal',
   BLADE_WAVE:'rail', CURRENT:'shock', CORE_DROP:'summon', AXE_FLASH:'heavy', FAN_ARROW:'gale', SLIME_POP:'heal',
   SWING:'swipe', DASH:'dash', ARROW:'shot', RUNE:'rune', HEAL:'heal',
   HIT:'hit', CRIT:'critical', BLOCK:'shield', FALL:'fall', FROST:'frost',
