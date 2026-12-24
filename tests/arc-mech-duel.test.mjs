@@ -2468,7 +2468,7 @@ test("the Dawn Judge telegraphs a fan and an airborne landing aimed at the large
 });
 
 test("the Dawn Judge gains no shield after a lethal Morning Verdict", () => {
-  const duel=setup(16);
+  const duel=setup(27);
   let verified=false;
   for(let round=1;round<=10&&!verified;round++) {
     duel.start(0,0);
@@ -2722,7 +2722,7 @@ test("correct picks award seals and a five-seal purchase stores an item until ma
 });
 
 test("the spotlight sweeps across the arena, marks units in its radius, and expires after thirty seconds", () => {
-  const duel = earnSeals("FOG",2);
+  const duel = earnSeals("FOG",4);
   assert.equal(duel.buy("SPOTLIGHT"),true);
   assert.ok(duel.start(0,0));
   assert.equal(duel.useItem(0),true);

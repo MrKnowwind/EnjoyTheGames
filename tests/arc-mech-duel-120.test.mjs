@@ -26,16 +26,19 @@ test('magnetic pulses refresh without resetting cadence or slowing attack speed'
   for(let i=1;i<pulses.length;i++)assert.equal(pulses[i]-pulses[i-1],60);
 });
 
-test('frost shield adds a 5% attack speed penalty to its slow',()=>{
+test('frost shield applies the same cold as blizzard for 1.2 seconds',()=>{
   const battle=setup(9,'COURTYARD');
   battle.start(0,0);
   for(let frame=0;frame<120;frame++){
-    const before=battle.state().units[0].attackInterval;
+    const before=battle.state().units[0];
     battle.step(1/60,()=>{});
     const u=battle.state().units[0];
     if(u.chill>0){
       assert.ok(u.slowed);
-      assert.ok(Math.abs(u.attackInterval/before-1.2/.95)<.001);
+      assert.equal(u.cold,u.chill);
+      assert.ok(u.cold>1.17&&u.cold<=1.2);
+      assert.ok(Math.abs(u.moveSpeed/before.moveSpeed-.65)<.001);
+      assert.ok(Math.abs(before.attackInterval/u.attackInterval-.75)<.001);
       return;
     }
   }

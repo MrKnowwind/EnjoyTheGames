@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.1';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.2';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -132,7 +132,7 @@ const traits={
   BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
   FROST:['磁感弹头','普攻命中施加 3 秒麻痹。'],
   ASH_WHEEL:skills.SAWBLADE,
-  RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时使攻击者减速 1.2 秒，期间额外降低 5% 攻速。'],
+  RIME_GUARD:['寒霜装甲','战斗伤害减轻 18%。开场获得最大生命 16% 的护盾，护盾吸收伤害时对攻击者施加寒冷，移速降低 35%，攻速降低 25%，持续 1.2 秒。寒冷取较长剩余时间，不叠加。'],
   VENOM:['遗毒','阵亡后留下持续 6.2 秒的毒雾，使敌人中毒。'],
   CLOAK:['幽频伪装','开场隐身 4.8 秒。隐身时可以开火，仍会受到范围伤害。'],
   EXOSUIT:['双模式武装','普攻随机使用机炮单发或五连发机枪。'],
@@ -154,7 +154,7 @@ const traits={
 const summaries = {
   AQUA:'滚动减伤，展开后持续喷射单个目标，收拢后重新走位。',HAWK:'向敌阵投下三枚榴弹，留下持续燃烧的火场。',
   WORM:'加速巡游，强化撞击并加快关节射击。',LANCE:'短距离冲锋，击退并眩晕沿途敌人。',
-  YETI:'连续吹出暴风雪，降低区域内敌人的移速和攻速。',BAMBOO:'剑域中穿梭六次，归鞘时引爆剑痕。',
+  YETI:'持续吹出暴风雪，使敌人{control|寒冷}，降低移速和攻速。',BAMBOO:'剑域中穿梭六次，归鞘时引爆剑痕。',
   RAY:'头部以激光扫过前方。',LEAF_STEP:'突袭后排，随后沿原路回斩。',
   GRENADIER:'优先轰击密集目标，装填时尝试避敌。弹药打空后，攒满技力补充 3 发。',
   GYRO:'受击时向周围放电。阵亡后留下磁能节点，用电流连接陀螺和其他节点。',
@@ -187,7 +187,7 @@ const summaries = {
   MATRIX_WAVE: '连续释放逐圈扩大的{impact|矩阵冲击波}，把敌人向外推开。',
   ORBITAL_BOMB: '预先标记敌人的位置，再依次{impact|从轨道轰炸}。敌人可以走位躲开。',
   RAGE: '释放{impact|连锁电弧}，弹射到邻近敌人，后续伤害逐渐降低。',
-  RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时{control|减速}攻击者并额外降低 5% 攻速。',
+  RIME_GUARD: '攻击时补充{ward|霜晶护盾}，护盾抵挡伤害时使攻击者{control|寒冷}，降低移速和攻速。',
   VENOM: '给敌人施加{impact|中毒}，阵亡时留下毒雾。',
   BLOODAXE: '{mobility|突进}后横扫敌群，并{impact|击退}主目标。',
   BLOOD_RAM: '{mobility|蓄力冲撞}，击飞沿途敌人并打断行动。',
@@ -1937,7 +1937,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.1'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.2'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
@@ -1947,7 +1947,7 @@ try {
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
-    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.1'),
+    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.2'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),

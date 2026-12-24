@@ -1,4 +1,4 @@
-import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail} from './six.mjs?v=1.3.1';
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus} from './six.mjs?v=1.3.2';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
@@ -524,9 +524,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       magneticPorts.set(unit.id,[Math.round(drawX*2)/2,Math.round(drawY*2)/2+bob-8]);
     }
     if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
+    if(unit.cold>0&&unit.hp>0&&!unit.hidden)chill(ctx,art,anchor,fit,unit.cold);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
-      if(unit.cold>0)for(let i=-1;i<=1;i++)fill(x+i*4,y-4+(i===0?-2:0),2,5,'#a6faff');
+      if(unit.cold>0&&!unit.hidden)coldStatus(ctx,unit,drawX,drawY,size,time,reduced);
       if(unit.intent)for(let i=0;i<unit.intent;i++){
         const a=i*Math.PI/2+(reduced?0:time*3);
         fill(x+Math.cos(a)*14,drawY-17+Math.sin(a)*7,3,1,unit.drunk?'#ffca69':'#67ffbd');

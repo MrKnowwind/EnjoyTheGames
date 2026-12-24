@@ -155,6 +155,8 @@ test('snowballs precede a four-second blizzard with ten pulses and both slow eff
   assert.ok(log('SNOWBALL')[0].i<log('BLIZZARD')[0].i);
   const frozen=b.state().units.find(u=>u.id===base.id);
   assert.ok(frozen.cold>0);
+  assert.equal(frozen.chill,frozen.cold);
+  assert.ok(frozen.slowed);
   assert.ok(Math.abs(frozen.moveSpeed/base.moveSpeed-.65)<.001);
   assert.ok(Math.abs(base.attackInterval/frozen.attackInterval-.75)<.001);
   assert.equal(log('BLIZZARD').length+simulate(b,190)('BLIZZARD').length,10);
@@ -170,6 +172,23 @@ function laterRound(seed,n) {
   }
   return b;
 }
+
+test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>{
+  const b=laterRound(10,3);
+  simulate(b,444);
+  const victim=()=>b.state().units.find(u=>u.id===4);
+  const before=victim();
+  assert.ok(before.cold>1.2);
+  let reflected=false;
+  b.step(1/60,(kind,x,y)=>{
+    if(kind==='FROST'&&Math.hypot(before.x-x,before.y-y)<2)reflected=true;
+  });
+  assert.ok(reflected);
+  const after=victim();
+  assert.ok(Math.abs(after.cold-before.cold+1/60)<.001);
+  assert.equal(after.attackInterval,before.attackInterval);
+  assert.equal(after.moveSpeed,before.moveSpeed);
+});
 
 test('a tech fan precedes the first destroyer sweep',()=>{
   const b=laterRound(16,6);
@@ -237,4 +256,35 @@ test('mounted charge launches and brakes independently of stride, grove holds un
   const grove={identity:'BAMBOO',mode:'GROVE'};
   assert.equal(frameIndex({...grove,timer:.41}),frameIndex({...grove,timer:1.55}));
   assert.notEqual(frameIndex({...grove,timer:.41}),frameIndex({...grove,timer:.1}));
+});
+test('completed snowball throws keep their last aim when the target disappears',()=>{
+  for(const [seed,map,start,id] of [[395,'RUINS',256,6],[448,'FOG',504,11]]){
+    const b=setup(seed,map,0,null,true,'CLEAR',false);
+    b.start(0,0);
+    simulate(b,start+1);
+    const yeti=()=>b.state().units.find(u=>u.id===id);
+    assert.equal(yeti().mode,'THROW');
+    const shots=[],landings=[];
+    for(let i=0;i<62;i++)b.step(1/60,(kind,x,y,tx,ty,d,t,v,s,a,r,owner)=>{
+      if(owner!==id)return;
+      if(kind==='SNOWBALL')shots.push({tx,ty,i,d});
+      if(kind==='GROUND_IMPACT')landings.push({x,y,i});
+    });
+    assert.equal(shots.length,1);
+    assert.equal(landings.length,1);
+    const shot=shots[0],hit=landings[0];
+    assert.equal(hit.x,shot.tx);
+    assert.equal(hit.y,shot.ty);
+    assert.ok(Math.abs(hit.i-shot.i-shot.d*60)<=1.01);
+  }
+});
+
+test('knockback cancels a snowball without replaying the previous release',()=>{
+  const b=fight(1024);
+  simulate(b,641);
+  const yeti=()=>b.state().units.find(u=>u.id===7);
+  assert.equal(yeti().mode,'THROW');
+  assert.equal(simulate(b,3)('SNOWBALL').length,0);
+  assert.equal(yeti().mode,'');
+  assert.equal(yeti().recover,0);
 });
