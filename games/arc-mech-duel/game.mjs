@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.0';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.1';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -42,7 +42,7 @@ const skills = {
   AQUA:['高压双枪','滚动时减伤 35%。展开双枪，锁定一名敌人持续 3 秒，每 0.2 秒造成 33% 攻击伤害。目标失效或离开射程时提前收拢，滚动 2 秒后可再次展开。'],
   HAWK:['火雨投放','朝敌群附近的三个随机落点投放燃烧榴弹。落地造成 72% 攻击伤害，留下持续 5 秒的火场，每 0.6 秒造成约 15% 攻击伤害并点燃敌人。'],
   WORM:['超载暴走','持续 7 秒，巡游速度提高 80%，撞击伤害升至 4 倍，关节射击间隔减半。'],
-  LANCE:['骑枪突进','朝敌人冲锋约 63 距离。每名沿途地面敌人受到一次 132% 攻击伤害、击退和 0.52 秒眩晕。'],
+  LANCE:['骑枪突进','紫色路径预警 0.35 秒后，沿锁定方向冲锋约 63 距离。每名沿途地面敌人受到一次 132% 攻击伤害、击退和 0.52 秒眩晕。'],
   YETI:['极寒吐息','朝目标持续喷出矩形暴风雪 4 秒，缓慢追踪。每 0.4 秒造成 32% 攻击伤害并施加寒冷，移速降低 35%，攻速降低 25%，持续 2 秒。'],
   BAMBOO:['万竹归宗','在目标周围展开半径 58 的剑域，预警 0.7 秒后穿梭 6 次，每次造成 85% 路径伤害，优先换目标，穿梭时不可选中。归鞘时对域内敌人造成 250% 攻击伤害。'],
   RAY:['湮灭扫射','头部快速扫出蓝黑色激光，每名扫中的敌人受到一次 145% 攻击伤害。'],
@@ -124,9 +124,9 @@ const skills = {
 };
 const traits={
   HAWK:['烈焰喷射','近地悬浮，锁定朝向持续向正前方喷火 1.8 秒，上下移动追踪目标。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
-  WORM:['机械巡游','头部撞击造成 20% 攻击伤害和侧向击退。8 个关节各有独立生命，随机发射激光，损毁后停止射击。头部阵亡时整机摧毁。'],
-  LANCE:['皇家冲阵','开场平举尖锥骑枪，直冲战场另一端，伤害和控制同骑枪突进。平时以骑枪突刺。'],
-  YETI:['冰原巨力','远处投雪球造成 86% 攻击伤害；距离 32 以内改用重拳，造成 152% 攻击伤害。'],
+  WORM:['机械巡游','头部撞击造成 20% 攻击伤害和侧向击退。8 个关节各有独立生命，随机发射激光，损毁后停止射击。头部在蓝色扇区预警 0.36 秒后扫射。头部阵亡时整机摧毁。'],
+  LANCE:['皇家冲阵','开场亮起紫色路径，0.35 秒后直冲战场另一端，伤害和控制同骑枪突进。平时以骑枪突刺。'],
+  YETI:['冰原巨力','边靠近边投雪球，造成 86% 攻击伤害。距离地面目标 32 以内改用重拳，造成 152% 攻击伤害。'],
   BAMBOO:['一叶知秋 · 醉里听风','三式轮流造成 90%、100%、130% 攻击伤害，命中积 1 层剑意。满 4 层后下次普攻穿身，造成 180% 路径伤害。首次半血时饮酒 1 秒，减伤 60%，回复 12% 生命。此后攻速提高 20%，只需 3 层剑意，留影冷却缩至 5 秒。'],
   CENTAUR:['惊弦疾驰','受敌方伤害时进入疾驰，移速提升至 420%，持续 1.2 秒。结束后冷却 3 秒。'],
   BLOOD_SWORD:['血印','全场每有一个单位死亡，获得一层血印，使攻击力提高 2%、最大生命提高 1%，最多 10 层。平时以最长 19 场地单位的快速滑步移动。'],
@@ -233,7 +233,7 @@ const summaries = {
 };
 const traitSummaries = {
   HAWK:'上下移动，向正前方持续喷火并点燃敌人。',WORM:'撞开敌人，八节独立开火，头部阵亡全身摧毁。',
-  LANCE:'开场直冲敌阵。',YETI:'远投雪球，近出重拳。',BAMBOO:'普攻积攒剑意穿身斩，半血饮酒回血并强化。',
+  LANCE:'开场直冲敌阵。',YETI:'边走边投雪球，贴近后出重拳。',BAMBOO:'普攻积攒剑意穿身斩，半血饮酒回血并强化。',
   ASH_WHEEL:summaries.SAWBLADE,
   CENTAUR:'受击后短暂疾驰。',
   PHASE_GUARD: '初次折跃时获得{ward|挡伤护幕}，受击时消耗护幕来抵消伤害。',
@@ -1937,7 +1937,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.0'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.1'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
@@ -1947,7 +1947,7 @@ try {
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
-    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.0'),
+    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.1'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),

@@ -127,6 +127,27 @@ export function makeThreatEffects(ctx,reduced) {
       ctx.rotate(Math.atan2(dy,dx));
       if (shape==='LINE') {
         const span=Math.hypot(dx,dy);
+        if (talent==='LANCE') {
+          ctx.beginPath();
+          ctx.arc(0,0,radius,PI/2,PI*1.5);
+          ctx.arc(span,0,radius,-PI/2,PI/2);
+          ctx.closePath();
+          ctx.fillStyle=color+(overlap?'10':'22');ctx.fill();
+          ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.stroke();
+          ctx.save();ctx.clip();
+          const front=(span+2*radius)*progress-radius;
+          ctx.fillStyle=color+(overlap?'23':'44');
+          ctx.fillRect(-radius,-radius,front+radius,2*radius);
+          if(!reduced())line(front,-radius,front,radius,'#f6e2ff99',1.2);
+          ctx.restore();
+          const count=Math.max(1,Math.floor(span/24));
+          for(let i=0;i<count;i++){
+            const pos=(i+.5)*span/count;
+            path([[pos-3,-4],[pos+1,0],[pos-3,4]],null,pos<front?'#f7eaff':color+'bb',1.35);
+          }
+          ctx.restore();
+          return;
+        }
         if (talent==='CENTAUR') {
           if(!reduced())ctx.globalAlpha*=.55;fanLane(span,radius,progress);
           ctx.restore();

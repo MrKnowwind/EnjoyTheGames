@@ -55,6 +55,20 @@ test('snow and napalm land behind fighters at the simulated radius even after th
     assert.deepEqual(rings[0],[impact.x,impact.y,radius]);
   }
 });
+test('mounted charge shows a magic lane before moving and removes it on launch',()=>{
+  const b=fight(4);
+  const rider=()=>b.state().units.find(u=>u.identity==='LANCE');
+  const lane=()=>b.state().warnings.find(w=>w.actor===rider().id&&w.talent==='LANCE');
+  simulate(b,1);
+  const first=lane();
+  assert.ok(first&&first.shape==='LINE'&&first.side===1&&first.radius===19);
+  assert.ok(first.toX<35&&Math.abs(first.toY-first.y)<.01);
+  simulate(b,10);
+  assert.ok(lane().progress>first.progress&&rider().x===first.x);
+  simulate(b,15);
+  assert.ok(rider().x<first.x&&!lane());
+});
+
 test('mounted opening crosses the field and hits each victim at most once per rider',()=>{
   const b=fight(4), rider=b.state().units.find(u=>u.identity==='LANCE');
   const hits=[];
@@ -63,6 +77,17 @@ test('mounted opening crosses the field and hits each victim at most once per ri
   });
   assert.ok(b.state().units.find(u=>u.id===rider.id).x<35);
   assert.ok(hits.length && new Set(hits).size===hits.length);
+});
+
+test('the short charge follows its locked diagonal warning to the endpoint',()=>{
+  const b=fight(12);
+  simulate(b,465);
+  const lane=b.state().warnings.find(w=>w.talent==='LANCE');
+  assert.ok(lane&&lane.side===1&&Math.abs(lane.toY-lane.y)>10);
+  assert.ok(Math.abs(Math.hypot(lane.toX-lane.x,lane.toY-lane.y)-135*.47)<.01);
+  const rider=()=>b.state().units.find(u=>u.id===lane.actor);
+  for(let i=0;i<60&&['BRACE','RUN'].includes(rider().mode);i++)simulate(b,1);
+  assert.ok(Math.hypot(rider().x-lane.toX,rider().y-lane.toY)<1);
 });
 
 function simulate(b,frames) {
@@ -107,6 +132,23 @@ test('one hawk volley lands in three separate burning zones after flight',()=>{
   assert.ok(b.state().units.some(u=>u.burning));
 });
 
+test('yeti advances through the throw and its cooldown before switching to melee',()=>{
+  const b=fight(3),yeti=()=>b.state().units.find(u=>u.identity==='YETI');
+  let start,release,after,smash=false;
+  for(let i=0;i<1500&&b.state().phase==='FIGHT';i++){
+    b.step(1/60,kind=>{
+      if(kind==='SNOWBALL'&&release==null)release=i;
+      if(kind==='SMASH')smash=true;
+    });
+    const u=yeti();
+    if(u.mode==='THROW'&&!start)start=u;
+    if(i===release)after=u;
+    if(i===release+24)assert.ok(u.distanceWalked>after.distanceWalked+2);
+  }
+  assert.ok(after.distanceWalked>start.distanceWalked+2);
+  assert.ok(smash);
+});
+
 test('snowballs precede a four-second blizzard with ten pulses and both slow effects',()=>{
   const b=fight(3),base=b.state().units.find(u=>u.identity==='ENGINEER');
   const log=simulate(b,341);
@@ -129,9 +171,23 @@ function laterRound(seed,n) {
   return b;
 }
 
+test('a tech fan precedes the first destroyer sweep',()=>{
+  const b=laterRound(16,6);
+  let warning,hit;
+  for(let i=0;i<480&&hit==null;i++){
+    b.step(1/60,kind=>{if(kind==='RAY')hit=i});
+    const w=b.state().warnings.find(w=>w.talent==='WORM');
+    if(w&&!warning)warning={...w,i};
+  }
+  assert.ok(warning&&warning.side===0&&warning.shape==='FAN'&&warning.halfAngle===.84);
+  assert.ok(hit-warning.i>=20);
+});
+
 test('eight independent links deploy along the head path and cannot outlive it',()=>{
-  const b=laterRound(9,6);
+  const b=laterRound(16,6);
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
+  const head=()=>b.state().units.find(u=>u.identity==='WORM');
+  assert.equal(head().tailX,undefined);
   assert.equal(links().length,8);
   assert.ok(links().every(u=>u.phaseOut));
   const first=simulate(b,480);
@@ -140,8 +196,13 @@ test('eight independent links deploy along the head path and cannot outlive it',
   assert.equal(first('OVERLOAD_RUN').length,1);
   assert.ok(new Set(links().map(u=>u.x)).size>4);
   assert.ok(new Set(links().map(u=>u.hp)).size>1);
+  const end=links().find(u=>u.segment===8);
+  const tailDistance=Math.hypot(head().tailX-end.x,head().tailY-end.y);
+  assert.ok(tailDistance>0&&tailDistance<=13.01);
+  assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
   simulate(b,3600);
-  assert.equal(b.state().units.find(u=>u.identity==='WORM').hp,0);
+  assert.equal(head().hp,0);
+  assert.equal(head().tailX,undefined);
   assert.ok(links().every(u=>u.hp===0));
 });
 

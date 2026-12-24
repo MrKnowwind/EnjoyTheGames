@@ -1,10 +1,10 @@
-import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect} from './six.mjs?v=1.3.0';
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail} from './six.mjs?v=1.3.1';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.2.6';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.2.2';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.3.1';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.4';
@@ -52,7 +52,7 @@ const makeCanvas = (width, height) => Object.assign(document.createElement('canv
 // Visible height above the feet by coat ID, including unused slots.
 const towerHeight=38, orbHeight=towerHeight*.91;
 const characterHeights=[
-  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight,19,21,32,15],
+  [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight,19,21,26,20],
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17,31,36,37],
 ];
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
@@ -893,8 +893,9 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         if(unit.segment){
           const head=state.units.find(other=>other.id===unit.parentId);
           if(!head?.hp||march||unit.phaseOut||head.distanceWalked<unit.segment*13-5)continue;
+          if(unit.segment===8&&head.tailX!=null)paintTail(ctx,head,unit,reducedMotion.matches);
           if(!unit.hp){
-            ctx.drawImage(sixPose(unit),unit.x-11,floorY(unit.y)-19,22,22);
+            ctx.drawImage(sixPose(unit),unit.x-17,floorY(unit.y)-32,36,36);
             continue;
           }
         }
