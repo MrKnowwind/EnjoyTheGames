@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.4';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.5';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -123,7 +123,7 @@ const skills = {
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
-  HAWK:['烈焰喷射','近地悬浮，锁定朝向向正前方喷火，最长 1.8 秒。喷射时上下对位，前后移动保持距离，停火后才能转向。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
+  HAWK:['烈焰喷射','近地悬浮，可被近战攻击，不触发地雷，但会受到爆炸伤害。锁定朝向向正前方喷火，最长 1.8 秒。喷射时上下对位，前后移动保持距离，停火后才能转向。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
   WORM:['机械巡游','头部撞击造成 20% 攻击伤害和侧向击退。8 个关节各有独立生命，随机发射激光，损毁后停止射击。头部在蓝色扇区预警 0.36 秒后扫射。头部阵亡时整机摧毁。'],
   LANCE:['皇家冲阵','开场亮起紫色路径，0.35 秒后直冲战场另一端，伤害和控制同骑枪突进。平时以骑枪突刺。'],
   YETI:['冰原巨力','边靠近边投雪球，造成 86% 攻击伤害。距离地面目标 32 以内改用重拳，造成 152% 攻击伤害。'],
@@ -251,7 +251,7 @@ const basicAttacks = ['近身守住战线并攻击敌人。','冲到敌人身边
 const backgrounds = [
   {
     0:'盾卫机兵原本守在工坊闸门口，后来跟随军团保护远征队。',
-    1:'脉冲无人机是从矿区巡检机改装来的，擅长在障碍物间寻找射击窗口。',
+    1:'脉冲无人机是从矿区巡检机改装来的，近地悬浮时不会触发地雷，但仍会受到爆炸伤害。',
     2:'磁暴哨兵的磁力线圈曾用来拦截工坊上空的飞行碎片。',
     3:'钨钢破阵手来自矿井抢险队，手中的破拆锤可以推开整块塌落的岩板。',
     4:'泰坦要塞曾是一座移动工事。外装损毁时，舰载系统会接管武器。',
@@ -1937,7 +1937,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.4'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.5'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

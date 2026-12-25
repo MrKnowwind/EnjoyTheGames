@@ -470,7 +470,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const grip=unit.grip;
     const reach=grip?easeOut(clamp01(grip.progress/.20))*(1-easeOut(clamp01((grip.progress-.86)/.14))):0;
     const step=!reduced&&!march&&unit.hp>0&&!unit.stunned&&!unit.knockedUp&&unit.recruitPose!=='SHEATHE'&&action?.kind==='BLOOD_STEP'?action:null;const bud=!reduced?budOffset(unit,effects,y):null;const drawX=x+(bud?.dx??0)+stride(step)+bump+lunge+(choreography?.[0]??0)*facing*power+(grip?(grip.x-x-facing*6)*reach:0);
-    const floatHeight=unit.identity==="HAWK"?2.5:takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
+    const floatHeight=unit.lowHover?2.5:takeoff?18*easeOut(clamp01((unit.swordProgress-.10)/.12))
       : drop ? (unit.hovering?18*(unit.flightHeight??1)+(!held&&!rising&&!reduced?Math.sin(time*5+unit.id)*1.2:0):0)
       : unit.flightStage?Math.min(40,floorY(unit.flightOriginY)-31)*unit.flightHeight
       : ['MAGIC_GLOVE','VOID_JELLY','SHREDDER','STORM'].includes(unit.talent)?

@@ -106,6 +106,56 @@ test('water jets keep their target and close for at least two seconds before ret
   for(let i=1;i<change;i++)assert.equal(jets[i].i-jets[i-1].i,12);
 });
 
+test('the carnivorous plant can strike a low hawk with its vine',()=>{
+  const b=fight(66);
+  simulate(b,421);
+  const hawk=()=>b.state().units.find(u=>u.id===0);
+  const before=hawk();
+  assert.equal(before.identity,'HAWK');
+  let struck=false;
+  b.step(1/60,(kind,x,y,tx,ty,d,t,v,s,a,r)=>{
+    if(kind==='REINFORCEMENT'&&t==='VINE'&&v===1)
+      struck=Math.hypot(hawk().x-tx,hawk().y-ty)<=r;
+  });
+  assert.ok(struck&&hawk().hp<before.hp);
+});
+
+test('both low drones are ground targets and never arm a mine',()=>{
+  const seen=new Set();
+  for(const [seed,tick,art] of [[21,144,33],[71,241,1]]){
+    const b=setup(seed,'MINES',0,null,true,'CLEAR',false);
+    b.start(0,0);
+    const drones=b.state().units.filter(u=>u.side===0&&[1,33].includes(u.art));
+    for(const u of drones){
+      seen.add(u.art);
+      assert.ok(u.lowHover&&!u.hovering&&!u.airborne);
+    }
+    for(let i=0;i<=tick;i++)b.step(1/60,(kind,x,y,tx,ty,d,t,v,s,a,r,id)=>{
+      if(kind==='MINE_ARM')assert.ok(!drones.some(u=>u.id===id));
+    });
+    const {units,mines}=b.state();
+    assert.ok(units.some(u=>u.lowHover&&u.art===art&&mines.some(m=>
+      m.progress<0&&Math.hypot(u.x-m.x,u.y-m.y)<=9)));
+  }
+  assert.equal(seen.size,2);
+});
+
+test('both low drones take damage from a mine triggered by another unit',()=>{
+  for(const [seed,id,tick,art] of [[41,1,114,1],[319,0,373,33]]){
+    const b=setup(seed,'MINES',0,null,true,'CLEAR',false);
+    b.start(0,0);
+    simulate(b,tick);
+    const drone=()=>b.state().units.find(u=>u.id===id);
+    const before=drone();
+    assert.ok(before.lowHover&&before.art===art);
+    let blast=false;
+    b.step(1/60,(kind,x,y,tx,ty,d,t,v,s,a,r)=>{
+      if(kind==='MINE_BLAST'&&Math.hypot(before.x-x,before.y-y)<=r)blast=true;
+    });
+    assert.ok(blast&&drone().hp<before.hp);
+  }
+});
+
 test('hawk holds its heading and strafes vertically during a flame burst',()=>{
   const b=fight(21), pulses=[];
   for(let i=0;i<180;i++)b.step(1/60,(kind,x,y,tx,ty)=>{
@@ -213,7 +263,7 @@ test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>
 });
 
 test('a tech fan precedes the first destroyer sweep',()=>{
-  const b=laterRound(4,7);
+  const b=laterRound(31,8);
   let warning,hit;
   for(let i=0;i<480&&hit==null;i++){
     b.step(1/60,kind=>{if(kind==='RAY')hit=i});
@@ -225,7 +275,7 @@ test('a tech fan precedes the first destroyer sweep',()=>{
 });
 
 test('eight independent links deploy along the head path and cannot outlive it',()=>{
-  const b=laterRound(4,7);
+  const b=laterRound(31,8);
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
   const head=()=>b.state().units.find(u=>u.identity==='WORM');
   assert.equal(head().tailX,undefined);
