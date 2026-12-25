@@ -4,7 +4,7 @@ const games = [
     id: "cj-stomp",
     title: "CJ 气得直跺脚",
     category: "街机",
-    description: "举报键点不动？眼镜熊 CJ 跺翻直播间，震坏设备、截胡礼物，限时把热度和粉丝都清零。",
+    description: "举报键点不动？眼镜熊 CJ 跺翻直播间，震坏设备、截胡礼物，撞飞救场机，让热度和粉丝都清零。",
     cover: "./games/cj-stomp/cover.webp",
     orientation: "landscape",
   },
