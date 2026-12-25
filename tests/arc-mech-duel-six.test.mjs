@@ -315,6 +315,20 @@ test('eight independent links deploy along the head path and cannot outlive it',
   assert.equal(head().x,5);
   assert.equal(links().length,8);
   assert.ok(links().every(u=>u.phaseOut));
+  const entry=laterRound(4,8);
+  assert.ok(links().every(u=>u.x < -16));
+  let last=links()[0].x,partial=false;
+  for(let frame=0;frame<90;frame++){
+    entry.step(1/60,()=>{});
+    const link=entry.state().units.find(u=>u.identity==="LINK"&&u.segment===1);
+    assert.ok(Math.abs(link.x-last)<2);
+    if(link.phaseOut&&link.x>-10&&link.x<0)partial=true;
+    last=link.x;
+  }
+  assert.ok(partial);
+  const deployed=entry.state().units.filter(u=>u.identity==="LINK"&&!u.phaseOut);
+  assert.ok(deployed.length>=2);
+  assert.ok(Math.abs(Math.hypot(deployed[0].x-deployed[1].x,deployed[0].y-deployed[1].y)-34)<.1);
   const first=simulate(b,480);
   assert.ok(new Set(first('PULSE_SHOT').map(e=>e.owner)).size>1);
   assert.ok(first('RAY').length>0);
@@ -323,7 +337,7 @@ test('eight independent links deploy along the head path and cannot outlive it',
   assert.ok(new Set(links().map(u=>u.hp)).size>1);
   const end=links().find(u=>u.segment===8);
   const tailDistance=Math.hypot(head().tailX-end.x,head().tailY-end.y);
-  assert.ok(tailDistance>0&&tailDistance<=13.01);
+  assert.ok(tailDistance>0&&tailDistance<=34.01);
   assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
   simulate(b,3600);
   assert.equal(head().hp,0);
@@ -411,4 +425,22 @@ test('blood sword challenges only its chosen enemy and stays visible through the
     frames++;
   }
   assert.ok(frames>5&&guard&&cut);
+});
+
+test('overload keeps a continuous path through broken plates up to the last live turret',async()=>{
+  const {spinePath}=await import('../games/arc-mech-duel/six.mjs');
+  const b=laterRound(4,8);
+  simulate(b,460);
+  const units=b.state().units;
+  const head=units.find(u=>u.identity==='WORM');
+  assert.ok(head.boost);
+  const path=spinePath(head,units);
+  assert.deepEqual(path.map(u=>u.segment),[1,2,3,4,5,6,7,8]);
+  assert.equal(path[0].hp,0);
+  assert.ok(path[1].hp>0);
+  assert.equal(spinePath(head,units.map(u=>u.segment===2?{...u,hp:0}:u)).length,8);
+  assert.ok(path[2].hp>0);
+  const broken=units.map(u=>u.segment>=7?{...u,hp:0}:u);
+  assert.equal(spinePath(head,broken).at(-1).segment,6);
+  assert.equal(spinePath(head,broken.map(u=>({...u,hp:0}))).length,0);
 });

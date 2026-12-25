@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.5';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.8';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -1951,7 +1951,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.7'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.8'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

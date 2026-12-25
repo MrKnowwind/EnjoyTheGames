@@ -1,4 +1,4 @@
-import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.7';
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.8';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
@@ -525,6 +525,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         ctx.translate(0,11.5);
       }
     }
+    if(worm)drawCollar(unit.boost);
     if(unit.rolling&&!reduced) {
       const progress=clamp01((unit.rollProgress-.16)/.70);
       const turn=progress*progress*(3-2*progress);
@@ -550,6 +551,21 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       magneticPorts.set(unit.id,[Math.round(drawX*2)/2,Math.round(drawY*2)/2+bob-8]);
     }
     if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
+    if(aiming&&unit.mode==='AIM_RAY'){
+      const charge=clamp01(1-unit.timer/.36);
+      ctx.save();
+      ctx.translate(13,-11.5);
+      if(!reduced)for(let i=0;i<7;i++){
+        const angle=i*2.4+charge*.65,r=2+((1-charge+i*.37)%1)*7;
+        ctx.fillStyle=i%2?'#4ca1e3':'#a9edff';
+        ctx.fillRect(Math.round(Math.cos(angle)*r),Math.round(Math.sin(angle)*r),1,.75);
+      }
+      const s=1+Math.floor(charge*4)*.5;
+      ctx.fillStyle='#155298';ctx.fillRect(-s,-s,s*2,s*2);
+      ctx.fillStyle='#53bbec';ctx.fillRect(-s-1,-.5,2*s+2,1);
+      ctx.fillStyle='#dbf8ff';ctx.fillRect(-.5,-s,1,2*s);
+      ctx.restore();
+    }
     if(unit.cold>0&&unit.hp>0&&!unit.hidden)chill(ctx,art,anchor,fit,unit.cold);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
@@ -789,52 +805,78 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return march.out?1-travel**1.55:easeOut(travel);
   }
 
-  // A stepped gunmetal collar, with two insulated cyan conductor bands.
+  // Rear socket belongs to the skull even when the first turret is destroyed.
   const collar=[
-    '     1111111   ',
-    '   1125443211  ',
-    '  124633213421 ',
-    ' 12353211264321',
-    '124732153175321',
-    '123621342164321',
-    '112511221153211',
-    '122511331153211',
-    '123621442164321',
-    '112631321163211',
-    ' 1123221113211 ',
-    '   111222111   ',
-    '      111      ',
+    '                11111111    ',
+    '            11114587654311  ',
+    '         111587542233335541 ',
+    '       11476532211114564431 ',
+    '     1145321146787642111231 ',
+    '    14632114543222234651111 ',
+    '   153211453111133211134421 ',
+    '  143114431129aa92114521131 ',
+    ' 14211452119abbba9145332111 ',
+    ' 1311532119a99aa92134211451 ',
+    ' 12114211999111211432114651 ',
+    ' 19113211921132114321135541 ',
+    ' 1a114211911465214211134321 ',
+    ' 1b114311911354214311112211 ',
+    ' 1a113211921121113321122341 ',
+    ' 191122119a9112112321145421 ',
+    ' 1211321119aaa9211232113211 ',
+    '  131143211299a921123211141 ',
+    '  1211244311122211123432111 ',
+    '   13211254322211113454211  ',
+    '    1221112355543343211121  ',
+    '     112321112222111234211  ',
+    '       11234432222344311    ',
+    '         1111223332111      ',
+    '             111111          ',
   ];
-  const alloy=['','#100e1c','#282133','#5a4250','#96685d','#367daa','#28dcff','#dcffff'];
-  function drawSpine(units,front){
+  const alloy=['','#100e1c','#252032','#473443','#6d4850','#966052','#c9895d','#ffb66a','#ffe3ae','#215188','#36caff','#ccffff'];
+  const hotAlloy=[...alloy.slice(0,9),'#8a2030','#ff4627','#ffd69a'];
+  function drawCollar(boost){
+    const palette=boost?hotAlloy:alloy;
+    for(let r=0;r<collar.length;r++)for(let c=0;c<collar[r].length;c++){
+      const color=palette[parseInt(collar[r][c],12)];
+      if(color){ctx.fillStyle=color;ctx.fillRect(-23+c*.55,-18+r*.55,.55,.55)}
+    }
+  }
+  function drawSpine(units){
     for(const head of units){
       if(head.identity!=='WORM'||!head.hp)continue;
-      let prev=head;
-      for(const part of units){
-        if(part.parentId!==head.id||!part.segment)continue;
-        if(prev.hp&&part.hp&&!part.phaseOut&&part.segment===(prev.segment||0)+1){
-          const x=prev.x,y=floorY(prev.y)-(prev===head?11:9);
-          const dx=part.x-x,dy=floorY(part.y)-9-y;
-          const len=Math.hypot(dx,dy);
-          ctx.save();
-          ctx.translate(x,y);
-          ctx.rotate(Math.atan2(dy,dx));
-          if(!front){
-            ctx.fillStyle=alloy[1];ctx.fillRect(0,-3,len,6);
-            for(const h of [-2,1]){
-              ctx.fillStyle=alloy[5];ctx.fillRect(0,h,len,1.5);
-              ctx.fillStyle=alloy[6];ctx.fillRect(0,h,len,.5);
-            }
-          }else if(prev===head&&len>7){
-            ctx.translate(len*.57,-4.8);
-            for(let r=0;r<collar.length;r++)for(let c=0;c<collar[r].length;c++){
-              const color=alloy[collar[r][c]];
-              if(color){ctx.fillStyle=color;ctx.fillRect((c-7)*.75,r*.75,.75,.75)}
+      const phase=reducedMotion.matches?0:head.distanceWalked*(head.boost ? .19 : .09);
+      function join(prev,x,y,index){
+        const h=floorY(prev.y)-(prev===head?11:9);
+        const dx=x-prev.x,dy=y-h,len=Math.hypot(dx,dy);
+        if(len<4||Math.max(prev.x,x)<-5||Math.min(prev.x,x)>325)return;
+        ctx.save();
+        ctx.translate(prev.x,h);
+        ctx.rotate(Math.atan2(dy,dx));
+        const hot=head.boost;
+        ctx.fillStyle=hot?'#3d1120':'#101b38';ctx.fillRect(0,-1.5,len,3);
+        for(let i=0;i<len;i++){
+          const wave=Math.sin(phase+index+i*.48);
+          const pulse=(i+index*7+phase*5)%16;
+          const radius=Math.round(3+wave*2)*.5;
+          for(const side of [-1,1]){
+            const r=side*radius;
+            ctx.fillStyle=hot?'#ff281c38':'#186bff38';ctx.fillRect(i,r-2,1.1,4);
+            ctx.fillStyle=hot?'#dc1630':'#1856c2';ctx.fillRect(i,r-1,1.1,2);
+            ctx.fillStyle=hot?'#ff6442':'#4ecbff';ctx.fillRect(i,r-.5,1.1,1);
+            if(pulse<3){
+              ctx.fillStyle=hot?'#ffda87':'#d7fbff';ctx.fillRect(i,r-.5,1,1);
+              if(pulse<1)ctx.fillRect(i,r+side*1.5,1,.5);
             }
           }
-          ctx.restore();
         }
-        if(front)break;
+        ctx.restore();
+      }
+      let prev=head;
+      for(const part of spinePath(head,units)){
+        join(prev,part.x,floorY(part.y)-9,part.segment);
+        if(part.segment===8&&head.tailX!=null)
+          join(part,head.tailX,floorY(head.tailY)-7,9);
         prev=part;
       }
     }
@@ -974,7 +1016,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
         if(unit.segment){
           const head=state.units.find(other=>other.id===unit.parentId);
-          if(!head?.hp||march||unit.phaseOut||head.distanceWalked<unit.segment*13-5)continue;
+          if(!head?.hp||march||unit.x < -24||unit.x > 344)continue;
           if(unit.segment===8&&head.tailX!=null)paintTail(ctx,head,unit,reducedMotion.matches);
           if(!unit.hp){
             ctx.drawImage(sixPose(unit),unit.x-17,floorY(unit.y)-32,36,36);
@@ -985,10 +1027,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         if (unit.pickup) paintPickup(ctx,pickupSheets[unit.pickup],unit,state.time,reducedMotion.matches);
         else if (unit.treasure) paintChest(ctx,chestSheet,unit,state.time,reducedMotion.matches);
         else if (unit.side===2) warden.unit(unit,wardenCasting,reducedMotion.matches,animationTime);
-        else paintUnit(unit,animationTime,state.warnings);
+        else paintUnit(unit.segment&&unit.phaseOut?{...unit,phaseOut:false}:unit,animationTime,state.warnings);
         if (unit.supplyBuff>0 && unit.hp>0) paintSupplyBoost(ctx,unit,reducedMotion.matches);
       }
-      if(!hideUnits&&!march)drawSpine(state.units,true);
+
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
       depleted.clear();
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false,state.units);
