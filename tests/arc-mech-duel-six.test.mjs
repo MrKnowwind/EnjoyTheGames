@@ -106,6 +106,27 @@ test('water jets keep their target and close for at least two seconds before ret
   for(let i=1;i<change;i++)assert.equal(jets[i].i-jets[i-1].i,12);
 });
 
+test('grenadier keeps moving during reload even outside emergency dodge range',()=>{
+  const b=fight(34);
+  const grenadier=()=>b.state().units.find(u=>u.id===3);
+  let start;
+  for(let i=0;i<300;i++){
+    b.step(1/30,()=>{});
+    const u=grenadier();
+    assert.equal(u.identity,'GRENADIER');
+    if(!u.hp||u.ammo||u.recover>0||u.stunned||u.rooted||u.knockedUp>0){start=null;continue}
+    const gap=Math.min(...b.state().units.filter(v=>v.side===1&&v.hp>0).map(v=>Math.hypot(v.x-u.x,v.y-u.y)));
+    if(gap<=30){start=null;continue}
+    start??={i,u};
+    if(i-start.i===30){
+      // A strafe may reverse within the sample, so measure travel, not net displacement.
+      assert.ok(u.distanceWalked-start.u.distanceWalked>10,'stationary for a second during reload');
+      return;
+    }
+  }
+  assert.fail('missing uninterrupted reload');
+});
+
 test('the carnivorous plant can strike a low hawk with its vine',()=>{
   const b=fight(66);
   simulate(b,421);
@@ -298,7 +319,7 @@ test('eight independent links deploy along the head path and cannot outlive it',
 });
 
 test('swordsman returns to the echo, cuts six times before sheathing, drinks once',()=>{
-  const b=laterRound(5,8), events=simulate(b,1800);
+  const b=laterRound(17,4), events=simulate(b,1800);
   const [out,back]=events('LEAF_STEP');
   assert.ok(Math.abs(back.i-out.i-150)<=1);
   const start=events('GROVE')[0],finish=events('SHEATHE_END')[0];
@@ -310,7 +331,7 @@ test('swordsman returns to the echo, cuts six times before sheathing, drinks onc
 });
 
 test('sword passes never turn the swordsman into a hidden worm segment',()=>{
-  const b=laterRound(5,8);
+  const b=laterRound(17,4);
   let passes=0;
   for(let i=0;i<1800;i++){
     b.step(1/60,kind=>{if(kind==='GROVE_CUT')passes++});

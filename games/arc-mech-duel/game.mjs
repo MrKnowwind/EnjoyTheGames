@@ -156,7 +156,7 @@ const summaries = {
   WORM:'加速巡游，强化撞击并加快关节射击。',LANCE:'短距离冲锋，击退并眩晕沿途敌人。',
   YETI:'持续吹出暴风雪，使敌人{control|寒冷}，降低移速和攻速。',BAMBOO:'剑域中穿梭六次，归鞘时引爆剑痕。',
   RAY:'头部以激光扫过前方。',LEAF_STEP:'突袭后排，随后沿原路回斩。',
-  GRENADIER:'优先轰击密集目标，装填时尝试避敌。弹药打空后，攒满技力补充 3 发。',
+  GRENADIER:'优先轰击密集目标，攻击间隙和装填时移动调整距离，遇敌近身时优先避让。弹药打空后，攒满技力补充 3 发。',
   GYRO:'受击时向周围放电。阵亡后留下磁能节点，用电流连接陀螺和其他节点。',
   CAPACITOR:'固定在前排。吸收磁能节点回血并随机电击敌人，没有时抛出一枚。',
   MINOTAUR:'向后排冲锋，击飞沿途敌人，在终点挥斧劈砍。',
@@ -1937,7 +1937,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.5'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.6'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
