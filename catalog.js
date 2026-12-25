@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "cj-stomp",
+    title: "CJ 气得直跺脚",
+    category: "街机",
+    description: "举报键点不动？眼镜熊 CJ 跺翻直播间，震坏设备、截胡礼物，限时把热度和粉丝都清零。",
+    cover: "./games/cj-stomp/cover.webp",
+    orientation: "landscape",
+  },
+  {
     id: "pocket-orbit",
     title: "疯狂星期4",
     category: "休闲",
