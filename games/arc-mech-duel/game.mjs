@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.2';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.4';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -61,7 +61,7 @@ const skills = {
   STORM_TORNADO:['沿地龙卷','龙卷沿最长 82 场地单位的路径前进。同一敌人受击一次，承受 130% 攻击力伤害并被击飞 0.54 秒，首领为 0.24 秒。'],
   STORM_LIGHTNING:['落雷','在施法者周围 63 场地单位内降下 4 道落雷。每次击中半径 13 内的敌人，造成 185% 攻击力伤害。'],
   STORM_PULL:['聚风场','原地引导并减速半径 43 内的敌人。每隔 0.47 秒吸附并伤害一次，共 5 次。每次造成 25%～82% 攻击力伤害，越靠近中心伤害越高。'],
-  BLOOD_SWORD:['纳刀反斩','后撤并纳刀，等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
+  BLOOD_SWORD:['纳刀反斩','嘲讽当前攻击目标，后撤并纳刀。从后撤到反斩前，该目标会优先攻击血武士，并在迷雾中持续看见他。纳刀等待 2 秒，期间获得 80% 免伤。受敌方攻击时免疫该次伤害，并以攻击者为中心反斩三次，半径 21，伤害倍率为 80%／80%／120%。若 2 秒内未被触发，则斩出弱化版，半径 18，伤害倍率为 32%／32%／48%。'],
   FROST: ['磁脉冲', '将主目标击退 10 场地单位，波及命中点半径 43 场地单位内的敌人，并使其麻痹 3 秒。'],
   ASH_WHEEL: ['合金横扫', '击退主目标 10 场地单位，并对命中点半径 42 内的其他敌人造成主目标这一击 42% 的伤害。'],
   QUAKE: ['重力震荡', '蓄力 0.72 秒后，对目标周围半径 54 内的敌人造成 76% 攻击力伤害，减速 1.6 秒并击退 13 场地单位。'],
@@ -123,7 +123,7 @@ const skills = {
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
-  HAWK:['烈焰喷射','近地悬浮，锁定朝向持续向正前方喷火 1.8 秒，上下移动追踪目标。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
+  HAWK:['烈焰喷射','近地悬浮，锁定朝向向正前方喷火，最长 1.8 秒。喷射时上下对位，前后移动保持距离，停火后才能转向。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
   WORM:['机械巡游','头部撞击造成 20% 攻击伤害和侧向击退。8 个关节各有独立生命，随机发射激光，损毁后停止射击。头部在蓝色扇区预警 0.36 秒后扫射。头部阵亡时整机摧毁。'],
   LANCE:['皇家冲阵','开场亮起紫色路径，0.35 秒后直冲战场另一端，伤害和控制同骑枪突进。平时以骑枪突刺。'],
   YETI:['冰原巨力','边靠近边投雪球，造成 86% 攻击伤害。距离地面目标 32 以内改用重拳，造成 152% 攻击伤害。'],
@@ -170,7 +170,7 @@ const summaries = {
   STORM_TORNADO:'沿瞄准方向放出{control|会击飞敌人的龙卷}。',
   STORM_LIGHTNING:'在周围{impact|召唤落雷}。',
   STORM_PULL:'停在原地，将敌人{control|减速并拉向自己}，中心伤害更高。',
-  BLOOD_SWORD:'后撤纳刀并{ward|减免伤害}。挡下敌人攻击后打出{impact|三段范围次元斩}，到时未触发则打出弱化版。',
+  BLOOD_SWORD:'嘲讽攻击目标，在迷雾中持续向其暴露至反斩。后撤纳刀并{ward|减免伤害}。挡下敌人攻击后打出{impact|三段范围次元斩}，到时未触发则打出弱化版。',
   FROST: '打出磁脉冲，{impact|击退}主目标并使附近敌人{control|麻痹}。',
   ASH_WHEEL: '用撞锤{impact|横扫并击退}敌人。',
   QUAKE: '砸出冲击波，{impact|震退}并{control|减速}周围敌人。',
@@ -1937,7 +1937,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.2'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.4'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
@@ -1947,7 +1947,7 @@ try {
     decode('./assets/item-supply-drop.png'),decode('./assets/item-piggy-bank.png'),
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
-    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.2'),
+    decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.4'),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),

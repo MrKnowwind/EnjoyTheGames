@@ -1,4 +1,4 @@
-import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus} from './six.mjs?v=1.3.2';
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire} from './six.mjs?v=1.3.4';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
@@ -373,6 +373,11 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
+    if(kind==='RUNE'&&actor===4&&side===1){
+      const dir=Math.sign(toX-x)||-1;
+      fx.x+=dir*34;
+      fx.y-=talent==='SOLAR_FIREBALL'?9:17;
+    }
     matchImpact(fx,arrivals);effects.push(fx);
     if (actorId>=0&&eventAttackPose(side,actor)&&['REINFORCEMENT','SWING','ARROW'].includes(kind)) {
       if (talent!=='EXOSUIT') actionStages.set(actorId,fx);
@@ -382,7 +387,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if (actorId>=0 && ['MORTAR_SHELL','BOULDER_THROW','SHREDDER_VOLLEY','BLOOD_CUT','TORNADO','STORM_BOLT','WIND_PULL'].includes(kind)) actionStages.set(actorId,fx);
     if(actorId>=0&&(kind==='RUNE'&&side===0&&actor===2||serpent||kind==='SWING'&&side===1&&actor===11||kind==='CAST'&&talent==='BLOOD_SWORD'||kind==='BLOOD_STEP'))actionStages.set(actorId,fx);const poseEvent=kind==='BOSS_SKILL'||kind==='SIGNATURE'||kind==='COMBO'||
       (kind==='GROUND_IMPACT'&&talent==='MATRIX_WAVE');
-    if(poseEvent&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
+    if((poseEvent||kind==='CAST'&&talent==='EXECUTE')&&bossMotion[talent]&&actorId>=0) stages.set(actorId,fx);
+    if(side===1&&(actor===4||actor===12||actor===13)&&(kind==='SWING'||kind==='RUNE'))stages.delete(actorId);
   }
   function fadeCast(cast) {
     cast.life=Math.min(cast.life,castFade);
@@ -429,7 +435,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const skill=unit.identity==='BLOOD_SWORD'&&!march&&effects.find(f=>f.actorId===unit.id&&f.kind==='BLOOD_CUT');const action=skill||actionStages.get(unit.id);
     const playing=stage && stage.age<Math.min(stage.duration,.46) && unit.hp>0 && !unit.moving && !march;
     const held=unit.chargePose||unit.salvoing;
-    const chosen=unit.art<32&&unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null;
+    const gesture=!march&&bossPose(unit,stage,reduced);
+    const chosen=gesture|| (unit.art<32&&unit.hp>0&&!march?actionFrame(unit,pose,action,playing?stage:null,time,reduced):null);
     const choreography=chosen||tenth(unit)?null:bossMotion[unit.chargePose]??(playing?bossMotion[stage.talent]:null);
     const power=reduced||!choreography?0:held ? .75 : Math.sin(Math.PI*clamp01(stage.age/.46));
     let art=unit.identity==='CAPACITOR'?pose.ready:unit.art>=29&&(attack||held||unit.rushing||unit.windup>0)?pose.impact:chosen??(drop?(rising&&!reduced&&unit.flightHeight<.18?pose.charge:walking?cycle:pose.ready) : unit.rushing?pose.impact : held?pose.charge : playing?pose.impact : unit.praying ? (unit.recover>.17?pose.impact:pose.ready) : walking&&march ? cycle
@@ -449,13 +456,14 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         travel=Math.max(0,pace-(rollStops.get(unit.id)??0));
       }
       art=sixPose(deploying||dash||charge?{...unit,deploy:deploying,dashAge:dash?.age,launchAge:charge?.age}:unit,time,walking,travel,reduced);
-    }else if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
+    }else if(gesture)art=gesture;
+    else if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
         action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
     const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
-    const [weight,rise]=featured&&!reduced?balance(unit,action,walking,pace,time):[0,0];const lunge=featured?weight*facing:attack&&unit.identity!=='GOLEM'&&!reduced&&!sniper&&(!chosen||!pose.sword)?(unit.role<2||unit.role===5?facing:-facing)*
+    const [weight,rise]=featured&&!reduced?balance(unit,action,walking,pace,time):[0,0];const lunge=featured?weight*facing:!gesture&&attack&&unit.identity!=='GOLEM'&&!reduced&&!sniper&&(!chosen||!pose.sword)?(unit.role<2||unit.role===5?facing:-facing)*
       (unit.signature?4:2)*unit.recover/.34:0;
     const shield=formation>.92 && unit.hp>0 && (unit.shield||unit.blockCharges>0);
     const anchor=ANCHOR_X-(art.travel||0)-(art===pose.impact?pose.registration:0);
@@ -527,6 +535,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if(unit.cold>0&&unit.hp>0&&!unit.hidden)chill(ctx,art,anchor,fit,unit.cold);
     ctx.restore();
     if(unit.hp>0 && formation>.92) {
+      if(unit.tauntedBy!=null&&!unit.hidden)challenge(ctx,drawX,drawY,size);
       if(unit.cold>0&&!unit.hidden)coldStatus(ctx,unit,drawX,drawY,size,time,reduced);
       if(unit.intent)for(let i=0;i<unit.intent;i++){
         const a=i*Math.PI/2+(reduced?0:time*3);
@@ -691,6 +700,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return true;
   }
   function paintEffect(fx,back,units) {
+    bossEffect(ctx,fx,back,units,reducedMotion.matches);
     if(sixCue(fx.kind,fx.talent))return sixEffect(ctx,fx,back,units,reducedMotion.matches);
     if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;
     if(fx.kind==='SIGNATURE'&&fx.talent==='GALE'&&!reducedMotion.matches){
@@ -858,7 +868,9 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
 
         reinforcements.fields(state,effectTime);
         for (const zone of state.hazards) {
-          if(zone.talent==='HAWK')visuals.drawZone({...zone,talent:'EMBER'},effectTime);else if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
+          if(zone.talent==='HAWK')fuelFire(ctx,zone,reducedMotion.matches);
+          else if(zone.talent==='VENOM'&&!reducedMotion.matches)venomMist(ctx,zone,effectTime);
+          else if(!solar.drawZone(zone,effectTime)) visuals.drawZone(zone,effectTime);
         }
         for (const [index,warning] of state.warnings.entries()) {
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&

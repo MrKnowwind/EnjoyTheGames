@@ -465,7 +465,8 @@ test("storm elementals use all three spells and blood warriors slide, counter, a
     }
   });
   assert.ok(["TORNADO","STORM_BOLT","WIND_FIELD","WIND_PULL"].every(cue=>storm.has(cue)));
-  const {lineup,final}=observeReserve(93,(event,duel)=>{
+  // The taunted target now triggers both guards in seed 93. Seed 128 also exercises timeout.
+  const {lineup,final}=observeReserve(128,(event,duel)=>{
     if (event.talent!=="BLOOD_SWORD") return;
     if (event.cue==="CAST") waits.set(event.id,event.at);
     if (event.cue==="BLOCK") {

@@ -114,10 +114,30 @@ test('hawk holds its heading and strafes vertically during a flame burst',()=>{
   assert.equal(pulses.length,6);
   for(const p of pulses){
     assert.equal(p.ty,p.y);
-    assert.equal(p.x,pulses[0].x);
     assert.ok(p.tx>p.x);
   }
+  assert.ok(pulses[0].x-pulses.at(-1).x>10,'back away from the approaching enemy');
   assert.ok(Math.abs(pulses[0].y-pulses.at(-1).y)>5);
+});
+
+test('hawk extinguishes the nozzle before turning and firing the other way',()=>{
+  const b=fight(60);
+  let heading,last,turned=false;
+  for(let i=0;i<700;i++){
+    b.step(1/60,()=>{});
+    const u=b.state().units.find(v=>v.id===2);
+    assert.equal(u.identity,'HAWK');
+    if(u.mode!=='FIRE')continue;
+    assert.equal(u.facing,Math.sign(Math.cos(u.angle)));
+    if(heading && u.facing!==heading){
+      assert.ok(i-last>=10);
+      turned=true;
+      break;
+    }
+    heading=u.facing;
+    last=i;
+  }
+  assert.ok(turned);
 });
 
 test('one hawk volley lands in three separate burning zones after flight',()=>{
@@ -126,7 +146,9 @@ test('one hawk volley lands in three separate burning zones after flight',()=>{
   assert.equal(new Set(shots.map(e=>e.tx+','+e.ty)).size,3);
   const fields=()=>b.state().hazards.filter(h=>h.talent==='HAWK');
   assert.equal(fields().length,0);
-  simulate(b,30);
+  simulate(b,shots[0].i+40-320);
+  assert.equal(fields().length,0);
+  simulate(b,2);
   assert.equal(fields().length,3);
   assert.ok(fields().every(h=>h.duration===5));
   assert.ok(b.state().units.some(u=>u.burning));
@@ -191,7 +213,7 @@ test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>
 });
 
 test('a tech fan precedes the first destroyer sweep',()=>{
-  const b=laterRound(16,6);
+  const b=laterRound(4,7);
   let warning,hit;
   for(let i=0;i<480&&hit==null;i++){
     b.step(1/60,kind=>{if(kind==='RAY')hit=i});
@@ -203,7 +225,7 @@ test('a tech fan precedes the first destroyer sweep',()=>{
 });
 
 test('eight independent links deploy along the head path and cannot outlive it',()=>{
-  const b=laterRound(16,6);
+  const b=laterRound(4,7);
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
   const head=()=>b.state().units.find(u=>u.identity==='WORM');
   assert.equal(head().tailX,undefined);
@@ -287,4 +309,22 @@ test('knockback cancels a snowball without replaying the previous release',()=>{
   assert.equal(simulate(b,3)('SNOWBALL').length,0);
   assert.equal(yeti().mode,'');
   assert.equal(yeti().recover,0);
+});
+test('blood sword challenges only its chosen enemy and stays visible through the retreat and guard',()=>{
+  const b=setup(8,'FOG',0,null,true,'CLEAR',false);
+  b.start(0,0);
+  let frames=0,guard=false,cut=false;
+  for(let i=0;i<390;i++){
+    b.step(1/60,(kind,x,y,tx,ty,d,t,v,s,a,r,id)=>{if(id===10&&kind==='BLOOD_CUT')cut=true});
+    const us=b.state().units,blade=us.find(u=>u.id===10);
+    const victims=us.filter(u=>u.tauntedBy===10);
+    if(cut){assert.equal(victims.length,0);break}
+    if(!victims.length)continue;
+    assert.equal(victims.length,1);
+    assert.equal(victims[0].focusId,10);
+    assert.ok(blade.fogRevealedTo.includes(victims[0].id));
+    if(blade.recruitPose==='SHEATHE')guard=true;
+    frames++;
+  }
+  assert.ok(frames>5&&guard&&cut);
 });
