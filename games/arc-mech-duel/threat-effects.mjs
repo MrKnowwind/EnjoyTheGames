@@ -128,22 +128,38 @@ export function makeThreatEffects(ctx,reduced) {
       if (shape==='LINE') {
         const span=Math.hypot(dx,dy);
         if (talent==='LANCE') {
+          // Swept circle footprint with a travelling centerline and a distinct stop marker.
+          const r=radius,front=span*progress,short=span<=65;
           ctx.beginPath();
-          ctx.arc(0,0,radius,PI/2,PI*1.5);
-          ctx.arc(span,0,radius,-PI/2,PI/2);
+          ctx.arc(0,0,r,PI/2,PI*1.5);
+          ctx.arc(span,0,r,-PI/2,PI/2);
           ctx.closePath();
-          ctx.fillStyle=color+(overlap?'10':'22');ctx.fill();
-          ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.stroke();
-          ctx.save();ctx.clip();
-          const front=(span+2*radius)*progress-radius;
-          ctx.fillStyle=color+(overlap?'23':'44');
-          ctx.fillRect(-radius,-radius,front+radius,2*radius);
-          if(!reduced())line(front,-radius,front,radius,'#f6e2ff99',1.2);
-          ctx.restore();
-          const count=Math.max(1,Math.floor(span/24));
+          ctx.fillStyle=overlap?'#a255e615':'#913ada32';ctx.fill();
+          ctx.strokeStyle=short?'#ca95ff48':'#c686fcb0';ctx.lineWidth=.85;ctx.stroke();
+          if(short){
+            const start=Math.min(10,span*.25);
+            const width=Math.min(7,span*.17);
+            path([[start,-width],[span-6,-width],[span+2,0],[span-6,width],[start,width],[start+4,0]],'#a562e34d','#e5adffba',.85,true);
+            const lead=start+(span-start)*progress;
+            line(start,0,lead,0,'#e8baff',1.4);
+            path([[lead-4,-3],[lead,0],[lead-4,3]],null,'#fff0ff',1.25);
+            ctx.restore();
+            return;
+          }
+          for(const side of [-1,1]){
+            line(0,side*r,front,side*r,'#ebc5ff',1.45);
+            line(0,side*(r-2),span,side*(r-2),'#ab5aec99',.7);
+          }
+          const count=Math.max(1,Math.floor(span/20));
           for(let i=0;i<count;i++){
             const pos=(i+.5)*span/count;
-            path([[pos-3,-4],[pos+1,0],[pos-3,4]],null,pos<front?'#f7eaff':color+'bb',1.35);
+            const lit=pos<=front;
+            path([[pos-4,-4],[pos+1,0],[pos-4,4],[pos-1,0]],lit?'#ffe4ff':'#cc8dffb0',null,1,true);
+          }
+          if(!reduced())gem(front,0,2,'#fff2ff');
+          for(const sign of [-1,1]){
+            line(span-4,sign*6,span+2,0,'#ffd7ff',1.5);
+            line(span,sign*6,span+6,0,color,1);
           }
           ctx.restore();
           return;

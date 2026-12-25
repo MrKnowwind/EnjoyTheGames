@@ -1620,3 +1620,5 @@ dialog #tutorial-guide {font-size:.875rem}
   #item-bar .item-slot {height:42px;flex-basis:42px}
   #item-bar .shop-item-icon {width:23px;height:23px;translate:0 -5px}
 }
+
+#item-bar img.shop-item-icon {display:block;object-fit:contain;background-image:none;align-self:center;justify-self:center}

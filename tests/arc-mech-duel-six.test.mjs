@@ -80,8 +80,8 @@ test('mounted opening crosses the field and hits each victim at most once per ri
 });
 
 test('the short charge follows its locked diagonal warning to the endpoint',()=>{
-  const b=fight(12);
-  simulate(b,465);
+  const b=fight(89);
+  simulate(b,460);
   const lane=b.state().warnings.find(w=>w.talent==='LANCE');
   assert.ok(lane&&lane.side===1&&Math.abs(lane.toY-lane.y)>10);
   assert.ok(Math.abs(Math.hypot(lane.toX-lane.x,lane.toY-lane.y)-135*.47)<.01);
@@ -191,6 +191,18 @@ test('hawk holds its heading and strafes vertically during a flame burst',()=>{
   assert.ok(Math.abs(pulses[0].y-pulses.at(-1).y)>5);
 });
 
+test('a pressured hawk leaves the wall without rotating its live nozzle',()=>{
+  const b=fight(21);
+  let corner;
+  for(let i=0;i<500;i++){
+    b.step(1/60,()=>{});
+    const h=b.state().units.find(u=>u.identity==='HAWK');
+    if(h.x<39&&h.hp>0)corner??=h;
+    if(corner&&h.hp>0&&Math.hypot(h.x-corner.x,h.y-corner.y)>27)return;
+  }
+  assert.fail('hawk remained pinned');
+});
+
 test('hawk extinguishes the nozzle before turning and firing the other way',()=>{
   const b=fight(60);
   let heading,last,turned=false;
@@ -212,12 +224,12 @@ test('hawk extinguishes the nozzle before turning and firing the other way',()=>
 });
 
 test('one hawk volley lands in three separate burning zones after flight',()=>{
-  const b=fight(21),shots=simulate(b,320)('NAPALM');
+  const b=fight(21),shots=simulate(b,280)('NAPALM');
   assert.equal(shots.length,3);
   assert.equal(new Set(shots.map(e=>e.tx+','+e.ty)).size,3);
   const fields=()=>b.state().hazards.filter(h=>h.talent==='HAWK');
   assert.equal(fields().length,0);
-  simulate(b,shots[0].i+40-320);
+  simulate(b,shots[0].i+40-280);
   assert.equal(fields().length,0);
   simulate(b,2);
   assert.equal(fields().length,3);
@@ -267,9 +279,9 @@ function laterRound(seed,n) {
 }
 
 test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>{
-  const b=laterRound(10,3);
-  simulate(b,444);
-  const victim=()=>b.state().units.find(u=>u.id===4);
+  const b=laterRound(44,8);
+  simulate(b,286);
+  const victim=()=>b.state().units.find(u=>u.id===0);
   const before=victim();
   assert.ok(before.cold>1.2);
   let reflected=false;
@@ -284,7 +296,7 @@ test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>
 });
 
 test('a tech fan precedes the first destroyer sweep',()=>{
-  const b=laterRound(31,8);
+  const b=laterRound(4,8);
   let warning,hit;
   for(let i=0;i<480&&hit==null;i++){
     b.step(1/60,kind=>{if(kind==='RAY')hit=i});
@@ -296,10 +308,11 @@ test('a tech fan precedes the first destroyer sweep',()=>{
 });
 
 test('eight independent links deploy along the head path and cannot outlive it',()=>{
-  const b=laterRound(31,8);
+  const b=laterRound(4,8);
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
   const head=()=>b.state().units.find(u=>u.identity==='WORM');
   assert.equal(head().tailX,undefined);
+  assert.equal(head().x,5);
   assert.equal(links().length,8);
   assert.ok(links().every(u=>u.phaseOut));
   const first=simulate(b,480);

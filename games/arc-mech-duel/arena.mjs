@@ -1,10 +1,10 @@
-import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire} from './six.mjs?v=1.3.4';
+import {mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.7';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {restraint, induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
 import {makeWardEffects} from './ward-effects.mjs?v=1.2.6';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.3.1';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.3.7';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.4';
@@ -378,6 +378,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       fx.x+=dir*34;
       fx.y-=talent==='SOLAR_FIREBALL'?9:17;
     }
+    if(kind==='BLIZZARD'||kind==='RAY'){
+      const prior=effects.findIndex(e=>e.kind===kind&&e.actorId===actorId);
+      if(prior>=0)effects.splice(prior,1);
+    }
     matchImpact(fx,arrivals);effects.push(fx);
     if (actorId>=0&&eventAttackPose(side,actor)&&['REINFORCEMENT','SWING','ARROW'].includes(kind)) {
       if (talent!=='EXOSUIT') actionStages.set(actorId,fx);
@@ -460,7 +464,9 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     else if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
         action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
-    const facing=march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
+    const worm=unit.identity==='WORM'&&unit.hp>0;
+    const aiming=worm&&(unit.mode==='AIM_RAY'||unit.mode==='RAY');
+    const facing=aiming?(Math.cos(unit.angle)<0?-1:1):march?.out?(unit.side===0?-1:1):direction==null||Math.abs(direction-unit.x)<1?unit.facing:Math.sign(direction-unit.x);
     const hit=unit.hit/.13;
     const bump=reduced||unit.salvoing?0:-facing*hit*3;
     const [weight,rise]=featured&&!reduced?balance(unit,action,walking,pace,time):[0,0];const lunge=featured?weight*facing:!gesture&&attack&&unit.identity!=='GOLEM'&&!reduced&&!sniper&&(!chosen||!pose.sword)?(unit.role<2||unit.role===5?facing:-facing)*
@@ -507,6 +513,18 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if (takeoff) ctx.globalAlpha*=clamp01((.22-unit.swordProgress)/.05);
     ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced||customFall(unit)?0:unit.fall*15))*2)/2);
     ctx.scale(facing,1);
+    if(worm){
+      ctx.translate(0,-1.7);
+      ctx.scale(.85,.85);
+      if(aiming){
+        const theta=sweepAngle(unit);
+        const turn=Math.atan2(.73*Math.sin(theta),facing*Math.cos(theta));
+        const progress=unit.mode==='RAY'||reduced?1:clamp01(1-unit.timer/.36);
+        ctx.translate(0,-11.5);
+        ctx.rotate(turn*easeOut(progress));
+        ctx.translate(0,11.5);
+      }
+    }
     if(unit.rolling&&!reduced) {
       const progress=clamp01((unit.rollProgress-.16)/.70);
       const turn=progress*progress*(3-2*progress);
@@ -771,6 +789,56 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return march.out?1-travel**1.55:easeOut(travel);
   }
 
+  // A stepped gunmetal collar, with two insulated cyan conductor bands.
+  const collar=[
+    '     1111111   ',
+    '   1125443211  ',
+    '  124633213421 ',
+    ' 12353211264321',
+    '124732153175321',
+    '123621342164321',
+    '112511221153211',
+    '122511331153211',
+    '123621442164321',
+    '112631321163211',
+    ' 1123221113211 ',
+    '   111222111   ',
+    '      111      ',
+  ];
+  const alloy=['','#100e1c','#282133','#5a4250','#96685d','#367daa','#28dcff','#dcffff'];
+  function drawSpine(units,front){
+    for(const head of units){
+      if(head.identity!=='WORM'||!head.hp)continue;
+      let prev=head;
+      for(const part of units){
+        if(part.parentId!==head.id||!part.segment)continue;
+        if(prev.hp&&part.hp&&!part.phaseOut&&part.segment===(prev.segment||0)+1){
+          const x=prev.x,y=floorY(prev.y)-(prev===head?11:9);
+          const dx=part.x-x,dy=floorY(part.y)-9-y;
+          const len=Math.hypot(dx,dy);
+          ctx.save();
+          ctx.translate(x,y);
+          ctx.rotate(Math.atan2(dy,dx));
+          if(!front){
+            ctx.fillStyle=alloy[1];ctx.fillRect(0,-3,len,6);
+            for(const h of [-2,1]){
+              ctx.fillStyle=alloy[5];ctx.fillRect(0,h,len,1.5);
+              ctx.fillStyle=alloy[6];ctx.fillRect(0,h,len,.5);
+            }
+          }else if(prev===head&&len>7){
+            ctx.translate(len*.57,-4.8);
+            for(let r=0;r<collar.length;r++)for(let c=0;c<collar[r].length;c++){
+              const color=alloy[collar[r][c]];
+              if(color){ctx.fillStyle=color;ctx.fillRect((c-7)*.75,r*.75,.75,.75)}
+            }
+          }
+          ctx.restore();
+        }
+        if(front)break;
+        prev=part;
+      }
+    }
+  }
   function formationX(unit,formation=formationAt(unit)) {
     const gate=unit.side===0?-16:336;
     return gate+(unit.x-gate)*formation;
@@ -902,6 +970,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         }
       }
       let rock=0;
+      if(!hideUnits&&!march)drawSpine(state.units);
       if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
         if(unit.segment){
           const head=state.units.find(other=>other.id===unit.parentId);
@@ -919,6 +988,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         else paintUnit(unit,animationTime,state.warnings);
         if (unit.supplyBuff>0 && unit.hp>0) paintSupplyBoost(ctx,unit,reducedMotion.matches);
       }
+      if(!hideUnits&&!march)drawSpine(state.units,true);
       while(rock<cover.length) paintCover(ctx,cover[rock++]);
       depleted.clear();
       for (const fx of effects) if (!fx.prominent) paintEffect(fx,false,state.units);

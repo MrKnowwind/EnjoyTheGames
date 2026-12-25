@@ -521,12 +521,26 @@ function showShop(page=0) {
   if (tutorial?.round===3) renderTutorial();
 }
 
+// Decode before combat, even if the drawer is initially folded.
+const trayIcons=Object.fromEntries(Object.entries({
+  AIRSTRIKE:'item-airstrike', SPOTLIGHT:'item-spotlight', LIFE_MIST:'item-life-mist',
+  SUPPLY_DROP:'icon-supply-drop', PIGGY_BANK:'icon-piggy-bank'
+}).map(([key,file])=>{
+  const image=new Image(32,32);
+  image.alt='';
+  image.src=new URL('./assets/'+file+'.png',import.meta.url).href;
+  image.className='shop-item-icon';
+  image.dataset.item=key;
+  image.onerror=()=>{image.alt=battleItems[key][0].slice(0,2)};
+  return [key,image];
+}));
+
 function makeItemSlot(key,name,interactive=false) {
   const quantity=state.items.filter(item=>item===key).length;
   const slot=document.createElement(interactive?'button':'div');
   slot.className='item-slot';
   slot.toggleAttribute('data-empty',quantity===0);
-  const icon=document.createElement('i');
+  const icon=interactive?trayIcons[key]:document.createElement('i');
   icon.className='shop-item-icon';
   icon.dataset.item=key;
   icon.setAttribute('aria-hidden','true');
@@ -1937,7 +1951,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.6'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.7'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
