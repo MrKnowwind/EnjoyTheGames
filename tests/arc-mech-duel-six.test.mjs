@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup} from '../games/arc-mech-duel/engine.mjs';
+import {setup as liveSetup} from '../games/arc-mech-duel/engine.mjs';
+
+// Preserve the scripted combat fixtures independently of changes to formation sampling.
+const setup=(seed,map,seals,items,reserve,weather,events)=>liveSetup(seed,map,seals,items,reserve,weather,events,true,true,false);
 
 test('rolling and walking follow distance, and a stationary ball keeps its last orientation',async()=>{
   const {frameIndex}=await import('../games/arc-mech-duel/six.mjs');
@@ -42,7 +45,7 @@ function fight(seed){
 test('snow and napalm land behind fighters at the simulated radius even after the attacker leaves',async()=>{
   const {effect,handlesCue}=await import('../games/arc-mech-duel/six.mjs');
   assert.equal(handlesCue('GROUND_IMPACT','MATRIX_WAVE'),false);
-  for(const [seed,talent,radius] of [[3,'YETI',10],[21,'HAWK',18]]){
+  for(const [seed,talent,radius] of [[3,'YETI',10],[200,'HAWK',18]]){
     const b=fight(seed);
     let impact;
     for(let i=0;i<400&&!impact;i++)b.step(1/60,(kind,x,y,tx,ty,duration,t,v,s,a,r)=>{
@@ -93,7 +96,7 @@ test('the short charge follows its locked diagonal warning to the endpoint',()=>
 function simulate(b,frames) {
   const events=[];
   for(let i=0;i<frames;i++) b.step(1/60,(kind,x,y,tx,ty,d,t,target,s,a,r,owner)=>{
-    if(a>=32)events.push({kind,i,target,owner,tx,ty});
+    if(a>=32)events.push({kind,i,target,owner,x,y,tx,ty,d});
   });
   return kind=>events.filter(e=>e.kind===kind);
 }
@@ -143,7 +146,7 @@ test('the carnivorous plant can strike a low hawk with its vine',()=>{
 
 test('both low drones are ground targets and never arm a mine',()=>{
   const seen=new Set();
-  for(const [seed,tick,art] of [[21,144,33],[71,241,1]]){
+  for(const [seed,tick,art] of [[60,103,33],[71,241,1]]){
     const b=setup(seed,'MINES',0,null,true,'CLEAR',false);
     b.start(0,0);
     const drones=b.state().units.filter(u=>u.side===0&&[1,33].includes(u.art));
@@ -178,7 +181,7 @@ test('both low drones take damage from a mine triggered by another unit',()=>{
 });
 
 test('hawk holds its heading and strafes vertically during a flame burst',()=>{
-  const b=fight(21), pulses=[];
+  const b=fight(200), pulses=[];
   for(let i=0;i<180;i++)b.step(1/60,(kind,x,y,tx,ty)=>{
     if(kind==='FLAME')pulses.push({x,y,tx,ty});
   });
@@ -192,7 +195,7 @@ test('hawk holds its heading and strafes vertically during a flame burst',()=>{
 });
 
 test('a pressured hawk leaves the wall without rotating its live nozzle',()=>{
-  const b=fight(21);
+  const b=fight(200);
   let corner;
   for(let i=0;i<500;i++){
     b.step(1/60,()=>{});
@@ -204,7 +207,7 @@ test('a pressured hawk leaves the wall without rotating its live nozzle',()=>{
 });
 
 test('hawk extinguishes the nozzle before turning and firing the other way',()=>{
-  const b=fight(60);
+  const b=fight(140);
   let heading,last,turned=false;
   for(let i=0;i<700;i++){
     b.step(1/60,()=>{});
@@ -224,12 +227,12 @@ test('hawk extinguishes the nozzle before turning and firing the other way',()=>
 });
 
 test('one hawk volley lands in three separate burning zones after flight',()=>{
-  const b=fight(21),shots=simulate(b,280)('NAPALM');
+  const b=fight(200),shots=simulate(b,310)('NAPALM');
   assert.equal(shots.length,3);
   assert.equal(new Set(shots.map(e=>e.tx+','+e.ty)).size,3);
   const fields=()=>b.state().hazards.filter(h=>h.talent==='HAWK');
   assert.equal(fields().length,0);
-  simulate(b,shots[0].i+40-280);
+  simulate(b,shots[0].i+40-310);
   assert.equal(fields().length,0);
   simulate(b,2);
   assert.equal(fields().length,3);
@@ -279,9 +282,9 @@ function laterRound(seed,n) {
 }
 
 test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>{
-  const b=laterRound(44,8);
-  simulate(b,286);
-  const victim=()=>b.state().units.find(u=>u.id===0);
+  const b=laterRound(170,4);
+  simulate(b,380);
+  const victim=()=>b.state().units.find(u=>u.id===6);
   const before=victim();
   assert.ok(before.cold>1.2);
   let reflected=false;
@@ -296,7 +299,7 @@ test('rime shield cannot stack with or shorten the remaining blizzard cold',()=>
 });
 
 test('a tech fan precedes the first destroyer sweep',()=>{
-  const b=laterRound(4,8);
+  const b=laterRound(49,5);
   let warning,hit;
   for(let i=0;i<480&&hit==null;i++){
     b.step(1/60,kind=>{if(kind==='RAY')hit=i});
@@ -308,14 +311,14 @@ test('a tech fan precedes the first destroyer sweep',()=>{
 });
 
 test('eight independent links deploy along the head path and cannot outlive it',()=>{
-  const b=laterRound(4,8);
+  const b=laterRound(8,4);
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
   const head=()=>b.state().units.find(u=>u.identity==='WORM');
   assert.equal(head().tailX,undefined);
   assert.equal(head().x,5);
   assert.equal(links().length,8);
   assert.ok(links().every(u=>u.phaseOut));
-  const entry=laterRound(4,8);
+  const entry=laterRound(8,4);
   assert.ok(links().every(u=>u.x < -16));
   let last=links()[0].x,partial=false;
   for(let frame=0;frame<90;frame++){
@@ -330,6 +333,7 @@ test('eight independent links deploy along the head path and cannot outlive it',
   assert.ok(deployed.length>=2);
   assert.ok(Math.abs(Math.hypot(deployed[0].x-deployed[1].x,deployed[0].y-deployed[1].y)-34)<.1);
   const first=simulate(b,480);
+  assert.ok(first('LINK_BREAK').length>0);
   assert.ok(new Set(first('PULSE_SHOT').map(e=>e.owner)).size>1);
   assert.ok(first('RAY').length>0);
   assert.equal(first('OVERLOAD_RUN').length,1);
@@ -339,14 +343,21 @@ test('eight independent links deploy along the head path and cannot outlive it',
   const tailDistance=Math.hypot(head().tailX-end.x,head().tailY-end.y);
   assert.ok(tailDistance>0&&tailDistance<=34.01);
   assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
-  simulate(b,3600);
-  assert.equal(head().hp,0);
-  assert.equal(head().tailX,undefined);
+  simulate(b,471);
   assert.ok(links().every(u=>u.hp===0));
+  assert.ok(head().hp>0 && head().lastSegment==null);
+  assert.ok(Math.hypot(head().x-head().tailX,head().y-head().tailY)<=34.01);
+  assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
+  const fallen=laterRound(10,9);
+  simulate(fallen,1100);
+  const dead=fallen.state().units.find(u=>u.identity==='WORM');
+  assert.equal(dead.hp,0);
+  assert.equal(dead.tailX,undefined);
+  assert.ok(fallen.state().units.filter(u=>u.parentId===dead.id).every(u=>!u.hp));
 });
 
 test('swordsman returns to the echo, cuts six times before sheathing, drinks once',()=>{
-  const b=laterRound(17,4), events=simulate(b,1800);
+  const b=laterRound(4,6), events=simulate(b,1800);
   const [out,back]=events('LEAF_STEP');
   assert.ok(Math.abs(back.i-out.i-150)<=1);
   const start=events('GROVE')[0],finish=events('SHEATHE_END')[0];
@@ -354,11 +365,12 @@ test('swordsman returns to the echo, cuts six times before sheathing, drinks onc
   assert.equal(cuts.length,6);
   assert.ok(cuts[0].i-start.i>=42);
   assert.equal(events('DRINK').length,1);
+  assert.equal(events('DRINK')[0].d,3);
   assert.ok(b.state().units.find(u=>u.identity==='BAMBOO').drunk);
 });
 
 test('sword passes never turn the swordsman into a hidden worm segment',()=>{
-  const b=laterRound(17,4);
+  const b=laterRound(4,6);
   let passes=0;
   for(let i=0;i<1800;i++){
     b.step(1/60,kind=>{if(kind==='GROVE_CUT')passes++});
@@ -378,7 +390,7 @@ test('mounted charge launches and brakes independently of stride, grove holds un
   assert.notEqual(frameIndex({...grove,timer:.41}),frameIndex({...grove,timer:.1}));
 });
 test('completed snowball throws keep their last aim when the target disappears',()=>{
-  for(const [seed,map,start,id] of [[395,'RUINS',256,6],[448,'FOG',504,11]]){
+  for(const [seed,map,start,id] of [[395,'RUINS',256,6],[254,'FOG',510,10]]){
     const b=setup(seed,map,0,null,true,'CLEAR',false);
     b.start(0,0);
     simulate(b,start+1);
@@ -409,7 +421,7 @@ test('knockback cancels a snowball without replaying the previous release',()=>{
   assert.equal(yeti().recover,0);
 });
 test('blood sword challenges only its chosen enemy and stays visible through the retreat and guard',()=>{
-  const b=setup(8,'FOG',0,null,true,'CLEAR',false);
+  const b=setup(22,'FOG',0,null,true,'CLEAR',false);
   b.start(0,0);
   let frames=0,guard=false,cut=false;
   for(let i=0;i<390;i++){
@@ -427,20 +439,172 @@ test('blood sword challenges only its chosen enemy and stays visible through the
   assert.ok(frames>5&&guard&&cut);
 });
 
-test('overload keeps a continuous path through broken plates up to the last live turret',async()=>{
+test('overload connects surviving turrets and omits destroyed segments',async()=>{
   const {spinePath}=await import('../games/arc-mech-duel/six.mjs');
-  const b=laterRound(4,8);
+  const b=laterRound(49,5);
   simulate(b,460);
   const units=b.state().units;
   const head=units.find(u=>u.identity==='WORM');
   assert.ok(head.boost);
   const path=spinePath(head,units);
-  assert.deepEqual(path.map(u=>u.segment),[1,2,3,4,5,6,7,8]);
-  assert.equal(path[0].hp,0);
+  assert.deepEqual(path.map(u=>u.segment),[2,3,4,5,6,7,8]);
+  assert.ok(path[0].hp>0);
   assert.ok(path[1].hp>0);
-  assert.equal(spinePath(head,units.map(u=>u.segment===2?{...u,hp:0}:u)).length,8);
+  assert.equal(spinePath(head,units.map(u=>u.segment===2?{...u,hp:0}:u)).length,6);
   assert.ok(path[2].hp>0);
   const broken=units.map(u=>u.segment>=7?{...u,hp:0}:u);
   assert.equal(spinePath(head,broken).at(-1).segment,6);
   assert.equal(spinePath(head,broken.map(u=>({...u,hp:0}))).length,0);
+});
+
+test('six recruits use the tuned draft prices and opening stats after faction scaling',()=>{
+  const recruits=setup(1).catalog().flat().filter(u=>u.art>=32&&u.art<=34);
+  assert.deepEqual(Object.fromEntries(recruits.map(u=>[u.identity,[u.cost,u.maxHp,Number(u.attack.toFixed(3))]])),{
+    AQUA:[33,76,9.7],HAWK:[152,201,21.34],WORM:[350,658,24.735],
+    LANCE:[43,114,12.36],YETI:[160,375,38.11],BAMBOO:[370,437,21.887],
+  });
+});
+
+test('a lethal hit creates two vulnerable swordsmen who attack without replacing their owner',()=>{
+  const b=laterRound(101,6);
+  let triggers=0,injured=false,attacked=false,persisted=false;
+  const ids=new Set();
+  for(let i=0;i<1700;i++){
+    b.step(1/60,(kind,x,y,X,Y,life,t,v,s,a,r,id)=>{
+      if(kind==='SUBSTITUTE'&&life>.5)triggers++;
+      if(kind==='SWORD_ARC'&&ids.has(id))attacked=true;
+    });
+    const us=b.state().units;
+    for(const u of us.filter(u=>u.shadow)){
+      ids.add(u.id);
+      const source=us.find(owner=>owner.id===u.summonerId);
+      assert.ok(Math.abs(u.maxHp/source.maxHp-.14)<.003);
+      if(u.hp>0&&u.hp<1)injured=true;
+      if(u.hp)assert.ok(us.some(owner=>owner.id===u.summonerId&&owner.hp&&!owner.shadow));
+      if(i>=1400&&u.hp>0)persisted=true;
+    }
+  }
+  assert.equal(triggers,1);
+  assert.equal(ids.size,2);
+  assert.ok(injured&&attacked&&persisted);
+});
+
+test('the destroyer locks after the sweep, then fires and marks for three seconds',()=>{
+  const b=laterRound(49,5);
+  const head=()=>b.state().units.find(u=>u.identity==='WORM');
+  const events=simulate(b,228);
+  let prior;
+  for(let i=0;i<14;i++){
+    b.step(1/60,()=>{});
+    const h=head(),theta=h.mode==='RAY'?h.angle+.84*(1-h.timer/.28):h.angle;
+    if(prior!=null)assert.ok(Math.abs(Math.atan2(Math.sin(theta-prior),Math.cos(theta-prior)))<.15);
+    prior=theta;
+  }
+  assert.ok(events('RAY').length);
+  assert.equal(head().mode,'LOCK');
+  const shots=simulate(b,25)('PIERCE');
+  assert.equal(shots.length,1);
+  assert.ok(head().markedId!=null);
+  simulate(b,182);
+  assert.equal(head().markedId,undefined);
+});
+
+test('a close flame pulse pushes the hawk back without reversing its nozzle',()=>{
+  const b=fight(123);
+  simulate(b,188);
+  const hawk=()=>b.state().units.find(u=>u.id===2);
+  const h=hawk();
+  assert.equal(h.mode,'FIRE');
+  assert.equal(simulate(b,1)('RECOIL').length,1);
+  assert.equal(hawk().facing,h.facing);
+  assert.ok((hawk().x-h.x)*h.facing<-8);
+  assert.ok(simulate(b,235)('RECOIL').every(e=>e.owner!==h.id));
+});
+
+test('destroyer carries fractional feedback across small hits on its armor links',()=>{
+  const b=laterRound(8,4);
+  const loss=u=>Math.round((1-u.hp)*u.maxHp);
+  const hp=()=>b.state().units.find(u=>u.identity==='WORM');
+  const links=()=>b.state().units.filter(u=>u.identity==='LINK');
+  simulate(b,182);
+  assert.equal(links()[0].maxHp,168);
+  const before=loss(hp());
+  assert.equal(links().reduce((n,u)=>n+loss(u),0),7);
+  simulate(b,11);
+  assert.equal(links().reduce((n,u)=>n+loss(u),0),33);
+  assert.equal(loss(hp())-before,Math.floor(33*.24)-Math.floor(7*.24));
+});
+
+test('wine heals six times unless an incoming strike triggers an immediate counter',()=>{
+  const full=simulate(laterRound(50,8),1150);
+  const start=full('DRINK')[0];
+  assert.deepEqual(full('HEAL').filter(e=>e.i>start.i).map(e=>e.i-start.i),[30,60,90,120,150,180]);
+  const interrupted=simulate(laterRound(4,6),720);
+  const drink=interrupted('DRINK')[0],blink=interrupted('LEAF_STEP').find(e=>e.i===drink.i);
+  assert.ok(Math.hypot(blink.x-drink.x,blink.y-drink.y)>10);
+  assert.equal(interrupted('WINE_COUNTER').length,1);
+  const counter=interrupted('WINE_COUNTER')[0];
+  assert.ok(Math.hypot(counter.x-counter.tx,counter.y-counter.ty)<=14);
+  assert.ok(interrupted('LEAF_STEP').some(e=>e.i===counter.i&&e.tx===counter.x&&e.ty===counter.y));
+  assert.ok(Math.abs(counter.d-.35)<.001&&counter.i<drink.i+180);
+  assert.equal(interrupted('HEAL').filter(e=>e.i>drink.i).length,2);
+});
+
+test('live draft varies deployment, stays within budget and preserves paired packs',()=>{
+  const layouts=[new Set(),new Set()];
+  for(let seed=1;seed<=80;seed++){
+    const {teams,units}=liveSetup(seed).state();
+    for(const [side,t] of teams.entries()){
+      layouts[side].add(t.formation);
+      assert.ok(t.cost<=t.budget && t.budget-t.cost<=24);
+      assert.ok(t.roster.length<=3);
+      for(const group of t.roster)if(group.identity==='HORN_RABBIT')assert.equal(group.count%2,0);
+    }
+    for(const u of units.filter(u=>!u.phaseOut))assert.ok(u.y>=20&&u.y<=143);
+  }
+  for(const set of layouts)assert.deepEqual([...set].sort(),['ECHELON','LINE','SPLIT','WEDGE']);
+});
+
+test('ten-round drafts rotate tactics, reinforce against bamboo and allow mixed boss escorts',()=>{
+  for(const seed of [1,3]){
+    const b=liveSetup(seed,'COURTYARD',0,null,true,'CLEAR',false);
+    let previous;
+    for(let round=1;round<=10;round++){
+      const teams=b.state().teams;
+      for(const [side,team] of teams.entries()){
+        if(previous)assert.notEqual(team.formation,previous[side].formation);
+        assert.ok(team.roster.length<=3);
+        assert.ok(team.cost<=team.budget && team.budget-team.cost<=24);
+        for(const group of team.roster)if(group.identity==='HORN_RABBIT')assert.equal(group.count%2,0);
+      }
+      if(seed===1&&round===6){
+        assert.ok(teams[1].roster.some(x=>x.identity==='BAMBOO'));
+        assert.ok(teams[0].reinforcementCost>=65);
+      }
+      if(seed===3&&round===10){
+        assert.ok(teams.every(t=>t.roster.some(x=>x.tier===2)));
+        const escorts=teams.map(t=>t.roster.filter(x=>x.tier!==2).map(x=>x.name));
+        assert.ok(escorts[0].includes('界隙佣兵')&&escorts[0].length===2);
+        assert.ok(!escorts[1].includes('界隙佣兵'));
+      }
+      if(round===10)break;
+      previous=teams;
+      b.start(0,0);
+      for(let i=0;i<90&&b.state().phase==='FIGHT';i++)simulate(b,60);
+      assert.equal(b.state().phase,'SETTLED');
+      b.advance();
+    }
+  }
+});
+
+test('only a single victim receives one delayed grove echo after sheathing',async()=>{
+  const {handlesCue}=await import('../games/arc-mech-duel/six.mjs');
+  assert.ok(handlesCue('GROVE_ECHO','BAMBOO'));
+  const events=simulate(laterRound(70,10),1600);
+  const ends=events('SHEATHE_END'),echoes=events('GROVE_ECHO');
+  assert.equal(ends.length,2);
+  assert.equal(echoes.length,1);
+  assert.equal(echoes[0].owner,ends[1].owner);
+  assert.ok([9,10].includes(echoes[0].i-ends[1].i));
+  assert.equal(events('GROVE_CUT').length,12);
 });

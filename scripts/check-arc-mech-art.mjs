@@ -18,7 +18,7 @@ assert.equal(info.width,width*cols);
 assert.equal(info.height%height,0);
 await mkdir(output,{recursive:true});
 const report=[];
-const solidActors=new Set(['sunCast','sunRise','sunSeal','axeChop','axeRush','axeRam','moon']);
+const solidActors=new Set(['sunCast','sunRise','sunSeal','axeChop','axeRush','axeRam','moon','verdict','judgeCut','judgeVault','oath']);
 // Body-only clips. Separate particles and blade trails may intentionally float.
 function checkSilhouette(frame,label){
   const pixels=new Set();

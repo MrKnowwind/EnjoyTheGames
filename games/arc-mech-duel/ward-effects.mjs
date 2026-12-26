@@ -238,10 +238,48 @@ export function makeWardEffects(ctx, reduced) {
   }
 
   // A translucent field with separate rear and front passes keeps the body readable.
+  // Daybreak's two wing plates open around the wearer, leaving the sword hand clear.
+  const plume=[
+    '          13','         143','       13432','     1234321','   12344321 ','  13443211  ',
+    ' 134321  12 ','123211 1232 ','13211234321 ','1212343211  ','12343211    ',
+    '134321  12  ','1321123431  ','112343211   ',' 123211     ',' 121        '
+  ];
+  function dawnWard(unit,x,y,w,h,back,time){
+    const hit=reduced()?0:clamp(unit.hit/.13);
+    const colors=['','#552948','#ae5d38','#ffbf52',hit?'#fff':'#fff5bc'];
+    const glow=.5+.5*Math.sin(4*time);
+    ctx.save();ctx.translate(x,y);
+    if(back){
+      ellipse(0,0,w,h,'#ffb54535',3);
+      for(let i=0;i<12;i++){
+        const a=i*TAU/12;
+        ellipse(0,0,w,h,i%3?'#ffd7759e':'#fff5bf',i%3 ? .65 : 1.1,a+.035,a+.47);
+        diamond(w*Math.cos(a),h*Math.sin(a),.75,1.3,'#fff1a9');
+      }
+    }else{
+      ellipse(0,h*.78,w*.84,h*.18,'#e49841aa',.8,0,PI);
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(side,1);
+        ctx.translate(w*.88,-1-glow);
+        for(let j=0;j<plume.length;j++)for(let i=0;i<12;i++){
+          const color=colors[plume[j][i]];
+          if(color){ctx.fillStyle=color;ctx.fillRect(i*.65-1,j*.75-9,.7,.8)}
+        }
+        diamond(0,0,3,6,'#70344c','#ffc655');
+        diamond(0,0,1.5,3.8,'#ffe898',cream);
+        for(let i=0;i<3;i++){
+          const p=(time*.55+i/3)%1;
+          ctx.fillStyle='#ffeabb';ctx.fillRect(2+i*1.5,-3-p*h*.7,1,1.5);
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   function bossWard(unit,x,y,w,h,back,time) {
     const art=unit.shieldArt;
-    const heavy=art==='QUAKE', judge=art==='EXECUTE';
-    const solar=judge||art==='WILDFIRE', moon=art==='BLOODAXE';
+    const heavy=art==='QUAKE';
+    const solar=art==='WILDFIRE', moon=art==='BLOODAXE';
     const [deep,mid,light]=solar?['#984722','#ffae47','#fff6bf']:
       moon?['#7b174a','#ff608e','#ffe9dc']:unit.side?['#542494','#b578ff','#f8deff']:
       heavy?['#2f5079','#ffb554','#fff4d2']:['#185091','#50dafa','#ebffff'];
@@ -253,7 +291,7 @@ export function makeWardEffects(ctx, reduced) {
       diamond(px,py,r,r*1.6,deep,mid);
       diamond(px,py,r*.52,r,light,light);
     };
-    if(heavy||judge||moon) {
+    if(heavy||moon) {
       const field=ctx.createRadialGradient(0,0,.12,0,0,1);
       field.addColorStop(0,deep+'00');
       field.addColorStop(.76,mid+'0b');
@@ -307,6 +345,10 @@ export function makeWardEffects(ctx, reduced) {
     const phase=reduced()?0:time;
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
+    if(unit.barrier>0&&(art==='DAWN'||art==='EXECUTE')){
+      dawnWard(unit,x,cy,rx,ry,back,phase);
+      ctx.restore();return;
+    }
     const boss=unit.tier===2 && art===unit.identity && art!=='BULWARK';
     if (unit.barrier>0 && boss) bossWard(unit,x,cy,rx,ry,back,phase);
     const custom=unit.barrier>0 && (boss || ((!reduced() || art==='BULWARK') && facets(ctx,unit,x,cy,rx,ry,back,phase)));
@@ -350,18 +392,9 @@ export function makeWardEffects(ctx, reduced) {
         }
       } else if(art==='ROSE_GUARD') {
         petals(x,cy+ry*.18,rx*1.15,ry,back,phase);
-      } else if(art==='GRIFFIN'||art==='DAWN') {
-        if(!back) wings(x,cy,rx,ry,phase,art==='DAWN');
-        else ellipse(x,cy,rx,ry*.79,art==='DAWN'?'#ffdd9166':'#d7c1ff70',1,PI,TAU);
-      } else if(art==='EXECUTE') {
-        if(!back) {
-          for(const d of [-1,1]) {
-            const px=x+d*rx;
-            diamond(px,cy,3,ry*.73,'#92442c74',gold);
-            line(px-4,cy-3,px+4,cy-3,cream,1.4);
-          }
-        }
-        ellipse(x,cy+ry*.52,rx,ry*.25,'#ffd482a8',1,back?PI:0,back?TAU:PI);
+      } else if(art==='GRIFFIN') {
+        if(!back) wings(x,cy,rx,ry,phase,false);
+        else ellipse(x,cy,rx,ry*.79,'#d7c1ff70',1,PI,TAU);
       } else {
         const drawWard=art==='RIME_GUARD'?frostWard:roundWard;
         drawWard(x,cy,Math.max(rx,ry*.89),ry,back,phase);
