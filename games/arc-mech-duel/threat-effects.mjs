@@ -507,12 +507,6 @@ export function makeThreatEffects(ctx,reduced) {
       const d=Math.sign(x-toX)||1;
       for(let i=0;i<3;i++) line(x+d*i*3,y-4-i*5,x+d*(8+i*3)*p,y-18-i*6-p*10,'#f3a6ba',1.6);
       scatter(x,y-10,7,17,t,'#ffd1ce',seed);
-    } else if (talent==='BLOOD_RAM' && kind==='SIGNATURE') {
-      const dx=toX-x,dy=toY-y;
-      for(let i=0;i<5;i++) {
-        const v=clamp(p-i*.11),px=x+dx*v,py=y+dy*v;
-        line(px-dx*.17,py-dy*.17-8-i,px,py-7-i,'#eb85a7',Math.max(1,2.2-.23*i));
-      }
     }
   }
 

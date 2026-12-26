@@ -619,3 +619,41 @@ test('overload uses the charged spine alone, without a generic radial burst',asy
   const ctx={save(){},restore(){}};
   for(const reduced of [false,true])effect(ctx,{kind:'OVERLOAD_RUN',actorId:1,age:.1,duration:.65},false,[{id:1,identity:'WORM',boost:true}],reduced);
 });
+
+test('blood axe replaces generic trails while unrelated swings and charge warnings remain',async()=>{
+  const {bloodFx}=await import('../games/arc-mech-duel/six.mjs');
+  for(const kind of ['SWING','SIGNATURE','DASH','WINDUP','RAGE']){
+    assert.ok(bloodFx({}, {kind,talent:'BLOODAXE'},kind!=='DASH',false));
+    assert.ok(!bloodFx({}, {kind,talent:'ASH_WHEEL'},true,false));
+  }
+  assert.ok(!bloodFx({}, {kind:'BOSS_SKILL',talent:'BLOOD_RAM'},true,false));
+});
+
+test('priest gait keeps the staff planted on the same column as the hand',async t=>{
+  const {spriteMotion}=await import('../games/arc-mech-duel/sprite-motion.mjs');
+  const saved=globalThis.document;
+  t.after(()=>{if(saved===undefined)delete globalThis.document;else globalThis.document=saved});
+  globalThis.document={createElement(){
+    const draws=[];
+    return {draws,getContext:()=>({drawImage:(...args)=>draws.push(args),clearRect(){}})};
+  }};
+  const {walk}=spriteMotion({},10);
+  assert.equal(walk.length,12);
+  for(const {draws} of walk){
+    const upper=draws[0],staff=draws.filter(a=>a[1]===57);
+    assert.equal(staff[0][6],upper[6]+upper[4]);
+    assert.equal(staff.at(-1)[6],77);
+    for(const [i,row] of staff.entries()){
+      assert.equal(row[6],staff[0][6]+i);
+      assert.equal(row[5]-row[1],upper[5]);
+    }
+  }
+});
+
+test('status overlays stop drawing on death, concealment or expiry',async()=>{
+  const {battleStatus}=await import('../games/arc-mech-duel/six.mjs');
+  const active={identity:'BLOODAXE',enraged:true,burning:true,magTime:1};
+  for(const u of [{...active,hp:0},{...active,hp:1,hidden:true},{hp:1,magTime:0}]){
+    for(const back of [true,false])battleStatus({},u,30,30,25,2,false,back);
+  }
+});

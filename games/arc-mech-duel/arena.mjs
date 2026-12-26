@@ -1,10 +1,10 @@
-import {restraint, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.10';
+import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.2.4';
-import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=reserve-units';
-import {makeWardEffects} from './ward-effects.mjs?v=1.3.10';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.3.7';
+import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
+import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.3.11';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.2.4';
@@ -462,7 +462,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
       art=sixPose(deploying||dash||charge?{...unit,deploy:deploying,dashAge:dash?.age,launchAge:charge?.age}:unit,time,walking,travel,reduced);
     }else if(gesture)art=gesture;
-    else if(!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
+    else if(unit.identity!=='WILDFIRE'&&!featured&&!reduced&&(!march||customFall(unit)))art=batchPose(unit,pose,art,effects,time,walking,pace,unitWarnings);const direction=unit.grip?.x??unit.flightToX??
       (action?.kind==='BLOOD_CUT'?action.x:
         action?.talent==='DEVOUR'||action?.kind==='SHREDDER_VOLLEY'&&action.age<.16?action.toX:null);
     const worm=unit.identity==='WORM'&&unit.hp>0;
@@ -527,6 +527,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
       swordEchoes.set(unit.id,history);
     }
+    if(formation>.92)battleStatus(ctx,unit,drawX,drawY,size,effectTime,reduced,true,(bounds.bottom-bounds.top+1)*fit);
     grounding(ctx,art,anchor,fit,drawX,y+(bud?.dy??0),facing,lift,reduced?0:time,terrainName);
     if (takeoff) ctx.globalAlpha*=clamp01((.22-unit.swordProgress)/.05);
     ctx.translate(Math.round(drawX*2)/2,Math.round((drawY+(reduced||customFall(unit)?0:unit.fall*15))*2)/2);
@@ -604,7 +605,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         return;
       }
       reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
-      reserve.unitStatus(unit,x,drawY,size,effectTime);restraint(ctx,unit,x,drawY,size,effectTime,reduced);
+      reserve.unitStatus(unit,x,drawY,size,effectTime);battleStatus(ctx,unit,drawX,drawY,size,effectTime,reduced,false,(bounds.bottom-bounds.top+1)*fit);
       if(unit.identity==='CAPACITOR'){
         const pulse=reduced?0:Math.sin(time*6);
         ctx.save();
@@ -617,11 +618,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         fill(x+Math.sin(phase)*6-1,drawY-8+Math.cos(phase)*2,3,1,'#bdffff');
       }
       if(unit.sprinting&&walking) for(let i=0;i<3;i++) fill(x-facing*(10+i*2)-5,drawY-5-i*4,9,1,'#dbafffaa');
-      for(const effect of ['burning','poisoned']) if(unit[effect]){
-        const flame=effect==='burning';
+      if(unit.poisoned){
         for(let i=0;i<4;i++){
           const p=((reduced?0:time*1.4)+i*.25)%1;
-          fill(x+(flame?-1:1)*(5+Math.sin(i*4+p*4)*3),drawY-3-p*16,2,flame?4:2,flame?(i%2?'#ff7347':'#ffdc63'):'#78ff8a');
+          fill(x+5+Math.sin(i*4+p*4)*3,drawY-3-p*16,2,2,'#78ff8a');
         }
       }
     }
@@ -648,7 +648,14 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       const origin=snap(x-width/2);
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
       meterRect(origin-.5,y+3,width+1,(hasEnergy?5:3)+extraHeight,'#211525');
-      const healthTone=unit.form===2?'#ffb377':unit.tier===2?white:tint;
+      const bloodRage=unit.identity==='BLOODAXE'&&unit.enraged;
+      if(bloodRage)for(const side of [-1,1]){
+        const tip=x+side*(width*.5+1);
+        meterRect(tip-1,y+3,2,5,'#961436');
+        meterRect(tip-1,y+4,2,2,'#ff474b');
+        meterRect(tip+side*1.5-.5,y+3,1,2,'#ffb075');
+      }
+      const healthTone=bloodRage?'#ff8469':unit.form===2?'#ffb377':unit.tier===2?white:tint;
       const hp=unit.hp*unit.maxHp;
       const row=snap(y+4);
       const layoutKey=unit.maxHp*2+Number(boss);
@@ -753,6 +760,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return true;
   }
   function paintEffect(fx,back,units) {
+    if(bloodFx(ctx,fx,back,reducedMotion.matches))return;
     bossEffect(ctx,fx,back,units,reducedMotion.matches);
     if(sixCue(fx.kind,fx.talent))return sixEffect(ctx,fx,back,units,reducedMotion.matches);
     if(fx.kind==='CAST'&&(fx.talent==='CENTAUR'||fx.talent==='GRAPPLE'))return;

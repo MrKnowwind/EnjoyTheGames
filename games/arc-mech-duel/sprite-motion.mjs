@@ -138,7 +138,44 @@ function connectedStrike(sprite,id,power) {
   });
 }
 
+// The priest's staff runs through the old waist cut. Keep everything above the
+// sash rigid, with separate cloth, boot and staff tracks below it.
+function priestStride(sprite) {
+  // body lift, staff-side lean, trailing cloak, left step, right step, hem sway
+  const poses=[
+    [0,0,-2,-3,3,0],[1,0,-2,-2,2,-1],[1,1,-1,-1,1,-1],
+    [2,1,0,0,0,-2],[2,1,1,1,-1,-1],[1,0,1,2,-2,0],
+    [0,0,2,3,-3,1],[1,0,2,2,-2,1],[1,1,1,1,-1,2],
+    [2,1,0,0,0,1],[2,1,-1,-1,1,1],[1,0,-2,-2,2,0]
+  ];
+  return poses.map(([lift,lean,cloak,left,right,sway],frame)=>compose(ctx=>{
+    ctx.drawImage(sprite,0,0,88,57,lean,-lift,88,57);
+    // Inverse sampling keeps a continuous painted row through the belt and knees.
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    for(let y=57-lift;y<78;y++){
+      const v=clamp((y+lift-57)/19);
+      const row=Math.round(y+lift*(1-v));
+      const cloth=lean+Math.round(cloak*v);
+      const panel=lean+Math.round(sway*v);
+      const foot=Math.round(2*clamp((row-69)/6)*Math.sin(frame*Math.PI/6)**2);
+      const strip=(from,to,dx,up=0)=>{
+        const sy=row+up;
+        if(sy<78)ctx.drawImage(sprite,from,sy,to-from,1,from+dx,y,to-from,1);
+      };
+      // Dark fold under the tabard bridges the two moving soles.
+      strip(7,57,lean);
+      if(row>=70)ctx.clearRect(23,y,34,1);
+      strip(7,26,cloth);
+      strip(25,42,Math.round(left*v),frame<6?foot:0);
+      strip(47,57,Math.round(right*v),frame>=6?foot:0);
+      strip(38,54,panel);
+      strip(57,70,lean);
+    }
+  }));
+}
+
 export function spriteMotion(sprite,id) {
+  if(id===10)return {flying:false,gait:19,walk:priestStride(sprite),strikes:null};
   const gait=id===30?13:id===36?12:hover.has(id)?23:wheels.has(id)?19:16;
   return {
     flying:hover.has(id),
