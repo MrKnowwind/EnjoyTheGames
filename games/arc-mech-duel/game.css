@@ -1179,40 +1179,14 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 
 
 #item-drawer {min-width:0}
-#item-drawer :is(#item-bar,.item-slot,.item-count) {border-radius:0}
+#item-bar,#item-bar :is(.item-slot,.item-count) {border-radius:0}
 #drawer-toggle {display:none}
 @media (orientation:landscape) {
   #item-drawer {
-    position:absolute; z-index:7; bottom:max(2px,env(safe-area-inset-bottom)); left:50%;
+    position:absolute; z-index:7; bottom:env(safe-area-inset-bottom); left:50%;
     translate:-50% 0; width:max-content; max-width:96vw;
     display:grid; justify-items:center;
   }
-  #drawer-toggle {
-    display:flex;align-items:center;justify-content:center;gap:9px;
-    min-height:30px; padding:3px 17px; font-size:12px;
-    background:#101428c9; color:#ffdda6; border:1px solid #caa97599;
-    border-radius:10px 10px 0 0;clip-path:none;
-  }
-  #drawer-toggle::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-  #item-drawer.folded #drawer-toggle::after {transform:translateY(2px) rotate(225deg)}
-  #item-drawer.folded #item-bar {display:none}
-  #item-bar {padding:4px 8px;gap:5px;border-radius:12px;border:1px solid #d7b88b80;
-    background:linear-gradient(110deg,#121933ad,#291e36ac);box-shadow:0 0 15px #05071662}
-  #item-bar .item-slot {flex:0 0 clamp(46px,7dvh,64px);height:clamp(46px,7dvh,64px);background:#20183077;border-width:1px;gap:1px;padding:1px;font-size:10px}
-  #item-bar .shop-item-icon {width:clamp(21px,3.5dvh,32px);height:clamp(21px,3.5dvh,32px)}
-  #item-bar .item-count {bottom:1px;right:1px}
-  #item-bar .item-slot[data-empty]::before {background:#0a0b1e45}
-  #item-bar .item-recharge {padding:0}
-}
-@media (orientation:landscape) and (max-height:490px) {
-  #item-bar .item-slot > span {display:none}
-  #item-bar .item-slot {height:38px;flex-basis:38px;min-height:38px}
-  #item-bar {padding:2px;gap:2px}
-  #drawer-toggle {min-height:27px; padding:2px 12px}
-}
-@media (orientation:landscape) and (prefers-reduced-motion:no-preference) {
-  #item-drawer:not(.folded) #item-bar {animation:tray-open .18s ease-out}
-  @keyframes tray-open {from{opacity:0;transform:translateY(12px)}}
 }
 
 /* The playfield has its own native pixel grid. Scale only the interface. */
@@ -1250,28 +1224,6 @@ main:has(#game:not([hidden])) {
   #game .health-track {height:8px}
   #game .battle-hud b {font-size:16px}
 
-  #item-drawer #drawer-toggle {
-    background:#281f34f5;color:#ffe5ad;
-    border:1px solid #b18d63;border-bottom:0;
-    font-size:13px;letter-spacing:.08em;padding-inline:18px;min-height:31px;
-    box-shadow:inset 0 2px #ffda9029;
-    clip-path:none;
-  }
-  #item-drawer #item-bar {
-    padding:6px 10px;gap:6px;border-radius:5px;
-    border:1px solid #bc965f;
-    background:#1d192fdf;
-    box-shadow:inset 0 0 0 2px #141124,inset 0 0 0 3px #b9a07956,0 3px #08061799;
-  }
-  #item-bar .item-slot {
-    border:1px solid #cca571;border-radius:3px;gap:2px;
-    background:#433347c9;
-    box-shadow:inset 0 3px #fce3a444,inset 0 -4px #171125;
-    color:#ffe5b3;font-size:11px;
-  }
-  #item-bar .item-slot:enabled:hover {border-color:#ffeabb;box-shadow:inset 0 0 12px #ecab5255}
-  #item-bar .item-slot[data-empty] {background:#191628;opacity:.62}
-  #item-bar .item-count {border-radius:1px;background:#101021ed;color:#fff1b3}
 
 }
 /* The draft and the expanded board share the same HUD. */
@@ -1430,12 +1382,12 @@ main:has(#game:not([hidden])) {
   .action-dock.tucked > :not(.pull) {visibility:hidden}
   #game:not([data-phase=scout]) #fold-stake {display:none}
   @media (prefers-reduced-motion:no-preference) {
-    .flank,.action-dock {transition:translate .24s ease-out}
+    .flank,.action-dock {transition:translate .22s ease-out}
     @starting-style {
-      #game[data-phase=fight] .flank.tucked {translate:0 0}
-      #game[data-phase=fight] .flank.tucked .team {visibility:visible}
+      #game[data-phase=fight] .battle-entry.tucked {translate:0 0}
+      #game[data-phase=fight] .battle-entry.tucked .team {visibility:visible}
     }
-    .flank.tucked .team,.action-dock.tucked > :not(.pull) {transition:visibility .24s}
+    .flank.tucked .team,.action-dock.tucked > :not(.pull) {transition:visibility .22s}
   }
 }
 @media (orientation:landscape) and (max-height:480px) {
@@ -1558,7 +1510,6 @@ dialog #tutorial-guide {font-size:.875rem}
 }
 #verdict {box-shadow:inset 0 0 0 3px #171323,inset 0 0 0 4px #d0aa6c66,0 6px 20px #0d091d99}
 #game .pull {box-shadow:inset 0 0 0 2px #0b0e20,inset 0 0 0 3px #d5bc8954,inset 0 5px #fff1}
-#item-drawer #drawer-toggle {min-height:36px}
 @media (orientation:landscape) {
   #game .flank .pull {width:36px;height:60px}
   #game #fold-stake {width:90px;height:32px}
@@ -1587,27 +1538,6 @@ dialog #tutorial-guide {font-size:.875rem}
 
 /* Compact inventory and faction tabs */
 @media (orientation:landscape) {
-  #item-drawer #drawer-toggle {
-    width:58px;height:25px;min-height:25px;padding:0;display:grid;place-items:center;
-    color:#ffe2a1;background:#30253b;border:1px solid #d3a36a;border-radius:6px 6px 0 0;
-    box-shadow:inset 0 0 0 2px #0c1024,inset 0 0 0 3px #fff2;
-  }
-  #item-drawer #drawer-toggle::after {
-    width:16px;height:9px;border:0;background:currentColor;transform:none;
-    clip-path:polygon(0 0,23% 0,50% 52%,77% 0,100% 0,100% 32%,55% 100%,45% 100%,0 32%);
-  }
-  #item-drawer.folded #drawer-toggle::after {transform:rotate(180deg)}
-  #item-drawer #item-bar {
-    padding:5px 7px;gap:4px;background:#141325ed;border:1px solid #c09b6e;
-    box-shadow:inset 0 0 0 2px #090c1c,inset 0 0 0 3px #96765577;
-  }
-  #item-bar .item-slot {
-    background:linear-gradient(#493954,#26213a);border-color:#88728a;
-    box-shadow:inset 0 2px #ffd59f40,inset 0 -3px #131021;
-  }
-  #item-bar .item-count {padding:0 2px;color:#ffe1a2;line-height:12px;font-size:10px}
-  #item-bar .item-slot > span {display:none}
-  #item-bar .shop-item-icon {width:26px;height:26px;translate:0 -4px}
   #game .flank .team {
     background:linear-gradient(110deg,var(--plate),#151425 75%);border-color:var(--tint);
     box-shadow:inset 0 0 0 2px #0b0d20,inset 0 0 0 3px #ffffff24;
@@ -1616,9 +1546,78 @@ dialog #tutorial-guide {font-size:.875rem}
   #game .flank .roster li {background:#0e102280;border-bottom:1px solid #ffffff18}
   #game .flank .support[aria-pressed=false] {color:var(--tint);border-color:var(--tint)}
 }
-@media (orientation:landscape) and (max-height:490px) {
-  #item-bar .item-slot {height:42px;flex-basis:42px}
-  #item-bar .shop-item-icon {width:23px;height:23px;translate:0 -5px}
-}
 
 #item-bar img.shop-item-icon {display:block;object-fit:contain;background-image:none;align-self:center;justify-self:center}
+
+/* The bubbles travel from the mouth of the bag to an arc above it. */
+@media (orientation:landscape) {
+  #game::after {
+    content:"";position:fixed;inset:0;z-index:10;background:rgb(10 12 16 / 52%);
+    opacity:0;pointer-events:none;
+  }
+  #game:has(#drawer-toggle[aria-expanded=true])::after {opacity:1;pointer-events:auto}
+  #item-drawer {--orb:clamp(46px,min(14vw,17dvh),70px);z-index:11}
+  #drawer-toggle {
+    display:block;position:relative;width:clamp(108px,34dvh,138px);height:46px;padding:0;
+    border:0;background:none;box-shadow:none;clip-path:none;
+    filter:drop-shadow(0 2px 2px #08071a);
+  }
+  #drawer-toggle svg {position:absolute;bottom:0;left:0;width:100%;overflow:visible}
+  #drawer-toggle::before {
+    content:"";position:absolute;inset:100% 2% auto;height:env(safe-area-inset-bottom);
+    background:#693336;border-inline:2px solid #171021;
+  }
+  #drawer-toggle b,#pack-items .item-count {
+    position:absolute;bottom:0;right:-5px;z-index:1;padding:1px 4px;
+    border:1px solid #dfac64;border-radius:8px;background:#1a1328;color:#fff2bb;
+    font:800 12px/1.15 ui-monospace,monospace;
+  }
+  #drawer-toggle b {right:-6px;bottom:4px}
+  .pack-lid {transform-origin:48px 10px}
+  #drawer-toggle[aria-expanded=true] .pack-lid {transform:scaleY(-.68)}
+  #drawer-toggle[aria-expanded=true] svg {filter:drop-shadow(0 -4px 6px #ffb53f99)}
+  #pack-items {
+    position:absolute;bottom:43px;left:50%;width:0;height:0;
+  }
+  #pack-items .item-slot {
+    --x:calc(var(--offset) * (var(--orb) + 14px));
+    --y:calc(var(--orb) * (-1.42 + .15 * var(--offset) * var(--offset)));
+    position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;
+    width:var(--orb);height:var(--orb);padding:0;place-content:center;
+    border-radius:50%;border:2px solid #a6ecff;
+    background:radial-gradient(ellipse 16% 7% at 30% 13%,#fff9e1 10%,transparent 95%),
+      radial-gradient(circle at 46% 38%,#304367ec 24%,#1a173def 57%,#7160ab 79%,#bcf8ff);
+    box-shadow:0 0 0 2px #17122b,0 4px 7px #09071bbb,0 0 14px #71dfff80,
+      inset 1px 2px 5px #98eaffcc,inset -2px -3px 5px #e0a8ff99;
+  }
+  #pack-items .item-slot > span {display:none}
+  #pack-items .item-count {bottom:-4px;right:-2px}
+  #pack-items .item-slot::before {
+    content:"";position:absolute;left:17%;top:12%;width:17%;height:8%;rotate:-32deg;
+    background:#fff9;border-radius:50%;pointer-events:none;
+  }
+  #pack-items .shop-item-icon {
+    width:calc(var(--orb) * .64);height:auto;image-rendering:pixelated;
+    background:none;filter:drop-shadow(0 2px #16112b);
+  }
+  #pack-items .item-slot:is(.guided,:enabled:hover,:focus-visible) {
+    border-color:#fff4b3;box-shadow:0 0 0 2px #734727,0 0 16px #ffc057,inset 0 0 14px #ffad43;
+  }
+  #pack-items .item-recharge:not([hidden]) {border-radius:50%;background:#110f24ce;padding:0;font-size:15px}
+  #pack-items .item-slot:disabled {border-color:#a49abf}
+}
+@media (orientation:landscape) and (prefers-reduced-motion:no-preference) {
+  #drawer-toggle {animation:pack-rise .24s .16s ease-out backwards}
+  #game::after {transition:opacity .16s ease-out}
+  .pack-lid {transition:transform .22s cubic-bezier(.22,.9,.32,1.2)}
+  #pack-items .item-slot {
+    animation:pack-pop .36s calc(.12s + var(--delay)) cubic-bezier(.2,.78,.3,1.14) backwards;
+  }
+  @keyframes pack-rise {from {transform:translateY(100%);opacity:0}}
+  @keyframes pack-pop {
+    from {transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y))) scale(.15);opacity:0}
+    40% {opacity:1}
+    74% {transform:translateY(-5px) scale(1.06)}
+    to {transform:none}
+  }
+}

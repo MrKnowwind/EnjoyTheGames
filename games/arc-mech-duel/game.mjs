@@ -386,22 +386,44 @@ function bindPanel(button,label,open) {
 const stakePull=byId('fold-stake');
 bindPanel(stakePull,'下注栏',true);
 const drawer=byId('item-drawer'), drawerToggle=byId('drawer-toggle');
-const drawerKey='arc-mech-duel:drawer';
-let folded=false;
-try { folded=localStorage.getItem(drawerKey)==='closed'; } catch {}
-function syncDrawer() {
-  const closed=landscape.matches && folded && tutorial?.round!==3;
-  drawerToggle.setAttribute('aria-expanded',String(!closed));
-  drawerToggle.title=closed?'展开道具':'收起道具';
-  drawerToggle.setAttribute('aria-label',drawerToggle.title);
-  drawer.classList.toggle('folded',closed);
+const pack=byId('pack-items');
+const packSpeed=.05;
+let slowedTime=0;
+
+function setPack(open) {
+  if (open!==pack.hidden) return;
+  pack.hidden=!open;
+  drawerToggle.setAttribute('aria-expanded',String(open));
+  drawerToggle.setAttribute('aria-label',open?'收起战术背包':'打开战术背包，共 '+state.items.length+' 件道具');
+  if (open) {
+    fillItems(pack,true);
+    tutorialOverlay.hide();
+    delete game.dataset.tutorial;
+    queue();
+  } else {
+    pack.replaceChildren();
+    drawerToggle.focus({preventScroll:true});
+    if (landscape.matches) renderTutorial();
+  }
 }
-drawerToggle.onclick=()=>{
-  folded=!folded;
-  try { localStorage.setItem(drawerKey,folded?'closed':'open'); } catch {}
-  syncDrawer();
-};
-landscape.addEventListener('change',syncDrawer);
+drawerToggle.onclick=()=>setPack(pack.hidden);
+document.addEventListener('click',event=>{
+  if (pack.hidden || drawer.contains(event.target)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  setPack(false);
+},true);
+document.addEventListener('keydown',event=>{
+  if (!pack.hidden && event.key==='Escape') {
+    event.preventDefault();
+    setPack(false);
+  }
+});
+landscape.addEventListener('change',()=>{
+  if (!state) return;
+  updateItemBar();
+  renderTutorial();
+});
 const alert = byId('arena-alert');
 const clock = byId('clock');
 const weatherButton = byId('weather');
@@ -521,7 +543,7 @@ function showShop(page=0) {
   if (tutorial?.round===3) renderTutorial();
 }
 
-// Decode before combat, even if the drawer is initially folded.
+// Decode before combat so the first backpack opening has all its icons.
 const trayIcons=Object.fromEntries(Object.entries({
   AIRSTRIKE:'item-airstrike', SPOTLIGHT:'item-spotlight', LIFE_MIST:'item-life-mist',
   SUPPLY_DROP:'icon-supply-drop', PIGGY_BANK:'icon-piggy-bank'
@@ -563,9 +585,9 @@ function makeItemSlot(key,name,interactive=false) {
   return slot;
 }
 
-function updateCooldowns() {
-  if (itemBar.hidden) return;
-  for (const slot of itemBar.children) {
+function updateCooldowns(tray=itemBar) {
+  if (tray.hidden) return;
+  for (const slot of tray.children) {
     const timer=slot.lastElementChild;
     const cooldown=state.cooldowns[slot.dataset.item];
     if (cooldown) {
@@ -587,16 +609,28 @@ function updateCooldowns() {
 }
 
 function updateItemBar() {
-  const fighting=state.phase==='FIGHT';
-  drawer.hidden=itemBar.hidden=!fighting || !showBattleItems;
-  drawerToggle.hidden=tutorial?.round===3;
-  syncDrawer();
-  if (itemBar.hidden) {
-    itemBar.replaceChildren();
-    return;
-  }
-  itemBar.replaceChildren(...Object.entries(battleItems).map(([key,[name,description]])=>{
+  setPack(false);
+  const packed=landscape.matches;
+  drawer.hidden=state.phase!=='FIGHT' || !(packed?state.items.length:showBattleItems);
+  itemBar.hidden=drawer.hidden || packed;
+  itemBar.replaceChildren();
+  if (drawer.hidden) return;
+  if (packed) {
+    drawerToggle.querySelector('b').textContent='×'+state.items.length;
+    drawerToggle.setAttribute('aria-label','打开战术背包，共 '+state.items.length+' 件道具');
+  } else fillItems(itemBar,false);
+}
+
+function fillItems(tray,packed) {
+  const items=Object.keys(battleItems).filter(key=>!packed || state.items.includes(key));
+  tray.replaceChildren(...items.map((key,i)=>{
+    const [name,description]=battleItems[key];
     const button=makeItemSlot(key,name,true);
+    if (packed) {
+      button.style.setProperty('--offset',i-(items.length-1)/2);
+      button.style.setProperty('--delay',i*35+'ms');
+      if (game.dataset.tutorial==='item' && key===tutorialItem) button.classList.add('guided');
+    }
     button.title=description;
     button.onclick=()=>{
       const index=state.items.indexOf(key);
@@ -608,7 +642,7 @@ function updateItemBar() {
     };
     return button;
   }));
-  updateCooldowns();
+  updateCooldowns(tray);
 }
 
 const wheelLabels=['随机道具 ×1','印章 ×5','空','印章 ×15','随机道具 ×3','印章 ×10','印章 ×666'];
@@ -995,7 +1029,7 @@ function showHelp() {
       tips:[
         ['看天气','点计时器下的图标，查看天气和事件。'],
         ['拿印章','猜中得印章，连胜翻倍，单轮最多 64 枚。可用印章买道具。'],
-        ['用道具','开战后点道具使用，效果影响双方。冷却后可再用。']
+        ['用道具',landscape.matches?'点底部背包减速选用，效果影响双方。':'开战后点道具使用，效果影响双方。冷却后可再用。']
       ]
     }
   ];
@@ -1105,7 +1139,7 @@ function maybeShowTutorial() {
 }
 
 function tutorialCue() {
-  if (!tutorial) return null;
+  if (!tutorial || !pack.hidden) return null;
   const controls=(selector,root=game)=>Array.from(root.querySelectorAll(selector));
   if (dialog.open) {
     if (dialog.dataset.view!=='shop' || state.phase!=='SCOUT' || tutorial.round!==3 || tutorial.openedShop) return null;
@@ -1114,15 +1148,18 @@ function tutorialCue() {
     if (!flightReady && buy) {
       return ['buy',[buy],'用 '+state.itemCost+' 枚印章购买空袭。轰炸会随机落在战场上，双方都可能受伤。',dialog,[buy.closest('article')]];
     }
-    const text=flightReady?'空袭已在道具栏。关闭商店，开战后就能使用。':
+    const text=flightReady?'已获得空袭。关闭商店，开战后就能使用。':
       '攒够 '+state.itemCost+' 枚印章后就能购买空袭。关闭商店，继续这一轮。';
     return ['close-shop',[content.querySelector('.shop-close')],text,dialog];
   }
   if (state.phase==='FIGHT') {
     const airstrike=tutorial.round===3 && state.time>=airstrikeTutorialAt &&
-      itemBar.querySelector('button[data-item="'+tutorialItem+'"]:not(:disabled)');
+      state.items.includes(tutorialItem) && !state.cooldowns[tutorialItem];
+    if (airstrike && landscape.matches) {
+      return ['item',[drawerToggle],'战斗已暂缓。打开战术背包，选择「空袭」。'];
+    }
     if (airstrike) {
-      return ['item',[airstrike],'战斗已暂缓。点亮着的「空袭」道具格，召来轰炸机。'];
+      return ['item',[itemBar.querySelector('button[data-item="'+tutorialItem+'"]')],'战斗已暂缓。点亮着的「空袭」道具格，召来轰炸机。'];
     }
     return tutorial.resumed?['speed',[speedButton],'点这里切换观战速度。']:null;
   }
@@ -1170,7 +1207,7 @@ function renderTutorial() {
     roster:'左右阵容栏可用箭头收放。点单位卡查看属性和技能。',
     faction:'在左右阵容栏选择支持的一方。开战后自动收起，仍可从两侧拉出查看。',
     stake:'在下方选择投入比例。猜中返还两倍投入（含本金），平局退回本金。',
-    start:'锁定后自动交战，底栏切换为已携带的道具。'
+    start:'锁定后自动交战。携带道具时，点底部背包可减速选用。'
   };
   const guide=landscape.matches && state.chips && hints[step] || text;
   tutorialOverlay.show('新手引导 · 第 '+tutorial.round+' 轮',guide,controls,container,regions);
@@ -1541,6 +1578,7 @@ function update() {
     const button=document.createElement('button');
     const key=side?'magic':'tech';
     flank.className='flank '+key+'-flank';
+    if (opening) flank.classList.add('battle-entry');
     card.id='list-'+key;
     button.id='fold-'+key;
     button.className='pull';
@@ -1638,7 +1676,7 @@ function paint() {
     alert.textContent = zone?'双方攻击提升':'';
   }
   if (gate?.opened) gate.needsTerrain=true;
-  else arena.draw(state,performance.now()/1000);
+  else arena.draw(state,performance.now()/1000-slowedTime);
   const casts = arena.casts;
   for (const [cast, row] of calloutRows) {
     if (!casts.includes(cast)) {
@@ -1715,7 +1753,9 @@ function step(now) {
   }
   const wasMarching=arena.marching;
   const wasStopped=arena.stopped;
-  arena.tick(dt);
+  const elapsed=pack.hidden?dt:dt*packSpeed;
+  slowedTime+=dt-elapsed;
+  arena.tick(elapsed);
   if (wasMarching && !arena.marching) {
     if (advancing) { nextMatch(); return; }
     syncFight();
@@ -1729,7 +1769,7 @@ function step(now) {
     return;
   }
   const previousPhase=state.phase, previousTime=state.time;
-  if (!wasStopped) pending+=dt*(previousPhase==='FIGHT'?battleSpeed:1);
+  if (!wasStopped) pending+=elapsed*(previousPhase==='FIGHT'?battleSpeed:1);
   while(pending>=1/60) {
     arena.tickCombat(1/60);
     api.step(1/60, combatCue);
@@ -1752,7 +1792,7 @@ function step(now) {
     verdictDelay=Math.max(0,verdictDelay-dt);
     if (!verdictDelay) { update(); return; }
   }
-  updateCooldowns();
+  updateCooldowns(pack.hidden?itemBar:pack);
   for (const support of state.supports) {
     if (support.item!=='AIRSTRIKE') continue;
     const previous=previousSupports.find(effect=>effect.id===support.id);
@@ -1783,6 +1823,7 @@ function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId)
 }
 
 function resetBattleView() {
+  slowedTime=0;
   coinFeedback.finish();
   last=0;
   pending=0;
