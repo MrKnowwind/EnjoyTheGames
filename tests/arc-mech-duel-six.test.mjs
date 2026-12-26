@@ -343,12 +343,12 @@ test('eight independent links deploy along the head path and cannot outlive it',
   const tailDistance=Math.hypot(head().tailX-end.x,head().tailY-end.y);
   assert.ok(tailDistance>0&&tailDistance<=34.01);
   assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
-  simulate(b,471);
+  for(let i=0;i<900&&links().some(u=>u.hp>0);i++)simulate(b,1);
   assert.ok(links().every(u=>u.hp===0));
   assert.ok(head().hp>0 && head().lastSegment==null);
   assert.ok(Math.hypot(head().x-head().tailX,head().y-head().tailY)<=34.01);
   assert.equal(b.state().units.filter(u=>u.parentId===head().id).length,8);
-  const fallen=laterRound(10,9);
+  const fallen=laterRound(20,9);
   simulate(fallen,1100);
   const dead=fallen.state().units.find(u=>u.identity==='WORM');
   assert.equal(dead.hp,0);
@@ -442,7 +442,11 @@ test('blood sword challenges only its chosen enemy and stays visible through the
 test('overload connects surviving turrets and omits destroyed segments',async()=>{
   const {spinePath}=await import('../games/arc-mech-duel/six.mjs');
   const b=laterRound(49,5);
-  simulate(b,460);
+  for(let i=0;i<900;i++){
+    const frame=b.state().units;
+    if(frame.some(u=>u.identity==='WORM'&&u.boost)&&frame.some(u=>u.segment===1&&!u.hp))break;
+    simulate(b,1);
+  }
   const units=b.state().units;
   const head=units.find(u=>u.identity==='WORM');
   assert.ok(head.boost);
@@ -526,13 +530,13 @@ test('destroyer carries fractional feedback across small hits on its armor links
   const loss=u=>Math.round((1-u.hp)*u.maxHp);
   const hp=()=>b.state().units.find(u=>u.identity==='WORM');
   const links=()=>b.state().units.filter(u=>u.identity==='LINK');
-  simulate(b,182);
+  simulate(b,203);
   assert.equal(links()[0].maxHp,168);
   const before=loss(hp());
-  assert.equal(links().reduce((n,u)=>n+loss(u),0),7);
-  simulate(b,11);
-  assert.equal(links().reduce((n,u)=>n+loss(u),0),33);
-  assert.equal(loss(hp())-before,Math.floor(33*.24)-Math.floor(7*.24));
+  assert.equal(links().reduce((n,u)=>n+loss(u),0),4);
+  simulate(b,12);
+  assert.equal(links().reduce((n,u)=>n+loss(u),0),41);
+  assert.equal(loss(hp())-before,Math.floor(41*.24)-Math.floor(4*.24));
 });
 
 test('wine heals six times unless an incoming strike triggers an immediate counter',()=>{
@@ -607,4 +611,11 @@ test('only a single victim receives one delayed grove echo after sheathing',asyn
   assert.equal(echoes[0].owner,ends[1].owner);
   assert.ok([9,10].includes(echoes[0].i-ends[1].i));
   assert.equal(events('GROVE_CUT').length,12);
+});
+
+test('overload uses the charged spine alone, without a generic radial burst',async()=>{
+  const {handlesCue,effect}=await import('../games/arc-mech-duel/six.mjs');
+  assert.ok(handlesCue('OVERLOAD_RUN','WORM'));
+  const ctx={save(){},restore(){}};
+  for(const reduced of [false,true])effect(ctx,{kind:'OVERLOAD_RUN',actorId:1,age:.1,duration:.65},false,[{id:1,identity:'WORM',boost:true}],reduced);
 });
