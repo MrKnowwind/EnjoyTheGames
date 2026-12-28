@@ -708,6 +708,7 @@ function fillItems(tray,packed) {
 const wheelLabels=['随机道具 ×1','印章 ×5','空','印章 ×15','随机道具 ×3','印章 ×10','印章 ×666'];
 
 const wheelSeals=[0,5,0,15,0,10,666];
+const wheelIcons=['gift-box','seal-icon','empty-star','seal-icon','gift-box','seal-icon','seal-icon grand-seal'];
 
 function wheelFountain(hub) {
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
@@ -754,15 +755,17 @@ function wheelFountain(hub) {
       requestAnimationFrame(paint);
     }
     const box=hub.getBoundingClientRect(), x=box.left+box.width/2,y=box.top+box.height/2;
-    const jackpot=prize.slot===6, n=jackpot?96:prize.items.length||wheelSeals[prize.slot];
+    const jackpot=prize.slot===6, n=jackpot?48:prize.items.length||wheelSeals[prize.slot];
     const start=performance.now();
     for(let i=0;i<n;i++) {
-      const a=Math.PI*(n===1 ? .4+Math.random()*.2:((i*0.618+Math.random()*.12)%1));
-      const size=prize.items.length?44:jackpot?18+Math.random()*17:30;
+      // Leave the top pointer and the winning emblem visible between two fans.
+      const a=jackpot?(i%2?1:-1)*(.55+Math.random()*.61)+Math.PI/2:
+        Math.PI*(n===1 ? .4+Math.random()*.2:((i*0.618+Math.random()*.12)%1));
+      const size=prize.items.length?44:jackpot?13+Math.random()*13:30;
       live.push({sprite:icons[prize.items[i]]||seal,x,y,size,
         dx:Math.cos(a)*(innerWidth/2-size)*(.6+Math.random()*.4),
         arc:Math.sin(a)*Math.min(y*4,innerHeight*2)*(.55+Math.random()*.45),
-        start:start+i*(jackpot?10:14),duration:1.05+Math.random()*.3});
+        start:start+i*(jackpot?22:14),duration:1.05+Math.random()*.3});
     }
   };
 }
@@ -776,7 +779,7 @@ function showWheel() {
     '<div class="wheel-balance"><i class="seal-icon"></i> 印章 <strong id="wheel-count"></strong><button id="wheel-help" aria-label="概率公示">?</button></div>'+
     '<svg aria-hidden="true" viewBox="0 0 64 18" stroke="#e4acff" fill="none" stroke-width="1.5"><path d="M2 9h20l8-7 8 7-8 7-8-7m16 0h16l4-4 4 4-4 4-4-4"/><path fill="#f8dfff" d="M30 5l3 4-3 4-3-4z"/></svg></div>'+
     '<div class="wheel-frame"><div class="wheel-circuit" aria-hidden="true"></div><div class="wheel-disc">'+wheelLabels.map((label,i)=>
-      '<span style="--angle:'+i*360/wheelLabels.length+'deg"><b><i class="'+(i===2?'empty-star':i===0||i===4?'gift-box':'seal-icon')+'"></i>'+label+'</b></span>').join('')+
+      '<span style="--angle:'+i*360/wheelLabels.length+'deg"><b><i class="'+wheelIcons[i]+'"></i>'+label+'</b></span>').join('')+
     '</div><div class="wheel-flare"></div><div class="jackpot-banner">✦ 666 印章 ✦</div><div class="wheel-hub">✦</div></div>'+
     '<div class="wheel-trim" aria-hidden="true">'+
     '<svg viewBox="0 0 300 30" fill="none" stroke-width="1.6">'+
@@ -868,7 +871,7 @@ function showWheel() {
       chip.append(label);
       results.append(chip);
     }
-    if(seals) reward('<i class="seal-icon"></i>','印章 ×'+seals);
+    if(seals) reward('<i class="'+(seals>=666?'seal-icon grand-seal':'seal-icon')+'"></i>', '印章 ×'+seals);
     for(const [key,n] of rewards) reward('<i class="shop-item-icon" data-item="'+key+'"></i>',battleItems[key][0]+' ×'+n);
     if(empty) reward('',prizes.length===1?'本次抽空':'空 ×'+empty);
     audio.play(empty===prizes.length?'ui':'purchase');

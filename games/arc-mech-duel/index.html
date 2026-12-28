@@ -11,7 +11,7 @@
   <link rel="preload" as="fetch" crossorigin href="./assets/music-home.mp3">
   <link rel="preload" as="image" href="./assets/fighters-expanded.webp">
   <link rel="preload" as="image" href="./assets/beast-motion.webp">
-  <link rel="stylesheet" href="./game.css?v=1.3.11-showcase">
+  <link rel="stylesheet" href="./game.css?v=1.3.11-prizes">
 </head>
 <body>
 <canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
@@ -56,7 +56,7 @@
         <i class="streak-flame" aria-hidden="true"></i><strong id="streak-count">0</strong><span>连胜</span>
         <span class="streak-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       </div>
-      <button id="seal-shop" type="button" aria-haspopup="dialog"><i class="seal-icon" aria-hidden="true"></i><span>印章 <span class="hud-amount"><strong id="seals">0</strong><b id="seal-delta" aria-hidden="true" hidden></b></span></span><span class="shop-label">商店</span></button>
+      <button id="seal-shop" type="button" aria-haspopup="dialog"><i class="seal-icon" aria-hidden="true"></i><span><span class="seal-name">印章 </span><span class="hud-amount"><strong id="seals">0</strong><b id="seal-delta" aria-hidden="true" hidden></b></span></span><span class="shop-label">商店</span></button>
       <button id="battle-speed" type="button" aria-label="二倍观战速度" aria-pressed="false" title="切换观战速度">1×</button>
       <button id="pause" type="button" aria-label="暂停" aria-haspopup="dialog"><span class="pixel-icon icon-pause" aria-hidden="true"></span></button>
     </header>
@@ -228,6 +228,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.3.11-showcase"></script>
+<script type="module" src="./game.mjs?v=1.3.11-prizes"></script>
 </body>
 </html>
