@@ -11,7 +11,7 @@
   <link rel="preload" as="fetch" crossorigin href="./assets/music-home.mp3">
   <link rel="preload" as="image" href="./assets/fighters-expanded.webp">
   <link rel="preload" as="image" href="./assets/beast-motion.webp">
-  <link rel="stylesheet" href="./game.css?v=1.3.11-satchel">
+  <link rel="stylesheet" href="./game.css?v=1.3.11-fullbleed">
 </head>
 <body>
 <canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
@@ -90,6 +90,8 @@
         <span class="verdict-balance">余额 <b id="verdict-balance"></b></span>
       </output>
     </div>
+        <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
+    </div>
       <div id="item-drawer" hidden>
         <button type="button" id="drawer-toggle" aria-expanded="false" aria-controls="pack-items" aria-label="打开战术背包">
           <svg aria-hidden="true" viewBox="0 0 96 32" shape-rendering="crispEdges">
@@ -117,10 +119,47 @@
             <path fill="#67303a" d="M2 20h92v22H2z"/>
             <path fill="#a95334" d="M6 21h84v13H6z"/>
             <path fill="#e18c44" d="M3 20h90v2H3zm5 4h80v2H8z"/>
-            <path fill="#462334" d="M6 12h84v8H6z"/>
-            <path fill="#ffb74d" d="M9 13h78v6H9z"/>
-            <path fill="#fff3bb" d="M16 14h64v4H16z"/>
-            <path fill="#391e2c" d="M16 23h8v12h-8zm56 0h8v12h-8z"/>
+            <g class="pack-inside">
+              <path fill="#180f24" d="M8 5h7V3h66v2h7v3h3v14H5V8h3z"/>
+              <path fill="#a65434" d="M9 6h7V4h64v2h7v3h2v10H7V9h2z"/>
+              <path fill="#eda451" d="M16 4h64v2H16zM9 7h9v2H9zm69 0h9v2h-9z"/>
+              <path fill="#502437" d="M12 9h6V7h60v2h6v10H12z"/>
+              <path fill="#27192e" d="M17 11h6V9h50v2h6v7H17z"/>
+              <path stroke="#dc8951" stroke-dasharray="2 2" d="M14 10h6V7h56v3h6"/>
+              <path fill="#743640" d="M26 10h2v7h-2zm42 0h2v7h-2zM31 11h34v1H31z"/>
+              <path fill="#462034" d="M42 3h12v8H42z"/>
+              <path fill="#ffcf74" d="M43 4h10v6H43zM10 10h2v2h-2zm74 0h2v2h-2z"/>
+              <path fill="#774130" d="M45 5h6v3h-6z"/>
+              <path fill="#fff2b8" d="M43 4h6v1h-6z"/>
+            </g>
+            <g class="pack-mouth">
+              <path fill="#21142a" d="M8 11h80v3h5v9h-5v3H8v-3H3v-9h5z"/>
+              <path fill="#bb653e" d="M9 12h78v3h4v6h-5v3H10v-3H5v-6h4z"/>
+              <path fill="#ffcb73" d="M10 12h76v1H10zM6 16h3v4H6zm81 0h3v4h-3z"/>
+              <path fill="#291631" d="M13 13h70v2h4v5H9v-5h4z"/>
+              <path fill="#603154" d="M17 16h62v4H17z"/>
+              <path fill="#26658a" d="M24 16h48v4H24z"/>
+              <path fill="#55deff" d="M29 18h38v2H29zm8-2h4v2h-4zm19 0h4v2h-4z"/>
+              <path fill="#edffff" d="M40 18h16v2H40zm7-3h2v2h-2z"/>
+              <path fill="#e59549" d="M10 21h76v2H10z"/>
+              <path fill="#ffdc88" d="M12 21h27v1H12zm45 0h19v1H57z"/>
+              <g id="pack-clasp">
+                <path fill="#311a2b" d="M14 20h12v13H14z"/>
+                <path fill="#ad5433" d="M16 21h8v12h-8z"/>
+                <path fill="#ffcd70" d="M15 23h10v5H15z"/>
+                <path fill="#5c2c2d" d="M17 24h6v3h-6z"/>
+                <path fill="#fff5ae" d="M19 23h2v3h-2z"/>
+              </g>
+              <use href="#pack-clasp" x="56"/>
+              <path fill="#271b32" d="M39 20h18v7h-4v3H43v-3h-4z"/>
+              <path fill="#ffbd5e" d="M40 21h16v5h-4v3h-8v-3h-4z"/>
+              <path fill="#183356" d="M43 22h10v3h-3v3h-4v-3h-3z"/>
+              <path fill="#76f6ff" d="M46 22h4v3h-1v1h-2v-1h-1z"/>
+            </g>
+            <g class="pack-glints" fill="#fff5b0">
+              <path d="M31 1h1v2h2v1h-2v2h-1V4h-2V3h2zM61 6h1v2h2v1h-2v2h-1V9h-2V8h2z"/>
+              <path fill="#b3fcff" d="M22 10h2v2h-2zm20-3h2v2h-2zm12-8h2v2h-2zm17 5h1v1h-1z"/>
+            </g>
             <g class="pack-lid">
               <path fill="#141126" d="M34 1h28v2h3v5h20v2h4v3h3v13h-4v2H65v2H31v-2H8v-2H4V13h3v-3h4V8h20V3h3z"/>
               <path fill="#a55a30" d="M35 2h26v2h2v5h-5V6H38v3h-5V4h2z"/>
@@ -145,22 +184,19 @@
               <path fill="#f2ffff" d="M46 16h3v2h-3z"/>
             </g>
           </svg>
-          <b></b>
         </button>
         <section id="pack-items" aria-label="战术背包，战斗减速 95%" hidden></section>
-        <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
       </div>
-    </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
       <div id="teams"></div>
       <div class="action-dock">
       <button class="pull" type="button" id="fold-stake" aria-expanded="true" aria-controls="controls ledger" aria-label="收起下注栏"></button>
       <section id="controls">
-        <div class="choice"><div class="stake-caption"><span>使用金币</span><strong id="stake-preview" aria-live="polite"></strong></div><div id="stakes" role="group" aria-label="选择金币投入比例"></div></div>
+        <div class="choice"><div class="stake-caption"><span>使用金币</span><i class="coin-icon" aria-hidden="true"></i><strong id="stake-preview" aria-live="polite"></strong></div><div id="stakes" role="group" aria-label="选择金币投入比例"></div></div>
         <p id="locked-stake" hidden></p>
         <button class="primary" id="fight">开始观战</button>
       </section>
-      <button id="ledger" type="button" aria-haspopup="dialog">回合记录</button>
+      <button id="ledger" title="回合记录" aria-label="回合记录" type="button" aria-haspopup="dialog">回合记录</button>
       </div>
     </aside>
   </section>
@@ -191,6 +227,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.3.11-satchel"></script>
+<script type="module" src="./game.mjs?v=1.3.11-enamel"></script>
 </body>
 </html>

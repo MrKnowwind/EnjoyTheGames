@@ -439,6 +439,17 @@ treasureButton.onclick = () => {
     (state.stake?'<p>本场每个宝箱奖励 '+reward+' 金币。</p>':''),'treasure');
 };
 const healthMeters = Array.from(document.querySelectorAll('.army-health'),meter=>({meter,label:meter.querySelector('strong')}));
+// Anchor the compact rosters to the actual letterboxed battlefield.
+function placeRosterTabs() {
+  if (!landscape.matches || !teams.offsetWidth) return;
+  const bounds=teams.getBoundingClientRect();
+  const meter=healthMeters[0].meter.getBoundingClientRect();
+  teams.style.setProperty('--tab-y',Math.round(meter.bottom-bounds.top+4)+'px');
+  teams.style.setProperty('--tab-x',Math.max(0,Math.round(meter.left-bounds.left))+'px');
+}
+const rosterLayout=new ResizeObserver(placeRosterTabs);
+rosterLayout.observe(teams);
+rosterLayout.observe(healthMeters[0].meter);
 const stakePreview = byId('stake-preview');
 const stakeRates = [10,25,50,100];
 const number = new Intl.NumberFormat('zh-CN');
@@ -611,14 +622,12 @@ function updateCooldowns(tray=itemBar) {
 function updateItemBar() {
   setPack(false);
   const packed=landscape.matches;
-  drawer.hidden=state.phase!=='FIGHT' || !(packed?state.items.length:showBattleItems);
-  itemBar.hidden=drawer.hidden || packed;
+  drawer.hidden=!packed || state.phase!=='FIGHT' || !state.items.length;
+  itemBar.hidden=packed || state.phase!=='FIGHT' || !showBattleItems;
   itemBar.replaceChildren();
-  if (drawer.hidden) return;
-  if (packed) {
-    drawerToggle.querySelector('b').textContent='×'+state.items.length;
+  if (!drawer.hidden) {
     drawerToggle.setAttribute('aria-label','打开战术背包，共 '+state.items.length+' 件道具');
-  } else fillItems(itemBar,false);
+  } else if (!itemBar.hidden) fillItems(itemBar,false);
 }
 
 function fillItems(tray,packed) {
@@ -1204,8 +1213,8 @@ function renderTutorial() {
     if (pull) pull.click();
   }
   const hints={
-    roster:'左右阵容栏可用箭头收放。点单位卡查看属性和技能。',
-    faction:'在左右阵容栏选择支持的一方。开战后自动收起，仍可从两侧拉出查看。',
+    roster:'点阵营标题可收成头像，点头像可查看属性和技能。',
+    faction:'选择支持的一方。开战后阵容会收在血条下，点箭头可展开。',
     stake:'在下方选择投入比例。猜中返还两倍投入（含本金），平局退回本金。',
     start:'锁定后自动交战。携带道具时，点底部背包可减速选用。'
   };
@@ -1578,7 +1587,6 @@ function update() {
     const button=document.createElement('button');
     const key=side?'magic':'tech';
     flank.className='flank '+key+'-flank';
-    if (opening) flank.classList.add('battle-entry');
     card.id='list-'+key;
     button.id='fold-'+key;
     button.className='pull';

@@ -1127,7 +1127,9 @@ dialog[data-view=awards] #dialog-content {gap:8px}
     width:100%;
     height:100dvh;
     min-height:0;
-    padding:env(safe-area-inset-top) max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
+    --field-left:max(4px,env(safe-area-inset-left));
+    --field-right:max(4px,env(safe-area-inset-right));
+    padding:env(safe-area-inset-top) var(--field-right) env(safe-area-inset-bottom) var(--field-left);
     grid-template-columns:minmax(0,1fr);
     grid-template-rows:var(--top-height) minmax(0,1fr);
     gap:0;
@@ -1166,13 +1168,15 @@ dialog[data-view=awards] #dialog-content {gap:8px}
     height:calc(var(--top-height) - 7px); min-height:0; width:auto; min-width:36px;
     padding:0 .55em; flex:1 1 auto; justify-content:center;
   }
+  #game[data-phase] .hud > div:first-child {order:-2}
+  #game[data-phase] .hud #win-streak {order:-1;margin-right:clamp(3px,1.8vw,28px)}
   #game[data-phase] .hud > :is(#pause,#battle-speed) {
     flex:0 0 var(--top-height); padding:0;
   }
   #game:not([data-phase=scout]) .battle-hud {inset:4px 6px auto;gap:4px}
 }
 @media (orientation:landscape) and (max-width:740px) {
-  #game[data-phase=fight] .hud :is(#win-streak,#seal-shop) {display:none}
+  #game[data-phase] .hud > :is(div,#seal-shop) {padding-inline:.25em;gap:.22em}
   #game[data-phase] .hud .shop-label {display:none}
   #game:not([data-phase=scout]) .battle-markers button {width:30px}
 }
@@ -1352,12 +1356,11 @@ main:has(#game:not([hidden])) {
   }
   #game[data-phase=fight] .action-dock {display:none}
   .flank {
-    zoom:var(--ui-size);display:flex;align-items:center;max-height:100%;height:100%;
-    width:clamp(148px,20vw,214px);--tint:#96e7ff;--plate:#183248;
+    zoom:var(--ui-size);align-items:center;max-height:100%;
+    --tint:#96e7ff;--plate:#183248;
   }
-  .magic-flank {flex-direction:row-reverse;--tint:#ebbbff;--plate:#422956}
+  .magic-flank {--tint:#ebbbff;--plate:#422956}
   #game .flank .team {width:100%;pointer-events:auto;animation:none;max-height:100%;min-width:0;flex:none}
-  #game .flank.tucked .team {visibility:hidden;pointer-events:none}
   #game .pull {
     display:grid;place-items:center;flex:none;padding:0;min-height:0;
     border:1px solid var(--tint,#efc687);color:var(--tint,#efc687);background:var(--plate,#332334);
@@ -1367,33 +1370,25 @@ main:has(#game:not([hidden])) {
     content:"";width:10px;height:16px;background:currentColor;
     clip-path:polygon(70% 0,100% 0,100% 25%,60% 50%,100% 75%,100% 100%,70% 100%,0 56%,0 44%);
   }
-  .flank .pull {width:30px;height:54px;border-radius:0 7px 7px 0}
-  .magic-flank .pull {rotate:180deg}
-  .tucked .pull::before {transform:scaleX(-1)}
-  .tech-flank.tucked {translate:-100% 0}
-  .magic-flank.tucked {translate:100% 0}
   #game[data-phase=scout] .action-dock {
     position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;
     width:min(78%,560px);z-index:8;background:#161426ed;
   }
-  #game #fold-stake {position:absolute;bottom:100%;left:50%;translate:-50% 0;width:74px;height:26px;border-radius:6px 6px 0 0}
   #fold-stake::before {rotate:-90deg}
   #game[data-phase=scout] .action-dock.tucked {translate:-50% 100%;bottom:env(safe-area-inset-bottom)}
   .action-dock.tucked > :not(.pull) {visibility:hidden}
   #game:not([data-phase=scout]) #fold-stake {display:none}
   @media (prefers-reduced-motion:no-preference) {
-    .flank,.action-dock {transition:translate .22s ease-out}
-    @starting-style {
-      #game[data-phase=fight] .battle-entry.tucked {translate:0 0}
-      #game[data-phase=fight] .battle-entry.tucked .team {visibility:visible}
-    }
-    .flank.tucked .team,.action-dock.tucked > :not(.pull) {transition:visibility .22s}
+    .action-dock {transition:translate .2s ease-out}
+    .action-dock.tucked > :not(.pull) {transition:visibility .2s}
+    #teams .flank.tucked .unit-skill {animation:tab-in .2s ease-out}
+    #teams .flank:not(.tucked) .team {animation:tab-in .16s ease-out}
+    @keyframes tab-in {from{opacity:0;transform:translateY(-6px)}}
   }
 }
 @media (orientation:landscape) and (max-height:480px) {
   #game:is([data-phase=scout],[data-phase=fight]) #teams {top:77px;bottom:66px}
   #game[data-phase=scout] .action-dock {width:min(94%,448px)}
-  .flank {width:clamp(125px,19vw,174px)}
 }
 
 /* 1.2.1 — scale the menu independently of the battlefield. */
@@ -1511,8 +1506,6 @@ dialog #tutorial-guide {font-size:.875rem}
 #verdict {box-shadow:inset 0 0 0 3px #171323,inset 0 0 0 4px #d0aa6c66,0 6px 20px #0d091d99}
 #game .pull {box-shadow:inset 0 0 0 2px #0b0e20,inset 0 0 0 3px #d5bc8954,inset 0 5px #fff1}
 @media (orientation:landscape) {
-  #game .flank .pull {width:36px;height:60px}
-  #game #fold-stake {width:90px;height:32px}
   #game .battle-markers button {width:40px;min-height:38px}
   #game .battle-markers button > span {width:35px;height:33px}
   #game[data-phase=scout] #stakes button {min-height:35px}
@@ -1529,24 +1522,293 @@ dialog #tutorial-guide {font-size:.875rem}
   #game[data-phase=scout] .team .support {min-height:33px}
   #game .battle-markers button {width:34px;min-height:32px}
   #game .battle-markers button > span {width:28px;height:26px}
-  #game .flank .pull {width:32px;height:51px}
 }
 
 @media (orientation:landscape) and (max-height:490px) {
   #game:is([data-phase=settled],[data-phase=final]) .match-panel {top:57%}
 }
 
-/* Compact inventory and faction tabs */
+/* The console, formation badges and stake dock share brass bevels. */
+.stake-caption .coin-icon {display:none}
 @media (orientation:landscape) {
-  #game .flank .team {
-    background:linear-gradient(110deg,var(--plate),#151425 75%);border-color:var(--tint);
-    box-shadow:inset 0 0 0 2px #0b0d20,inset 0 0 0 3px #ffffff24;
+  #game {
+    --brass:#c79457;--rim:#f7d597;--ink-panel:#101323;
+    --facet:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
   }
-  #game .flank .team header {color:var(--tint);border-color:var(--tint);background:#ffffff0e}
-  #game .flank .roster li {background:#0e102280;border-bottom:1px solid #ffffff18}
-  #game .flank .support[aria-pressed=false] {color:var(--tint);border-color:var(--tint)}
+  /* 24px pixel art. Keep the text layer free of filters and clipping. */
+  #game {
+    --relics:url('./assets/hud-relics.svg');
+    --plate-cut:polygon(0 5px,2px 5px,2px 2px,5px 2px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 2px) calc(100% - 5px),calc(100% - 2px) calc(100% - 2px),calc(100% - 5px) calc(100% - 2px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 5px),0 calc(100% - 5px));
+    --key-rim:inset 0 0 0 1px #141120,inset 0 2px var(--shine,#e9c88d),inset 0 -3px var(--foot,#765039),inset 0 0 0 2px var(--edge-color,#ae825c),inset 0 -5px #0d091b5c,inset 0 4px #fff2;
+  }
+  #game .hud :is(.coin-icon,.seal-icon,.streak-flame,.icon-pause),
+  #game .hud > div:first-child::before,#game #ledger::before,#game #fold-stake::before,
+  #game .stake-caption .coin-icon,#game[data-phase=scout] #fight::before {
+    content:"";display:inline-block;flex:none;width:var(--icon-size,23px);height:var(--icon-size,23px);
+    background:var(--relics) calc(var(--cell,0) * 100% / 7) 50% / 800% 100% no-repeat;
+    image-rendering:pixelated;clip-path:none;box-shadow:none;border:0;filter:drop-shadow(0 1px #090718);
+  }
+  #game .hud .seal-icon {--cell:1}
+  #game .hud .streak-flame {--cell:2}
+  #game .hud > div:first-child::before {--cell:3}
+  #game .hud .icon-pause {--cell:4;--icon-size:19px}
+  #game #ledger::before {--cell:5;--icon-size:20px}
+  #game #fold-stake::before {--cell:7;--icon-size:18px;rotate:0deg}
+  #game .tucked #fold-stake::before {transform:scaleY(-1)}
+  #game .hud :is(.coin-icon,.seal-icon)::after {display:none}
+  #game[data-phase] .hud {
+    --hud-gap:7px;
+    position:relative;gap:5px;
+    margin-inline:calc(-1 * var(--field-left)) calc(-1 * var(--field-right));
+    padding:3px calc(var(--field-right) + var(--hud-gap)) 4px calc(var(--field-left) + var(--hud-gap));
+    background:linear-gradient(90deg,#1a2539,#292339 48%,#251c31),#141528;
+    border:0;box-shadow:inset 0 1px #716072,inset 0 -1px #090914,inset 0 -2px #a67b50,inset 0 -4px #362735;
+  }
+  #game[data-phase] .hud > div:not([data-hot]),#game .hud #seal-shop {
+    gap:5px;margin:0;position:relative;padding-inline:5px;color:#e3d5bc;
+    border:0;background:linear-gradient(#0d1021,#1c1d30);border-radius:5px;
+    box-shadow:inset 0 0 0 1px #080918,inset 0 3px #08091a85,0 1px #90735980;
+    font-weight:600;font-size:clamp(12px,1.45vw,15px);
+  }
+  #game .hud strong {font:800 1.18em/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 2px #100b19}
+  #game .hud #coins {color:#ffda7d}
+  #game .hud #seals {color:#e5c2ff}
+  #game[data-phase] .hud > div:first-child {flex:1 1 0;order:-3}
+  #game[data-phase] .hud #win-streak {flex:1 1 0;order:-2;margin:0}
+  #game[data-phase] .hud #wallet {flex:1 1 0;min-width:max-content}
+  #game[data-phase] .hud #seal-shop {flex:1 1 40px;min-width:max-content;padding-right:3px;justify-content:center}
+  #game .hud .shop-label {
+    margin:0 0 0 4px;padding:0 7px;display:grid;place-items:center;height:90%;font-weight:750;
+    color:#ffeec7;border:0;clip-path:var(--plate-cut);background:linear-gradient(#745184,#442c57);
+    box-shadow:var(--key-rim);text-shadow:0 1px #1c1336;
+  }
+  #game .hud #battle-speed {margin-left:0}
+  #game .hud #pause,#game .hud #battle-speed {
+    clip-path:var(--plate-cut);border:0;background:linear-gradient(#514354,#272237);
+    box-shadow:var(--key-rim);
+  }
+  #game .hud #battle-speed[aria-pressed=false] {
+    --shine:#aeebff;--edge-color:#5486a8;--foot:#274164;
+    background:linear-gradient(#355270,#17263e);
+  }
+  #game .hud #battle-speed[aria-pressed=true] {background:linear-gradient(#ffdf89,#eb9639)}
+  #game .hud #battle-speed::after,#game .hud #battle-speed::before {height:6px}
+  #game .hud #battle-speed,#game .hud #pause {flex-basis:40px}
+  @media (max-width:740px) {
+    #game[data-phase] .hud {--icon-size:19px;gap:3px;--hud-gap:3px}
+    #game .hud .shop-label {display:none}
+    #game[data-phase] .hud > div:not([data-hot]),#game .hud #seal-shop {gap:3px;padding-inline:3px}
+  }
+  #game .battle-hud .army-health {
+    border:0;background:linear-gradient(90deg,#112239f7,#101429f0);box-shadow:inset 0 1px #93e7ff66;
+    clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);padding-inline:6px 13px;
+  }
+  #game .battle-hud .army-health.magic {
+    background:linear-gradient(270deg,#321f44f7,#17132cf0);box-shadow:inset 0 1px #edbaff66;
+    clip-path:polygon(0 0,100% 0,100% 100%,8px 100%);padding-inline:13px 6px;
+  }
+  #game #clock {background:linear-gradient(#51354a,#221b31);clip-path:var(--facet);color:#ffdf9b}
+  #game:is([data-phase=scout],[data-phase=fight]) #teams {
+    align-items:flex-start;top:clamp(77px,100dvh - 232px,var(--top-height) + 17dvh);bottom:calc(54px + env(safe-area-inset-bottom));
+  }
+  #teams .flank {
+    --dir:90deg;--trim:#54c6e9;--cap:30px;--edge:#387b9b;--deep:#101c30;
+    position:relative;width:clamp(134px,16vw,176px);height:fit-content;display:grid;
+    grid-template-columns:100%;grid-template-rows:minmax(0,1fr);
+  }
+  #teams .magic-flank {margin-left:auto;--dir:270deg;--trim:#d49bfa;--edge:#8555a0;--deep:#271a36}
+  #game #teams .flank .team {
+    grid-area:1/1;gap:2px;padding:0;background:none;border:0;clip-path:none;box-shadow:none;
+    filter:drop-shadow(0 2px 2px #08081799);
+  }
+  #game #teams .team header {
+    height:var(--cap);display:grid;place-content:center;padding:0;border:0;color:var(--tint);
+    background:linear-gradient(var(--dir),var(--plate),var(--deep) 48%,var(--plate));
+    box-shadow:inset 0 1px var(--trim),inset 0 -1px var(--edge);font-size:13px;letter-spacing:.1em;
+    clip-path:var(--facet);position:relative;
+  }
+  #game #teams .team header::after,#teams .inspect-unit,#teams .unit-skill small,#game #teams header .backed-label {display:none}
+  #game #teams .team header::before {
+    content:"";position:absolute;right:10px;top:50%;translate:0 -50%;width:14px;height:14px;
+    background:var(--tint);clip-path:polygon(25% 0,75% 0,75% 20%,100% 20%,100% 80%,75% 80%,75% 100%,25% 100%,25% 80%,0 80%,0 20%,25% 20%,25% 35%,30% 35%,30% 66%,70% 66%,70% 35%,25% 35%);
+  }
+  #game #teams .magic header::before {
+    left:10px;right:auto;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
+  }
+  #game #teams .team[data-backed] header::before {background:var(--rim)}
+  #game #teams .flank .pull {
+    grid-area:1/1;align-self:start;justify-content:start;height:var(--cap);width:100%;padding:0 11px;
+    background:transparent;box-shadow:none;border:none;clip-path:var(--facet);z-index:1;
+  }
+  #game #teams .magic-flank .pull {justify-content:end}
+  #game #teams .flank .pull:hover {background:#ffffff12}
+  #teams .pull::before {height:12px;width:8px}
+  #teams .magic-flank .pull::before {rotate:180deg}
+  #game #teams .roster {gap:1px}
+  #game #teams .roster li {border:none;background:none}
+  #game #teams .unit-skill {
+    --rank:var(--trim);background:linear-gradient(var(--dir),var(--plate),var(--deep) 86%);border:0;
+    box-shadow:inset 0 1px #ffffff18;clip-path:none;min-height:34px;padding:1px 7px;gap:4px;
+    position:relative;line-height:1.2;
+  }
+  #game #teams .unit-skill:has(small) {--rank:#ffca74}
+  #game #teams .unit-skill:has(.boss-tier) {--rank:#ff8057}
+  #game #teams .unit-skill::after {
+    content:"";position:absolute;inset:12% auto 12% 0;width:3px;background:var(--rank);
+    box-shadow:0 0 6px color-mix(in srgb,var(--rank) 50%,transparent);
+  }
+  #game #teams .magic .unit-skill {flex-direction:row-reverse;text-align:right}
+  #game #teams .magic .unit-skill::after {left:auto;right:0}
+  #game #teams .unit-skill canvas {width:28px;height:28px;filter:drop-shadow(0 1px #070916)}
+  #game #teams .unit-skill b {color:#ffe6ae;font-size:12px}
+  #game #teams .flank:not(.tucked) .unit-skill span {flex:1;text-align:center}
+  #game #teams .flank:not(.tucked) .unit-skill b {width:26px;text-align:center}
+  #game #teams .magic .unit-skill b {margin-inline:0 auto}
+  #game #teams .support {
+    --shine:var(--tint);--foot:var(--edge);--edge-color:var(--trim);
+    min-height:33px;border:0;clip-path:var(--plate-cut);letter-spacing:.08em;
+    box-shadow:var(--key-rim);font-weight:750;
+  }
+  #game #teams .support[aria-pressed=false] {
+    color:var(--tint);text-shadow:0 2px #0a0b1b;
+    background:linear-gradient(180deg,var(--edge) -40%,var(--plate) 50%,var(--deep));
+  }
+  #game #teams .support[aria-pressed=true] {
+    --shine:#fff6c9;color:var(--deep);text-shadow:0 1px #ffffff61;
+    background:linear-gradient(#fcffff,var(--tint) 42%,var(--trim) 96%);
+  }
+  #teams .flank.tucked {
+    zoom:1;position:absolute;top:var(--tab-y);display:flex;width:auto;height:auto;max-height:none;
+    filter:drop-shadow(0 2px 2px #070916ad);
+  }
+  #teams .tech-flank.tucked {left:var(--tab-x);flex-direction:row-reverse}
+  #teams .magic-flank.tucked {right:var(--tab-x);flex-direction:row}
+  #game #teams .tucked .team {width:auto;display:block;zoom:var(--ui-size);filter:none}
+  #game #teams .tucked :is(header,.support,.unit-skill span) {display:none}
+  #game #teams .tucked .roster {display:flex;overflow:visible;gap:3px;padding-inline:3px}
+  #game #teams .tucked .unit-skill {
+    width:clamp(36px,5.6vw,46px);height:40px;justify-content:center;padding:0;
+    background:none;box-shadow:none;isolation:isolate;
+  }
+  #game #teams .tucked .unit-skill::after {
+    z-index:-1;inset:0 auto auto 50%;translate:-50% 0;width:min(100%,38px);aspect-ratio:1;box-sizing:border-box;box-shadow:inset 0 0 0 2px var(--deep);
+    border:1px solid var(--rank);border-radius:50%;background:radial-gradient(circle at 50% 15%,var(--edge),var(--deep) 76%);
+  }
+  #game #teams .tucked .unit-skill canvas {width:34px;height:34px;translate:0 -2px}
+  #game #teams .tucked .unit-skill b {
+    position:absolute;bottom:0;right:0;background:#10101f;padding:0 3px;font-size:10px;
+    border-radius:6px;border:1px solid var(--rank);line-height:12px;
+  }
+  #game #teams .tucked .magic .unit-skill b {left:0;right:auto}
+  #game #teams .tucked .magic .roster {flex-direction:row-reverse}
+  #game #teams .tucked .pull {
+    width:28px;height:36px;place-content:center;padding:0;background:var(--deep);
+    box-shadow:inset 0 2px var(--trim);zoom:var(--ui-size);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);
+  }
+  #game #teams .tucked .pull::before {rotate:-90deg;transform:translateX(2px)}
+  #game #teams .tucked .unit-skill:focus-visible {outline-offset:1px;border-radius:50%}
+  #game #teams .tucked .unit-skill:hover::after {border-color:#fff3be}
+  /* A shared brass rail with recessed choices and a separate action key. */
+  #game[data-phase=scout] .action-dock {
+    --cut-end:polygon(0 50%,13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%);
+    width:min(96%,558px);gap:6px;padding:6px 3px;align-items:center;border:0;
+    background:linear-gradient(#ffda8f,#a67243 12%,#644138 50%,#cb9554 93%,#754331);
+    clip-path:var(--cut-end);isolation:isolate;
+  }
+  #game[data-phase=scout] .action-dock::before {
+    content:"";position:absolute;inset:2px;z-index:-1;clip-path:var(--cut-end);
+    background:linear-gradient(#373147,#16182a 55%,#222039);
+    box-shadow:inset 0 2px #110f20,inset 0 -2px #080c18;
+  }
+  #game[data-phase=scout] .action-dock.tucked {clip-path:none;box-shadow:none}
+  #game[data-phase=scout] .action-dock:not(.tucked)::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,transparent 4%,#ffdfa4 15%,transparent 36%,transparent 64%,#ffdfa4 85%,transparent 96%) top / 100% 2px no-repeat;
+  }
+  #game[data-phase=scout] #controls {display:flex;gap:8px;min-height:0;padding:0}
+  #game[data-phase=scout] .choice {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+  #game[data-phase=scout] .stake-caption {
+    display:grid;grid-template-columns:auto auto;gap:2px 4px;place-items:center;justify-content:center;
+    text-align:center;font-size:11px;white-space:nowrap;color:#e1c8ad;line-height:1.2;
+  }
+  #game .stake-caption .coin-icon {--icon-size:15px}
+  #game #stake-preview {font-size:13px;grid-column:1/-1;color:#ffe199}
+  #game[data-phase=scout] #stakes {
+    gap:2px;background:#0b0e1b;padding:2px;clip-path:var(--plate-cut);
+  }
+  #game[data-phase=scout] #stakes button {
+    --shine:#797088;--edge-color:#544a63;--foot:#29243d;
+    min-height:33px;border:0;color:#e9dfed;background:linear-gradient(#443d55,#242236);
+    box-shadow:var(--key-rim);clip-path:var(--plate-cut);font-size:12px;text-shadow:0 1px #0b0c17;
+  }
+  #game[data-phase=scout] #stakes button:last-child {font-size:11px;letter-spacing:0}
+  #game[data-phase=scout] #stakes [aria-pressed=true] {
+    --shine:#fff0ac;--edge-color:#ffc369;--foot:#ae6528;
+    color:#fff0b5;background:linear-gradient(#5d3426,#8b552d);
+    box-shadow:var(--key-rim),inset 0 6px 5px #2d182177;
+  }
+  #game[data-phase=scout] #fight {
+    --shine:#fffac6;--edge-color:#ffda84;--foot:#9e4e21;
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    width:27%;min-height:38px;font-size:clamp(12px,1.6vw,16px);border:0;clip-path:var(--plate-cut);
+    color:#361b22;background:linear-gradient(115deg,transparent 17%,#fff2ae66 17% 23%,transparent 23% 26%,#fff2ae66 26% 28%,transparent 28%),
+      linear-gradient(#ffe9a6,#ffcf6d 45%,#ed9338 95%);
+    box-shadow:var(--key-rim);text-shadow:0 1px #fff8;letter-spacing:.02em;
+  }
+  #game[data-phase=scout] #fight::before {--icon-size:19px;--cell:6;filter:none}
+  #game[data-phase=scout] #fight:disabled {
+    --shine:#ae9690;--edge-color:#78626a;--foot:#302636;
+    background:linear-gradient(#564653,#382f42);color:#ccbfb8;opacity:1;text-shadow:0 1px #100923;
+  }
+  #game[data-phase=scout] #fight:disabled::before {filter:grayscale(1) brightness(2)}
+  /* Make the end controls part of the rail, following its brass outline. */
+  #game[data-phase=scout] #ledger,#game #fold-stake {
+    flex:none;width:42px;min-width:0;height:auto;min-height:0;align-self:stretch;place-content:center;
+    margin-block:-3px;padding:0;font-size:0;gap:0;border:0;
+    background:linear-gradient(#514259,#30283f 48%,#211d31);
+    box-shadow:inset 0 1px #ab896c,inset 0 -2px #100e1d;
+  }
+  #game .action-dock:not(.tucked) #fold-stake {
+    clip-path:polygon(0 50%,12px 0,100% 0,100% 100%,12px 100%);
+    padding-left:8px;border-right:1px solid #8d7058;
+  }
+  #game[data-phase=scout] #ledger {
+    clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);
+    padding-right:8px;border-left:1px solid #8d7058;
+  }
+  #game .action-dock :is(#fold-stake,#ledger):is(:hover,:focus-visible) {filter:brightness(1.25)}
+  #game .action-dock :is(#fold-stake,#ledger):active {filter:brightness(.8)}
+  #game .hud button:enabled:active,#game[data-phase=scout] :is(#fight,#stakes button,.support):enabled:active {
+    translate:0 1px;scale:1;box-shadow:inset 0 0 0 1px #100f1d,inset 0 4px #160f224d,inset 0 -1px var(--rim);
+  }
+  #game .tucked #fold-stake {
+    clip-path:var(--facet);box-shadow:inset 0 2px #f2c687;position:absolute;bottom:100%;left:50%;translate:-50% 0;width:62px;height:29px;
+    margin:0;background:#282035;border:1px solid #d5aa69;
+  }
 }
-
+@media (orientation:landscape) and (max-height:320px) {
+  #game:is([data-phase=scout],[data-phase=fight]) #teams {top:75px;bottom:calc(52px + env(safe-area-inset-bottom))}
+  #teams .flank {--cap:26px}
+  #game #teams .flank:not(.tucked) .unit-skill {min-height:28px}
+  #game #teams .flank:not(.tucked) .unit-skill canvas {width:23px;height:23px}
+  #game #teams .support {min-height:27px}
+  #game #teams .flank .team {gap:2px}
+  #game #teams .roster {gap:1px}
+}
+@media (orientation:landscape) and (max-width:520px) {
+  #game .hud {--icon-size:18px}
+  #game[data-phase] .hud > div:not([data-hot]),#game .hud #seal-shop {gap:3px;padding-inline:2px}
+  #game[data-phase] .hud #seal-shop {flex-basis:8px}
+  #game[data-phase] .hud > div:first-child {flex-basis:14px}
+  #game[data-phase=scout] .action-dock {gap:3px}
+  #game[data-phase=scout] .choice {gap:3px}
+  #game[data-phase=scout] #stakes button {font-size:10px}
+  #game[data-phase=scout] #stakes button:last-child {font-size:9px}
+  #game[data-phase=scout] .stake-caption .coin-icon,#game[data-phase=scout] #fight::before {display:none}
+  #game[data-phase=scout] #stake-preview {font-size:11px}
+  #game[data-phase=scout] #stakes button {min-height:28px}
+  #game[data-phase=scout] #fight {width:25%;padding-inline:1px;letter-spacing:0}
+}
 #item-bar img.shop-item-icon {display:block;object-fit:contain;background-image:none;align-self:center;justify-self:center}
 
 /* The bubbles travel from the mouth of the bag to an arc above it. */
@@ -1567,15 +1829,24 @@ dialog #tutorial-guide {font-size:.875rem}
     content:"";position:absolute;inset:100% 2% auto;height:env(safe-area-inset-bottom);
     background:#693336;border-inline:2px solid #171021;
   }
-  #drawer-toggle b,#pack-items .item-count {
+  #pack-items .item-count {
     position:absolute;bottom:0;right:-5px;z-index:1;padding:1px 4px;
     border:1px solid #dfac64;border-radius:8px;background:#1a1328;color:#fff2bb;
     font:800 12px/1.15 ui-monospace,monospace;
   }
-  #drawer-toggle b {right:-6px;bottom:4px}
-  .pack-lid {transform-origin:48px 10px}
-  #drawer-toggle[aria-expanded=true] .pack-lid {transform:scaleY(-.68)}
-  #drawer-toggle[aria-expanded=true] svg {filter:drop-shadow(0 -4px 6px #ffb53f99)}
+  .pack-lid,.pack-inside {transform-origin:48px 12px}
+  .pack-inside {transform:scaleY(0)}
+  .pack-mouth {transform-origin:48px 15px;transform:scaleY(.65)}
+  #drawer-toggle[aria-expanded=true] .pack-lid {transform:scaleY(0);visibility:hidden}
+  #drawer-toggle[aria-expanded=true] .pack-inside {transform:translateY(-7px) scaleY(1.35)}
+  #drawer-toggle[aria-expanded=true] .pack-mouth {transform:scaleY(1.12)}
+  #drawer-toggle[aria-expanded=true] svg {filter:drop-shadow(0 -3px 5px #ffb53f77)}
+  #drawer-toggle[aria-expanded=true]::after {
+    content:"";position:absolute;inset:auto 15% 22% 15%;height:76%;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 78%,#bbfaffab,#31c7ff44 32%,transparent 68%);
+  }
+  .pack-glints {opacity:0}
+  #drawer-toggle[aria-expanded=true] .pack-glints {opacity:1}
   #pack-items {
     position:absolute;bottom:43px;left:50%;width:0;height:0;
   }
@@ -1609,13 +1880,23 @@ dialog #tutorial-guide {font-size:.875rem}
 @media (orientation:landscape) and (prefers-reduced-motion:no-preference) {
   #drawer-toggle {animation:pack-rise .24s .16s ease-out backwards}
   #game::after {transition:opacity .16s ease-out}
-  .pack-lid {transition:transform .22s cubic-bezier(.22,.9,.32,1.2)}
+  .pack-lid {transition:transform .14s .12s ease-out,visibility 0s .12s}
+  .pack-inside {transition:transform .12s ease-in}
+  .pack-mouth {transition:transform .22s ease-out}
+  #drawer-toggle[aria-expanded=true] .pack-glints {animation:bag-light 1.45s .18s ease-out infinite both}
+  @keyframes bag-light {
+    0% {opacity:0;transform:translateY(6px)}
+    32% {opacity:1}
+    100% {opacity:0;transform:translateY(-9px)}
+  }
+  #drawer-toggle[aria-expanded=true] .pack-lid {transition:transform .13s ease-in,visibility 0s .13s}
+  #drawer-toggle[aria-expanded=true] .pack-inside {transition:transform .18s .13s cubic-bezier(.2,.8,.4,1.18)}
   #pack-items .item-slot {
-    animation:pack-pop .36s calc(.12s + var(--delay)) cubic-bezier(.2,.78,.3,1.14) backwards;
+    animation:pack-pop .36s calc(.22s + var(--delay)) cubic-bezier(.2,.78,.3,1.14) backwards;
   }
   @keyframes pack-rise {from {transform:translateY(100%);opacity:0}}
   @keyframes pack-pop {
-    from {transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y))) scale(.15);opacity:0}
+    from {transform:translate(calc(-1 * var(--x)),calc(24px - var(--y))) scale(.15);opacity:0}
     40% {opacity:1}
     74% {transform:translateY(-5px) scale(1.06)}
     to {transform:none}
