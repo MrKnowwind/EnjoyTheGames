@@ -250,11 +250,11 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 }
 #seal-shop strong { display:inline-block; color:#fff0ff; }
 .shop-label { color:#dfb1ef; border-inline-start:1px solid #a679b685; padding-inline-start:.44em; }
-.seal-icon {
-  display:inline-block; flex:none; width:1.05em; aspect-ratio:1;
-  background:var(--seal-sprite) center / contain no-repeat;
-  clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
+.seal-icon,.coin-icon {
+  display:inline-block;flex:none;width:1.1em;aspect-ratio:1;image-rendering:pixelated;
+  background:url('./assets/hud-relics.svg') 0 center / 800% 100% no-repeat;
 }
+.seal-icon {background-position:calc(100% / 7) center}
 .battle-panel { min-width:0; display:grid; justify-items:stretch; gap:6px; }
 .item-tray {
   display:flex; gap:7px; padding:5px 7px; min-width:0; overflow-x:auto; scrollbar-width:none;
@@ -294,12 +294,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   }
 }
 #item-bar button:focus-visible { outline-offset:-3px; }
-.coin-icon {
-  display: inline-block; flex: none; width: .92em; height: .92em;
-  background: linear-gradient(135deg,#ffefad 0 28%,#ffc45e 29% 51%,#e39332 52% 77%,#a5521e 78%);
-  box-shadow: inset 0 0 0 1px #ffe7a0;
-  clip-path: polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
-}
+
 #wallet { position: relative; color: #ffd37e; background: linear-gradient(115deg,#49302c,#2d2337 80%); border-color:#a77551; }
 #coins { display: inline-block; min-inline-size: 3ch; text-shadow: 0 2px #3d202a; }
 .hud-amount { position:relative; display:inline-block; }
@@ -1379,11 +1374,10 @@ main:has(#game:not([hidden])) {
   .action-dock.tucked > :not(.pull) {visibility:hidden}
   #game:not([data-phase=scout]) #fold-stake {display:none}
   @media (prefers-reduced-motion:no-preference) {
-    .action-dock {transition:translate .2s ease-out}
-    .action-dock.tucked > :not(.pull) {transition:visibility .2s}
-    #teams .flank.tucked .unit-skill {animation:tab-in .2s ease-out}
-    #teams .flank:not(.tucked) .team {animation:tab-in .16s ease-out}
-    @keyframes tab-in {from{opacity:0;transform:translateY(-6px)}}
+    .action-dock {transition:translate .3s cubic-bezier(.22,.75,.24,1)}
+    .action-dock.tucked > :not(.pull) {transition:visibility 0s .3s}
+    .action-dock.tucked #fold-stake {animation:reveal-handle .17s .23s backwards}
+    @keyframes reveal-handle {from {opacity:0;transform:translateY(14px)}}
   }
 }
 @media (orientation:landscape) and (max-height:480px) {
@@ -1612,6 +1606,7 @@ dialog #tutorial-guide {font-size:.875rem}
     align-items:flex-start;top:clamp(77px,100dvh - 232px,var(--top-height) + 17dvh);bottom:calc(54px + env(safe-area-inset-bottom));
   }
   #teams .flank {
+    will-change:transform;
     --dir:90deg;--trim:#54c6e9;--cap:30px;--edge:#387b9b;--deep:#101c30;
     position:relative;width:clamp(134px,16vw,176px);height:fit-content;display:grid;
     grid-template-columns:100%;grid-template-rows:minmax(0,1fr);
@@ -1619,7 +1614,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #teams .magic-flank {margin-left:auto;--dir:270deg;--trim:#d49bfa;--edge:#8555a0;--deep:#271a36}
   #game #teams .flank .team {
     grid-area:1/1;gap:2px;padding:0;background:none;border:0;clip-path:none;box-shadow:none;
-    filter:drop-shadow(0 2px 2px #08081799);
+
   }
   #game #teams .team header {
     height:var(--cap);display:grid;place-content:center;padding:0;border:0;color:var(--tint);
@@ -1651,15 +1646,34 @@ dialog #tutorial-guide {font-size:.875rem}
     box-shadow:inset 0 1px #ffffff18;clip-path:none;min-height:34px;padding:1px 7px;gap:4px;
     position:relative;line-height:1.2;
   }
-  #game #teams .unit-skill:has(small) {--rank:#ffca74}
-  #game #teams .unit-skill:has(.boss-tier) {--rank:#ff8057}
+  /* Concentrate tier color around the portrait, retaining the faction plate. */
+  #game #teams .unit-skill:has(small) {
+    --rank:#ffcf69;--rank-base:#63502c;--rank-text:#ffdc86;
+  }
+  #game #teams .unit-skill:has(.boss-tier) {
+    --rank:#ff6952;--rank-base:#783339;--rank-text:#ff9882;
+  }
+  #game #teams .flank:not(.tucked) .unit-skill:has(small) {
+    background:linear-gradient(var(--dir),var(--rank-base),var(--deep) 90%);
+    box-shadow:inset 0 1px var(--rank),inset 0 -1px #110e20;
+  }
+  #game #teams .flank:not(.tucked) .unit-skill:has(small) span {color:var(--rank-text)}
+  #game #teams .flank:not(.tucked) .unit-skill:has(small)::before {
+    content:"";position:absolute;inset:1px auto 0 0;width:42px;pointer-events:none;
+    background:var(--rank);clip-path:polygon(0 0,100% 0,78% 100%,0 100%);opacity:.22;
+  }
+  #game #teams .flank:not(.tucked) .magic .unit-skill:has(small)::before {left:auto;right:0;transform:scaleX(-1)}
+  #game #teams .flank:not(.tucked) .unit-skill:has(small) canvas {position:relative}
+  #game #teams .flank:not(.tucked) .unit-skill:has(.boss-tier)::after {
+    width:7px;clip-path:polygon(0 0,100% 0,55% 44%,0 44%,0 56%,100% 56%,55% 100%,0 100%);
+  }
+  #game #teams .flank:not(.tucked) .magic .unit-skill:has(.boss-tier)::after {transform:scaleX(-1)}
   #game #teams .unit-skill::after {
     content:"";position:absolute;inset:12% auto 12% 0;width:3px;background:var(--rank);
-    box-shadow:0 0 6px color-mix(in srgb,var(--rank) 50%,transparent);
   }
   #game #teams .magic .unit-skill {flex-direction:row-reverse;text-align:right}
   #game #teams .magic .unit-skill::after {left:auto;right:0}
-  #game #teams .unit-skill canvas {width:28px;height:28px;filter:drop-shadow(0 1px #070916)}
+  #game #teams .unit-skill canvas {width:28px;height:28px}
   #game #teams .unit-skill b {color:#ffe6ae;font-size:12px}
   #game #teams .flank:not(.tucked) .unit-skill span {flex:1;text-align:center}
   #game #teams .flank:not(.tucked) .unit-skill b {width:26px;text-align:center}
@@ -1679,7 +1693,6 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #teams .flank.tucked {
     zoom:1;position:absolute;top:var(--tab-y);display:flex;width:auto;height:auto;max-height:none;
-    filter:drop-shadow(0 2px 2px #070916ad);
   }
   #teams .tech-flank.tucked {left:var(--tab-x);flex-direction:row-reverse}
   #teams .magic-flank.tucked {right:var(--tab-x);flex-direction:row}
@@ -1691,9 +1704,14 @@ dialog #tutorial-guide {font-size:.875rem}
     background:none;box-shadow:none;isolation:isolate;
   }
   #game #teams .tucked .unit-skill::after {
-    z-index:-1;inset:0 auto auto 50%;translate:-50% 0;width:min(100%,38px);aspect-ratio:1;box-sizing:border-box;box-shadow:inset 0 0 0 2px var(--deep);
-    border:1px solid var(--rank);border-radius:50%;background:radial-gradient(circle at 50% 15%,var(--edge),var(--deep) 76%);
+    z-index:-1;inset:0 auto auto 50%;translate:-50% 0;width:min(100%,38px);aspect-ratio:1;box-sizing:border-box;
+    border:1px solid var(--rank);border-radius:50%;background:var(--deep);
   }
+  #game #teams .tucked .unit-skill:has(small)::after {
+    width:min(109%,44px);top:19px;translate:-50% -50%;border:0;border-radius:0;
+    background:url('./assets/roster-rings.svg') left center / 200% 100% no-repeat;
+  }
+  #game #teams .tucked .unit-skill:has(.boss-tier)::after {background-position:right center}
   #game #teams .tucked .unit-skill canvas {width:34px;height:34px;translate:0 -2px}
   #game #teams .tucked .unit-skill b {
     position:absolute;bottom:0;right:0;background:#10101f;padding:0 3px;font-size:10px;
@@ -1710,6 +1728,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game #teams .tucked .unit-skill:hover::after {border-color:#fff3be}
   /* A shared brass rail with recessed choices and a separate action key. */
   #game[data-phase=scout] .action-dock {
+    will-change:translate;
     --cut-end:polygon(0 50%,13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%);
     width:min(96%,558px);gap:6px;padding:6px 3px;align-items:center;border:0;
     background:linear-gradient(#ffda8f,#a67243 12%,#644138 50%,#cb9554 93%,#754331);
@@ -1720,8 +1739,12 @@ dialog #tutorial-guide {font-size:.875rem}
     background:linear-gradient(#373147,#16182a 55%,#222039);
     box-shadow:inset 0 2px #110f20,inset 0 -2px #080c18;
   }
-  #game[data-phase=scout] .action-dock.tucked {clip-path:none;box-shadow:none}
-  #game[data-phase=scout] .action-dock:not(.tucked)::after {
+  /* Extend the clipping outline only above the center for the restore tab. */
+  #game[data-phase=scout] .action-dock.tucked {
+    clip-path:polygon(0 50%,13px 0,40% 0,40% -40px,60% -40px,60% 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%);
+  }
+  #game[data-phase=scout] .action-dock.tucked #controls {margin-left:48px}
+  #game[data-phase=scout] .action-dock::after {
     content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(90deg,transparent 4%,#ffdfa4 15%,transparent 36%,transparent 64%,#ffdfa4 85%,transparent 96%) top / 100% 2px no-repeat;
   }
@@ -1801,6 +1824,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game[data-phase] .hud #seal-shop {flex-basis:8px}
   #game[data-phase] .hud > div:first-child {flex-basis:14px}
   #game[data-phase=scout] .action-dock {gap:3px}
+  #game[data-phase=scout] .action-dock.tucked #controls {margin-left:45px}
   #game[data-phase=scout] .choice {gap:3px}
   #game[data-phase=scout] #stakes button {font-size:10px}
   #game[data-phase=scout] #stakes button:last-child {font-size:9px}
@@ -1822,7 +1846,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #drawer-toggle {
     display:block;position:relative;width:clamp(108px,34dvh,138px);height:46px;padding:0;
     border:0;background:none;box-shadow:none;clip-path:none;
-    filter:drop-shadow(0 2px 2px #08071a);
+
   }
   #drawer-toggle svg {position:absolute;bottom:0;left:0;width:100%;overflow:visible}
   #drawer-toggle::before {
@@ -1837,14 +1861,10 @@ dialog #tutorial-guide {font-size:.875rem}
   .pack-lid,.pack-inside {transform-origin:48px 12px}
   .pack-inside {transform:scaleY(0)}
   .pack-mouth {transform-origin:48px 15px;transform:scaleY(.65)}
-  #drawer-toggle[aria-expanded=true] .pack-lid {transform:scaleY(0);visibility:hidden}
+  #drawer-toggle[aria-expanded=true] .pack-lid {transform:scaleY(0)}
   #drawer-toggle[aria-expanded=true] .pack-inside {transform:translateY(-7px) scaleY(1.35)}
   #drawer-toggle[aria-expanded=true] .pack-mouth {transform:scaleY(1.12)}
-  #drawer-toggle[aria-expanded=true] svg {filter:drop-shadow(0 -3px 5px #ffb53f77)}
-  #drawer-toggle[aria-expanded=true]::after {
-    content:"";position:absolute;inset:auto 15% 22% 15%;height:76%;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 78%,#bbfaffab,#31c7ff44 32%,transparent 68%);
-  }
+
   .pack-glints {opacity:0}
   #drawer-toggle[aria-expanded=true] .pack-glints {opacity:1}
   #pack-items {
@@ -1856,10 +1876,7 @@ dialog #tutorial-guide {font-size:.875rem}
     position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;
     width:var(--orb);height:var(--orb);padding:0;place-content:center;
     border-radius:50%;border:2px solid #a6ecff;
-    background:radial-gradient(ellipse 16% 7% at 30% 13%,#fff9e1 10%,transparent 95%),
-      radial-gradient(circle at 46% 38%,#304367ec 24%,#1a173def 57%,#7160ab 79%,#bcf8ff);
-    box-shadow:0 0 0 2px #17122b,0 4px 7px #09071bbb,0 0 14px #71dfff80,
-      inset 1px 2px 5px #98eaffcc,inset -2px -3px 5px #e0a8ff99;
+    background:#282549;border-bottom-color:#b6a4ff;box-shadow:none;
   }
   #pack-items .item-slot > span {display:none}
   #pack-items .item-count {bottom:-4px;right:-2px}
@@ -1869,7 +1886,7 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #pack-items .shop-item-icon {
     width:calc(var(--orb) * .64);height:auto;image-rendering:pixelated;
-    background:none;filter:drop-shadow(0 2px #16112b);
+    background:none;filter:none;
   }
   #pack-items .item-slot:is(.guided,:enabled:hover,:focus-visible) {
     border-color:#fff4b3;box-shadow:0 0 0 2px #734727,0 0 16px #ffc057,inset 0 0 14px #ffad43;
@@ -1878,26 +1895,28 @@ dialog #tutorial-guide {font-size:.875rem}
   #pack-items .item-slot:disabled {border-color:#a49abf}
 }
 @media (orientation:landscape) and (prefers-reduced-motion:no-preference) {
+  #drawer-toggle svg {transition:translate .32s cubic-bezier(.2,.7,.25,1)}
+  #drawer-toggle[aria-expanded=true] svg {translate:0 -4px}
   #drawer-toggle {animation:pack-rise .24s .16s ease-out backwards}
   #game::after {transition:opacity .16s ease-out}
-  .pack-lid {transition:transform .14s .12s ease-out,visibility 0s .12s}
-  .pack-inside {transition:transform .12s ease-in}
-  .pack-mouth {transition:transform .22s ease-out}
+  .pack-lid {transition:transform .19s .19s ease-out}
+  .pack-inside {transition:transform .19s ease-in}
+  .pack-mouth {transition:transform .34s ease-out}
   #drawer-toggle[aria-expanded=true] .pack-glints {animation:bag-light 1.45s .18s ease-out infinite both}
   @keyframes bag-light {
     0% {opacity:0;transform:translateY(6px)}
     32% {opacity:1}
     100% {opacity:0;transform:translateY(-9px)}
   }
-  #drawer-toggle[aria-expanded=true] .pack-lid {transition:transform .13s ease-in,visibility 0s .13s}
-  #drawer-toggle[aria-expanded=true] .pack-inside {transition:transform .18s .13s cubic-bezier(.2,.8,.4,1.18)}
+  #drawer-toggle[aria-expanded=true] .pack-lid {transition:transform .17s ease-in}
+  #drawer-toggle[aria-expanded=true] .pack-inside {transition:transform .26s .17s cubic-bezier(.18,.72,.32,1.1)}
   #pack-items .item-slot {
-    animation:pack-pop .36s calc(.22s + var(--delay)) cubic-bezier(.2,.78,.3,1.14) backwards;
+    animation:pack-pop .42s calc(.27s + var(--delay)) cubic-bezier(.2,.78,.3,1.14) backwards;
   }
   @keyframes pack-rise {from {transform:translateY(100%);opacity:0}}
   @keyframes pack-pop {
     from {transform:translate(calc(-1 * var(--x)),calc(24px - var(--y))) scale(.15);opacity:0}
-    40% {opacity:1}
+    38% {opacity:1;transform:translate(calc(-.66 * var(--x)),calc(-.48 * var(--y))) scale(.75)}
     74% {transform:translateY(-5px) scale(1.06)}
     to {transform:none}
   }

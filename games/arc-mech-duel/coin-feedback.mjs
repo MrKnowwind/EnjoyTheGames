@@ -1,65 +1,20 @@
 const clamp = value => Math.max(0, Math.min(1, value));
 const random = (min,max) => min+Math.random()*(max-min);
 
-function makeCoin() {
-  const sprite=document.createElement('canvas');
-  sprite.width=sprite.height=26;
-  const ctx=sprite.getContext('2d'), size=6;
-  ctx.translate(13,13);
-  const radius=size*2, bevel=4;
-  ctx.fillStyle='#985023';
-  ctx.fillRect(-radius+bevel,-radius,2*(radius-bevel),radius*2+1);
-  ctx.fillRect(-radius,-radius+bevel,radius*2,2*(radius-bevel)+1);
-  ctx.fillStyle='#ffb73e';
-  ctx.fillRect(-radius+bevel,-radius,2*(radius-bevel),radius*2-1);
-  ctx.fillRect(-radius,-radius+bevel,radius*2-1,2*(radius-bevel));
-  ctx.fillStyle='#fff0a3';
-  ctx.fillRect(-radius+bevel,-radius,2*(radius-bevel),bevel);
-  ctx.fillRect(-radius,-radius+bevel,bevel,bevel);
-  ctx.fillStyle='#d99233';
-  ctx.fillRect(0,-size,size,size*2);
-  return sprite;
-}
+// Rasterize the same two atlas cells used by the HUD once for canvas effects.
+const atlas=new Image();
+const tokens=[0,1].map(()=>document.createElement('canvas'));
+atlas.onload=()=>tokens.forEach((sprite,i)=>{
+  sprite.width=sprite.height=24;
+  sprite.getContext('2d').drawImage(atlas,i*24,0,24,24,0,0,24,24);
+});
+atlas.src=new URL('./assets/hud-relics.svg',import.meta.url).href;
 
-export function makeSeal() {
-  const sprite=document.createElement('canvas');
-  sprite.width=sprite.height=32;
-  const ctx=sprite.getContext('2d');
-  ctx.translate(16,16);
-  function octagon(r,left,right) {
-    const corner=Math.round(r*.43);
-    for (const side of [-1,1]) {
-      ctx.fillStyle=side<0?left:right;
-      ctx.beginPath();
-      ctx.moveTo(0,-r);
-      ctx.lineTo(side*corner,-r);
-      ctx.lineTo(side*r,-corner);
-      ctx.lineTo(side*r,corner);
-      ctx.lineTo(side*corner,r);
-      ctx.lineTo(0,r);
-      ctx.fill();
-    }
-  }
-  octagon(16,'#15326e','#472175');
-  octagon(14,'#9af4ff','#f5c0ff');
-  ctx.translate(0,1);
-  octagon(13,'#34baff','#b55aff');
-  octagon(10,'#1559ab','#7332ba');
-  ctx.fillStyle='#fff5ff';
-  ctx.beginPath();
-  ctx.moveTo(0,-9);
-  for(let i=0;i<4;i++) {
-    ctx.lineTo(3,-3);
-    ctx.lineTo(9,0);
-    ctx.rotate(Math.PI/2);
-  }
-  ctx.fill();
-  return sprite;
-}
+export function makeSeal() { return tokens[1]; }
 
 export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,sealSource,sealTarget) {
   const ctx=canvas.getContext('2d');
-  const coin=makeCoin(), seal=makeSeal();
+  const [coin,seal]=tokens;
 
   function stamp(sprite,x,y,size,spin,opacity) {
     const min=sprite===seal ? .45 : .30;

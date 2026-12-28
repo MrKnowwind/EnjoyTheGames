@@ -3,7 +3,7 @@ import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
 import { loadSprites, makeArena } from './arena.mjs?v=1.3.11';
-import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.15';
+import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.16';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.2';
@@ -381,7 +381,17 @@ function setPanel(button,open,label) {
 }
 function bindPanel(button,label,open) {
   setPanel(button,open,label);
-  button.onclick=()=>setPanel(button,button.getAttribute('aria-expanded')!=='true',label);
+  button.onclick=()=>{
+    const open=button.getAttribute('aria-expanded')!=='true';
+    setPanel(button,open,label);
+    if (!landscape.matches || motion.matches || button===stakePull) return;
+    const panel=button.parentElement;
+    const side=panel.classList.contains('magic-flank')?1:-1;
+    panel.animate([
+      {transform:open?'translateX('+side*38+'%)':'translateY(18px) scale(.88)',opacity:.25},
+      {transform:'none',opacity:1}
+    ],{duration:260,easing:'cubic-bezier(.2,.75,.25,1)'});
+  };
 }
 const stakePull=byId('fold-stake');
 bindPanel(stakePull,'下注栏',true);
@@ -396,12 +406,14 @@ function setPack(open) {
   drawerToggle.setAttribute('aria-expanded',String(open));
   drawerToggle.setAttribute('aria-label',open?'收起战术背包':'打开战术背包，共 '+state.items.length+' 件道具');
   if (open) {
-    fillItems(pack,true);
+    updateCooldowns(pack);
+    for (const slot of pack.children) {
+      slot.classList.toggle('guided',game.dataset.tutorial==='item' && slot.dataset.item===tutorialItem);
+    }
     tutorialOverlay.hide();
     delete game.dataset.tutorial;
     queue();
   } else {
-    pack.replaceChildren();
     drawerToggle.focus({preventScroll:true});
     if (landscape.matches) renderTutorial();
   }
@@ -479,7 +491,7 @@ let challengePeak=0, recorded=false;
 let consent = false;
 try { consent = localStorage.getItem('arc-mech-duel:consent') === '1'; } catch {}
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-document.documentElement.style.setProperty('--seal-sprite','url('+makeSeal().toDataURL()+')');
+
 const coinFeedback = makeCoinFeedback(byId('coin-effects'),byId('wallet'),byId('coins'),
   byId('coin-delta'),verdict,motion,value=>number.format(value),verdictSeals,sealShop.querySelector('.seal-icon'));
 winStreak.addEventListener('animationend',event=>{
@@ -626,6 +638,7 @@ function updateItemBar() {
   itemBar.hidden=packed || state.phase!=='FIGHT' || !showBattleItems;
   itemBar.replaceChildren();
   if (!drawer.hidden) {
+    fillItems(pack,true);
     drawerToggle.setAttribute('aria-label','打开战术背包，共 '+state.items.length+' 件道具');
   } else if (!itemBar.hidden) fillItems(itemBar,false);
 }
