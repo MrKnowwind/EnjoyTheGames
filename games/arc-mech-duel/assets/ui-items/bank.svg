@@ -37,4 +37,11 @@
   <path fill="#d37c23" d="m32 6 6 6-6 6-6-6Z"/>
   <path fill="#fff6a3" d="m32 9 3 3-3 3-3-3Z"/>
   <path fill="#fffde0" d="m46 2 1.7 4.3L52 8l-4.3 1.7L46 14l-1.7-4.3L40 8l4.3-1.7Z"/>
+  <path fill="#fff8e3" opacity=".7" d="M15 30q3-8 13-7l-5 2-3 4Z"/>
+  <ellipse cx="22" cy="28" rx="1.6" ry="1.2" fill="#fff"/>
+  <path fill="#ffdbcc" d="M53 29q6 12-2 18 5-7 2-18Z"/>
+  <path fill="#ffe7ce" d="M17 47q7 5 22 4-15 3-22-4Z"/>
+  <path fill="none" stroke="#fff7c2" stroke-width="1.7" d="M24 13q0-6 7-8"/>
+  <path fill="#963d25" d="M39 9q3 4 0 10H26q14-1 13-10Z"/>
+  <path fill="#fff5bb" d="M16 55h4v2h-4Zm26 0h3v2h-3Z"/>
 </svg>

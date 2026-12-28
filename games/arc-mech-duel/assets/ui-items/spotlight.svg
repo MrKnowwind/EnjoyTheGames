@@ -21,4 +21,11 @@
   <path fill="#fff" d="M24 27h15l-2 4H26Z"/>
   <path fill="#fffaac" d="m9 22 2 5 5 2-5 1-2 6-2-6-5-1 5-2Zm42 13 2 5 6 2-6 1-2 6-2-6-5-1 5-2Z"/>
   <path fill="#ffef84" d="M7 48H4v-5h3Zm47-29h4v4h-4Z"/>
+  <path fill="#393458" d="M16 18l4-3h8v5H16Z"/>
+  <path stroke="#9cacd4" stroke-width="1.6" d="M19 18h1m3 0h1m3 0h1"/>
+  <path fill="#fff9c7" d="M18 22h9l-3 2h-8Zm23-1 4 1 2 3-4-1Z"/>
+  <path fill="#ffc254" d="M23 29h3l2 5h-2Zm13 5 3-6h2l-3 6Z"/>
+  <path fill="#fffbde" d="m21 36-8 13 4 1Zm22 0 5 14 3-1Z"/>
+  <ellipse cx="32" cy="51" rx="14" ry="2.6" fill="#fff"/>
+  <path fill="#fff" d="M36 17h3v2h-3ZM25 5h6v2h-6Z"/>
 </svg>

@@ -650,11 +650,11 @@ dialog::backdrop { background: #171020df; }
 .shop-pages button { padding:0; font-size:1.48rem; line-height:1; }
 .shop-pages span { color:#e8caef; font-size:.79rem; font-variant-numeric:tabular-nums; }
 .shop-item-icon { width:32px; aspect-ratio:1; background:center / contain no-repeat; image-rendering:pixelated; }
-.shop-item-icon[data-item=SUPPLY_DROP] { background-image:url('./assets/ui-items/supply.svg'); }
-.shop-item-icon[data-item=PIGGY_BANK] { background-image:url('./assets/ui-items/bank.svg'); }
-.shop-item-icon[data-item=AIRSTRIKE] { background-image:url('./assets/ui-items/airstrike.svg'); }
-.shop-item-icon[data-item=SPOTLIGHT] { background-image:url('./assets/ui-items/spotlight.svg'); }
-.shop-item-icon[data-item=LIFE_MIST] { background-image:url('./assets/ui-items/mist.svg'); }
+.shop-item-icon[data-item=SUPPLY_DROP] { background-image:url('./assets/ui-items/supply.svg?v=2'); }
+.shop-item-icon[data-item=PIGGY_BANK] { background-image:url('./assets/ui-items/bank.svg?v=2'); }
+.shop-item-icon[data-item=AIRSTRIKE] { background-image:url('./assets/ui-items/airstrike.svg?v=2'); }
+.shop-item-icon[data-item=SPOTLIGHT] { background-image:url('./assets/ui-items/spotlight.svg?v=2'); }
+.shop-item-icon[data-item=LIFE_MIST] { background-image:url('./assets/ui-items/mist.svg?v=2'); }
 #dialog-content { position:relative; display: grid; gap: 10px; }
 #dialog-content #accept { justify-self:center; width:min(12em,100%); margin-top:.3em; }
 #dialog-content label { display: flex; gap: .6em; align-items: start; padding: .5em; border: 1px solid var(--border); background: #543854; }
@@ -2076,13 +2076,19 @@ dialog[data-view=shop][open] {
 .shop-balance strong {color:#fff0b6;font:800 18px system-ui}
 .shop-balance i {width:22px}
 .shop-shelf {
-  grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
+  --base:20%;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
   --shelf-h:clamp(90px,calc(var(--panel-height) - 238px),176px);
 }
 #dialog-content .shop-shelf button {
   --light:#85caff;position:relative;display:grid;grid-template-rows:1fr 28px;align-items:center;justify-items:center;
   height:var(--shelf-h);padding:0;margin:0;min-width:0;border:1px solid #534964;clip-path:var(--bevel);
-  background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--light) 19%,transparent),transparent 68%),#101428;
+  --ambient:26%;--wall:#101328;
+  background:
+    radial-gradient(ellipse 50% 9% at 50% 75%,#020213 5%,transparent 95%),
+    linear-gradient(transparent 63%,#76638a61 64%,#09091c 80%),
+    radial-gradient(ellipse 37% 41% at 50% 51%,transparent 96%,#ddc9ff19 97% 99%,#12132655 100%),
+    radial-gradient(ellipse 53% 75% at 50% 58%,color-mix(in srgb,var(--light) var(--ambient),transparent),transparent),
+    linear-gradient(90deg,#07071580,transparent 16% 84%,#07071580),var(--wall);
   box-shadow:inset 0 2px #ffffff12,inset 0 -3px #0d0c1c;color:#eadfef;
 }
 #dialog-content button[data-stock=SPOTLIGHT] {--light:#ffd274}
@@ -2090,15 +2096,22 @@ dialog[data-view=shop][open] {
 #dialog-content button[data-stock=SUPPLY_DROP] {--light:#7cdbff}
 #dialog-content button[data-stock=PIGGY_BANK] {--light:#ff88af}
 .shop-shelf button::before {
-  content:"";position:absolute;left:10%;width:80%;height:24%;bottom:21%;
-  background:url('./assets/display-plinth.svg') center bottom/contain no-repeat;
+  content:"";position:absolute;left:8%;width:84%;height:23%;bottom:var(--base);
+  background:url('./assets/display-plinth.svg?v=2') center bottom/contain no-repeat;
 }
-.shop-shelf button i {position:relative;width:min(53%,calc(var(--shelf-h) * .46));align-self:end;margin-bottom:calc(var(--shelf-h)*.104)}
-.shop-shelf button span {font-size:14px;line-height:1;white-space:nowrap}
+.shop-shelf button i {
+  position:absolute;bottom:calc(var(--base) + 9%);width:min(62%,calc(var(--shelf-h) * .51));
+  image-rendering:auto;
+}
+.shop-shelf button[data-stock=SUPPLY_DROP] i {bottom:calc(var(--base) + 7%)}
+.shop-shelf button span {
+  grid-row:2;position:relative;display:grid;place-items:center;width:94%;height:100%;
+  background:linear-gradient(90deg,transparent,#a795bb70,transparent) top/100% 1px no-repeat;
+  font-size:14px;line-height:1;white-space:nowrap}
 .shop-shelf button b {position:absolute;top:5px;right:7px;font:700 12px/1.1 system-ui;color:#e7dbf5}
 #dialog-content .shop-shelf [aria-pressed=true] {
   border-color:#ffe19a;color:#ffe6a3;box-shadow:inset 0 0 0 2px #ac6536,inset 0 -5px #ffcc68;
-  background:radial-gradient(ellipse at 50% 55%,#9f6549,transparent 70%),#392238;
+  --ambient:48%;--wall:#332438;
 }
 .shop-shelf [aria-pressed=true] b {color:#ffe5ab}
 .shop-shelf [aria-pressed=true]::after {
@@ -2123,8 +2136,8 @@ dialog[data-view=shop][open] {
   [data-view=shop] #dialog-title {font-size:18px}
   .shop-shelf {--shelf-h:clamp(76px,calc(96dvh - 202px),132px);gap:4px}
   #dialog-content .shop-shelf button {grid-template-rows:1fr 24px}
-  .shop-shelf button::before {bottom:25%}
-  .shop-shelf button i {width:min(46%,calc(var(--shelf-h) * .42))}
+  .shop-shelf {--base:25%}
+  .shop-shelf button i {width:min(50%,calc(var(--shelf-h) * .46))}
   .shop-shelf button span {font-size:12px}
   .shop-shelf button b {font-size:10px}
   .shop-detail {padding:6px 10px;gap:7px}
@@ -2140,7 +2153,7 @@ dialog[data-view=shop][open] {
   .shop-balance {padding:3px 6px;font-size:12px;margin-right:47px}
   .shop-shelf {grid-template-columns:repeat(6,1fr);--shelf-h:clamp(84px,16dvh,118px);gap:5px}
   .shop-shelf button span {font-size:12px}
-  .shop-shelf button::before {bottom:26%}
+  .shop-shelf {--base:26%}
   .shop-shelf button {grid-column:span 2}
   .shop-shelf button:nth-child(n+4) {grid-column:span 3}
   .shop-detail {grid-template-columns:1fr;padding:9px;gap:8px}
@@ -2224,7 +2237,6 @@ dialog:has(.skill-card) .skill-card[data-side="1"] {--tint:#d491ff}
 #dialog-content .description-modes:not(.factions) button[aria-pressed=true] {
   background:linear-gradient(#67464b,#392438);box-shadow:inset 0 -3px #ffbe64;color:#ffe2aa;
 }
-#dialog-content .shop-shelf button[aria-pressed=true] {background:radial-gradient(ellipse at 50% 54%,color-mix(in srgb,var(--light) 40%,transparent),transparent 65%),#332438}
 .wheel-frame::after {
   background:linear-gradient(90deg,#8b462b 11%,#fff5bc 12% 23%,#ffca56 24% 49%,#db682e 50% 77%,#ffdc89 78%);
   clip-path:polygon(24% 0,76% 0,76% 9%,93% 9%,93% 37%,50% 100%,7% 37%,7% 9%,24% 9%);

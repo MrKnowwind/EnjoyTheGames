@@ -607,8 +607,8 @@ function showShop() {
 
 // Decode before combat so the first backpack opening has all its icons.
 const trayIcons=Object.fromEntries(Object.entries({
-  AIRSTRIKE:'ui-items/airstrike.svg', SPOTLIGHT:'ui-items/spotlight.svg', LIFE_MIST:'ui-items/mist.svg',
-  SUPPLY_DROP:'ui-items/supply.svg', PIGGY_BANK:'ui-items/bank.svg'
+  AIRSTRIKE:'ui-items/airstrike.svg?v=2', SPOTLIGHT:'ui-items/spotlight.svg?v=2', LIFE_MIST:'ui-items/mist.svg?v=2',
+  SUPPLY_DROP:'ui-items/supply.svg?v=2', PIGGY_BANK:'ui-items/bank.svg?v=2'
 }).map(([key,file])=>{
   const image=new Image(32,32);
   image.alt='';

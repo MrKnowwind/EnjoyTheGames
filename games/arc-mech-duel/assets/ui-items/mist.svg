@@ -18,4 +18,11 @@
   <path fill="#fff" d="M24 35h7v6h6v6h-6v6h-7v-6h-6v-6h6ZM15 33l5-3h6l-5 3Z"/>
   <path fill="#84ffd1" d="M49 11h6v4h-6Zm6-6 5-2 1 4-5 2Zm0 12 6 2-1 4-6-3ZM8 17l2 6 5 2-5 1-2 6-2-6-5-1 5-2Zm45 11 2 5 5 2-5 2-2 6-2-6-5-2 5-2Z"/>
   <path fill="#ffeb8e" d="M15 55h24l-3 2H18Z"/>
+  <path fill="#173a54" d="M39 14h5v4h-5ZM18 25h18v2H18Z"/>
+  <path fill="#faffff" d="M17 8h13l-3 3H15Zm3 14h5v3h-5Z"/>
+  <path fill="#009477" d="M12 50q15 7 29-2l-6 6H17Z"/>
+  <path fill="#bcffef" d="M11 39l6-6 5-1-7 8v8l-4-3ZM37 53l4-6v-9l2 2v9Z"/>
+  <path fill="#fff" d="M12 38l3-3v6l-3 2Z"/>
+  <circle cx="35" cy="37" r="1.8" fill="#baffee"/>
+  <circle cx="20" cy="50" r="1.2" fill="#aeffe1"/>
 </svg>
