@@ -77,9 +77,11 @@ main { min-height: 100dvh; background: #1c1824; }
 
 .home-extras {display:flex;gap:12px}
 .home-extras button {display:flex;align-items:center;justify-content:center;gap:7px;background:#302238;border-color:#966a71;font-size:.92rem}
-.book-icon {width:20px;height:17px;background:linear-gradient(90deg,#9be5ff 45%,transparent 45% 55%,#eab6ff 55%);clip-path:polygon(0 0,50% 14%,100% 0,100% 86%,50% 100%,0 86%)}
-.wheel-icon,.wheel-disc {background:conic-gradient(from -30deg,#336283 60deg,#814966 60deg 120deg,#423752 120deg 180deg,#8c4a31 180deg 240deg,#604495 240deg 300deg,#367369 300deg);border-radius:50%}
-.wheel-icon {width:21px;height:21px;border:2px solid var(--gold)}
+.home-extras :is(.wheel-icon,.book-icon) {
+  width:26px;height:26px;flex:none;background:url('./assets/menu-symbols.svg') left center/200% 100% no-repeat;
+}
+.home-extras .book-icon {background-position:right center}
+.wheel-disc {border-radius:50%}
 .wheel-balance,.wheel-actions,#wheel-results,#wheel-results span {display:flex;align-items:center;justify-content:center;gap:6px}
 .wheel-balance {position:relative;width:fit-content;margin-inline:auto;font-size:1.05rem;color:#f3ceff}
 .wheel-frame {position:relative;margin:18px auto;width:min(94%,315px,43dvh);aspect-ratio:1;border:3px solid #ffe49f;box-shadow:0 0 0 3px #87412f,0 0 0 7px #482538,0 0 0 9px #d89353,0 6px 0 9px #1c1127,0 0 34px #ffa74459;border-radius:50%;container-type:inline-size}
@@ -128,12 +130,8 @@ main { min-height: 100dvh; background: #1c1824; }
 .wheel-disc span:nth-child(5) b {translate:-1.4cqi 0}
 .wheel-disc span:last-child b {translate:0 .4cqi}
 .wheel-disc .seal-icon.grand-seal,#wheel-results .grand-seal {
-  width:20cqi;height:12cqi;position:relative;background:url('./assets/wheel-crest.svg') center/contain no-repeat;
+  width:18cqi;height:12cqi;position:relative;background:url('./assets/seal-hoard.svg') center/contain no-repeat;
   image-rendering:auto;
-}
-.wheel-disc .grand-seal::after,#wheel-results .grand-seal::after {
-  content:"";position:absolute;inset:24% 31% 12%;
-  background:url('./assets/hud-relics.svg') calc(100% / 7) center/800% 100% no-repeat;
 }
 #wheel-results .grand-seal {width:58px;height:35px}
 #wheel-results span:has(.grand-seal) {
@@ -299,7 +297,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   position:relative;
   flex:0 0 62px; aspect-ratio:1; display:grid; place-content:center; justify-items:center; gap:4px;
   border-radius:10px; clip-path:none; scroll-snap-align:start; padding:4px;
-  background:linear-gradient(#52364f,#2a2339); font-size:.72rem; color:#fff0cf; border:2px solid #ca9261;
+  background:radial-gradient(ellipse at 50% 36%,#3c4367,#19162b 76%); font-size:.72rem; color:#fff0cf; border:2px solid #ca9261;
 }
 .item-slot:disabled, .item-slot[data-empty] { color:var(--muted); border-color:#886881; opacity:1; }
 .item-slot[data-empty]::before {
@@ -318,7 +316,15 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   font:900 1.14rem/1 ui-monospace,monospace; color:#fff6dd;
   text-shadow:0 2px 2px #10091a,0 0 4px #10091a;
 }
-#item-bar .item-count { z-index:1; }
+#item-bar {justify-content:safe center;gap:clamp(3px,1vw,7px)}
+#item-bar .item-slot {
+  flex:1 0 54px;max-width:84px;aspect-ratio:auto;min-height:68px;gap:1px;
+  align-content:end;box-shadow:inset 0 1px #ffffff29,inset 0 -3px #110f21;
+}
+#item-bar .item-count {
+  z-index:1;bottom:auto;top:0;right:0;background:#101022ed;
+  border-left:1px solid #967355;border-bottom:1px solid #967355;font-size:10px;line-height:12px;
+}
 #item-bar .item-slot > span { position:relative; z-index:1; }
 @media (prefers-reduced-motion:no-preference) {
   .item-slot.recharged { animation:item-ready .48s ease-out; }
@@ -940,6 +946,14 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 }
 .award-toast {position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;z-index:999;margin:auto;width:min(292px,94%);overflow:hidden;padding:8px 12px;pointer-events:none;border:2px solid #ffc978;--rays:#ffce71;--tint:#613526}
 .award-toast[data-award=hidden] {--rays:#d98aff}
+@media (orientation:landscape) and (max-height:480px) {
+  body .award-toast {top:max(4px,env(safe-area-inset-top));padding:4px 9px;width:max-content;max-width:92vw;gap:7px}
+  body .award-toast .award-icon {width:30px;height:30px}
+  body .award-toast .award-icon i {width:28px;height:28px}
+  body .award-toast div {display:flex;align-items:center;gap:8px;font-size:14px}
+  body .award-toast small {margin:0;letter-spacing:0}
+  body .award-toast div::after {display:none}
+}
 .award-toast small {margin:0 0 3px;letter-spacing:.14em;color:var(--rays)}
 .award-toast .award-icon {width:54px;height:54px;border-color:var(--rays)}
 .award-toast .award-icon i {width:48px;height:48px}
@@ -1412,7 +1426,8 @@ main:has(#game:not([hidden])) {
 #showcase {width:min(96vw,calc((100dvh - 238px * var(--menu)) * 2.26),3200px)}
 #home .home-tools {gap:8px;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
 .home-tools button,.home-extras button,dialog :is(.dialog-close,.shop-close) {
-  background:linear-gradient(175deg,#46405b,#252036 60%,#19192e);
+  background:linear-gradient(115deg,transparent 12%,#fff4da10 12% 21%,transparent 21%),
+    linear-gradient(#50425d,#312942 47%,#242037 48%,#171931);
   border:2px solid #c29868;color:#ffe3aa;
   box-shadow:inset 0 0 0 2px #181327,inset 0 4px #ffde9e52,inset 0 -5px #0f0e1d99;
 }
@@ -1424,13 +1439,18 @@ main:has(#game:not([hidden])) {
   padding:0 20px 3px;letter-spacing:.13em;font-size:1.42rem;
   color:#3b1c22;text-shadow:0 1px #fff5be;
   border:2px solid #ffdf89;clip-path:var(--bevel);
-  background:linear-gradient(#fff5ad,#ffcf6b 48%,#ffbd58 49%,#f39739);
+  background:linear-gradient(115deg,transparent 16%,#fff7c865 16% 21%,transparent 21% 23%,#fff7c840 23% 25%,transparent 25%),
+    linear-gradient(#fff5ad,#ffcf6b 48%,#ffbd58 49%,#f39739);
   box-shadow:inset 0 0 0 2px #834132,inset 0 0 0 4px #ffef978a,inset 0 -7px #ca6530;
 }
 #play i {width:12px;height:12px;rotate:45deg;border:2px solid #693823;background:#af5e2b;box-shadow:inset 0 0 0 2px #ffe293,1px 1px #ffec9b}
 .home-extras {gap:10px}
 .home-extras button {min-width:137px;min-height:48px;clip-path:var(--bevel);font-size:1rem;gap:10px}
-.home-extras button:last-child {border-color:#bd97d9;color:#f0dcff}
+.home-extras button:last-child {border-color:#bd97d9;color:#f0dcff;background:linear-gradient(#563c68,#332445 52%,#211932)}
+.home-tools button {border-color:#967452;box-shadow:inset 0 1px #fada9a,inset 0 -4px #110e20}
+.home-tools button > * {filter:drop-shadow(0 2px #170f29)}
+#load-percent {font-variant-numeric:tabular-nums;color:#ffe4a2}
+#load-bar i {border-right:2px solid #fff3dc}
 #home .version {color:#d5c9dd;font-size:12px;letter-spacing:.05em}
 @media (orientation:portrait) {
   #showcase {width:min(98vw,62dvh)}
@@ -1453,8 +1473,12 @@ main:has(#game:not([hidden])) {
 
 /* The same brass rails and dark enamel across dialogs, the shop and HUD. */
 dialog[open],#wheel-panel[open],#stats-dialog[open] {
-  border:2px solid #d5a16c;
-  background:linear-gradient(125deg,#252a43,#1c192d 46%,#30203e);
+  border:2px solid #d5a16c;clip-path:none;
+  border-image:url('./assets/panel-trim.svg') 30 / 23px stretch;
+  background:
+    radial-gradient(ellipse at 0 0,#3479a433,transparent 52%),
+    radial-gradient(ellipse at 100% 0,#ad53b329,transparent 48%),
+    linear-gradient(180deg,#322b46,#1a192f 58px,#1b172b);
   box-shadow:inset 0 0 0 3px #0f1021,inset 0 0 0 4px #ce9d6c52,inset 0 7px #ffe6ab10;
   max-height:calc(96dvh / var(--ui-size,1));
   max-width:calc(97vw / var(--ui-size,1));
@@ -1485,13 +1509,39 @@ dialog #tutorial-guide {font-size:.875rem}
 }
 #dialog-content .audio-setting + .audio-setting {background:linear-gradient(100deg,#372447,#211b32);border-color:#9161ad}
 .audio-setting input {appearance:none;background:transparent}
-.audio-setting input::-webkit-slider-runnable-track {height:9px;background:#0e1124;border:1px solid #a77b60;box-shadow:inset 0 2px #06091d}
+.audio-setting input {--fill:#68ddff}
+#audio-effects {--fill:#dfa0ff}
+.audio-setting input::-moz-range-progress {height:8px;background:var(--fill)}
+.audio-setting input::-webkit-slider-runnable-track {height:10px;background:linear-gradient(90deg,var(--fill) var(--volume),#0e1124 var(--volume));border:1px solid #a77b60;box-shadow:inset 0 2px #06091d}
 .audio-setting input::-webkit-slider-thumb {
-  appearance:none;width:19px;height:23px;margin-top:-8px;border:2px solid #ffdc86;
+  appearance:none;width:19px;height:23px;margin-top:-7px;border:2px solid #ffdc86;
   background:linear-gradient(90deg,#9d5538,#ffd27d 50%,#a46344);clip-path:var(--cut);
 }
-#dialog-content .unit-book button {background:linear-gradient(160deg,#27344b,#16172a 80%);border-color:#638ea2}
-#dialog-content .unit-book[data-side="1"] button {background:linear-gradient(160deg,#402654,#1c172d 80%);border-color:#935ba5}
+.unit-book {--wash:#387596;--rim:#71d7fa}
+.unit-book[data-side="1"] {--wash:#744185;--rim:#eba8ff}
+.unit-book button[data-tier="1"] {--rim:#ffce74}
+.unit-book button[data-tier="2"] {--rim:#ff8769}
+#dialog-content .unit-book button {
+  border-color:color-mix(in srgb,var(--rim) 60%,#161325);
+  background:
+    radial-gradient(ellipse 35% 6% at 50% 68%,#060819 28%,transparent 98%),
+    linear-gradient(transparent 57%,#afa4df21 58%,#131226 75%),
+    radial-gradient(ellipse at 50% 70%,var(--wash),#16162d 86%);
+  box-shadow:inset 0 2px color-mix(in srgb,var(--rim) 48%,transparent),inset 0 -3px #0c0e21;
+}
+.unit-book canvas {filter:drop-shadow(0 2px #090c1aa6)}
+#dialog-content .unit-book button:is(:focus-visible,:hover) {border-color:var(--rim);color:var(--rim)}
+@media (orientation:landscape) {
+  dialog[data-view=catalog][open] {width:min(752px,94vw);padding:10px 15px}
+  #dialog-content .unit-book {grid-template-columns:repeat(5,minmax(0,1fr))}
+  #dialog-content .unit-book canvas {width:clamp(48px,16dvh,76px)}
+}
+@media (orientation:landscape) and (max-width:460px) {
+  #dialog-content .unit-book {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (min-width:720px) {
+  #dialog-content .unit-book {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 #dialog-content .unit-book {max-height:min(60dvh,calc(96dvh / var(--ui-size,1) - 158px))}
 #dialog-content :is(.shop-pages,.award-pages) button,.pause-actions button {
   border-color:#b48c63;color:#ffe1a9;background:linear-gradient(#47344b,#241d35);
@@ -1564,7 +1614,7 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #game[data-phase] .hud > div:not([data-hot]),#game .hud #seal-shop {
     gap:5px;margin:0;position:relative;padding-inline:5px;color:#e3d5bc;
-    border:0;background:linear-gradient(#0d1021,#1c1d30);border-radius:5px;
+    border:0;background:linear-gradient(115deg,#131326,#252039 60%,#141327);border-radius:5px;
     box-shadow:inset 0 0 0 1px #080918,inset 0 3px #08091a85,0 1px #90735980;
     font-weight:600;font-size:clamp(12px,1.45vw,15px);
   }
@@ -1577,7 +1627,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game[data-phase] .hud #seal-shop {flex:1 1 40px;min-width:max-content;padding-right:3px;justify-content:center}
   #game .hud .shop-label {
     margin:0 0 0 4px;padding:0 7px;display:grid;place-items:center;height:90%;font-weight:750;
-    color:#ffeec7;border:0;clip-path:var(--plate-cut);background:linear-gradient(#745184,#442c57);
+    color:#ffeec7;border:0;clip-path:var(--plate-cut);background:linear-gradient(#9062a0,#684178 46%,#502d62 48%,#43284f);
     box-shadow:var(--key-rim);text-shadow:0 1px #1c1336;
   }
   #game .hud #battle-speed {margin-left:0}
@@ -1646,7 +1696,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game #teams .roster {gap:1px}
   #game #teams .roster li {border:none;background:none}
   #game #teams .unit-skill {
-    --rank:var(--trim);background:linear-gradient(var(--dir),var(--plate),var(--deep) 86%);border:0;
+    --rank:var(--trim);background:linear-gradient(var(--dir),var(--plate) 23%,var(--deep) 24%,var(--plate) 128%);border:0;
     box-shadow:inset 0 1px #ffffff18;clip-path:none;min-height:34px;padding:1px 7px;gap:4px;
     position:relative;line-height:1.2;
   }
@@ -1689,7 +1739,8 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #game #teams .support[aria-pressed=false] {
     color:var(--tint);text-shadow:0 2px #0a0b1b;
-    background:linear-gradient(180deg,var(--edge) -40%,var(--plate) 50%,var(--deep));
+    background:linear-gradient(115deg,transparent 12%,#ffffff14 12% 18%,transparent 18%),
+      linear-gradient(180deg,var(--edge) -40%,var(--plate) 48%,var(--deep) 49%,var(--plate));
   }
   #game #teams .support[aria-pressed=true] {
     --shine:#fff6c9;color:var(--deep);text-shadow:0 1px #ffffff61;
@@ -1771,7 +1822,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game[data-phase=scout] #stakes button:last-child {font-size:11px;letter-spacing:0}
   #game[data-phase=scout] #stakes [aria-pressed=true] {
     --shine:#fff0ac;--edge-color:#ffc369;--foot:#ae6528;
-    color:#fff0b5;background:linear-gradient(#5d3426,#8b552d);
+    color:#fff6c7;background:linear-gradient(#a96735,#6a3626 60%,#995322);
     box-shadow:var(--key-rim),inset 0 6px 5px #2d182177;
   }
   #game[data-phase=scout] #fight {
@@ -1866,7 +1917,7 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #pack-items .item-count {
     position:absolute;bottom:0;right:-5px;z-index:1;padding:1px 4px;
-    border:1px solid #dfac64;border-radius:8px;background:#1a1328;color:#fff2bb;
+    border:1px solid #dfac64;border-radius:8px;background:linear-gradient(#372045,#131024);color:#fff2bb;box-shadow:0 1px 2px #09071b;
     font:800 12px/1.15 ui-monospace,monospace;
   }
   .pack-lid {transform-origin:48px 9px}
@@ -1893,7 +1944,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #pack-items .item-slot > span {display:none}
   #pack-items .item-count {bottom:-4px;right:-2px}
   #pack-items .shop-item-icon {
-    width:calc(var(--orb) * .64);height:auto;image-rendering:pixelated;
+    width:calc(var(--orb) * .69);height:auto;image-rendering:auto;
     background:none;filter:none;object-fit:contain;
   }
   #pack-items .item-slot:is(.guided,:enabled:hover,:focus-visible) {
@@ -1936,9 +1987,11 @@ dialog #tutorial-guide {font-size:.875rem}
 }
 #pack-tip {
   position:absolute;bottom:calc(56px + var(--orb) * 1.95);width:min(86vw,360px);
-  text-align:center;background:#151627f5;border:1px solid #efc787;color:#ffeabb;
+  text-align:left;background:linear-gradient(115deg,#272443,#131226);border:1px solid #efc787;color:#eee4fa;
+  box-shadow:inset 3px 0 #ecad57,0 3px 12px #08081a80;
   padding:7px 11px;line-height:1.5;font-size:13px;pointer-events:none;
 }
+#pack-tip strong {color:#ffda82;margin-right:.7em}
 #pack-items .item-slot {user-select:none;-webkit-touch-callout:none;touch-action:none}
 #pack-items .shop-item-icon {pointer-events:none}
 
@@ -1951,7 +2004,7 @@ dialog[open] {
 dialog[open] :is(.dialog-close,.shop-close,.pause-actions button,.award-pages button,.shop-pages button,.description-modes:not(.factions) button:not([aria-pressed=true])) {
   background:var(--key-face);border:1px solid #977666;box-shadow:var(--key-edge);color:#ffe7b3;
 }
-dialog[open] :is(.dialog-close,.shop-close) {background:linear-gradient(#67404c,#392238);font-weight:600}
+dialog[open] :is(.dialog-close,.shop-close) {background:linear-gradient(#754856,#4a273c 54%,#392238);font-weight:600}
 dialog[open] button:enabled:active {translate:0 1px}
 #dialog-content [data-buy]:enabled,.wheel-actions [data-draw="1"]:enabled {
   color:#311d25;text-shadow:0 1px #ffe9bc;border:1px solid #ffe299;
@@ -2030,6 +2083,9 @@ dialog[open] button:enabled:active {translate:0 1px}
   dialog:has(.skill-card) .description-modes {grid-area:1/2;margin-right:50px}
   dialog:has(.skill-card) .skill-entries {grid-area:2/2;align-content:start;overflow:auto;scrollbar-width:thin}
   dialog:has(.skill-card) .unit-background {grid-area:3/2;max-height:20dvh;overflow:auto}
+  dialog:has(.skill-entries>.extra-skill:only-child) .skill-entries {align-content:safe center}
+  dialog:has(.skill-entries>.extra-skill:only-child) .extra-skill {padding:clamp(10px,4dvh,24px)}
+  dialog:has(.skill-entries>.extra-skill:only-child) .extra-skill h3 {margin-bottom:8px}
 }
 @media (orientation:landscape) and (max-height:365px) {
   .award-row .award-icon {width:34px;height:34px}
@@ -2051,6 +2107,9 @@ dialog[open] button:enabled:active {translate:0 1px}
 @media (orientation:landscape) and (max-height:300px) {
   dialog[data-view=awards] #dialog-content {gap:2px}
   .award-list {height:calc(var(--panel-height) - 145px)}
+  [data-view=catalog] #dialog-content {gap:4px}
+  [data-view=catalog] #dialog-content .unit-book {max-height:calc(var(--panel-height) - 130px)}
+  [data-view=catalog] .unit-book h3 {margin:0;font-size:13px}
   [data-view=wheel] #dialog-title {font-size:18px}
   [data-view=wheel] .wheel-account {padding:5px}
   [data-view=wheel] #dialog-content {row-gap:3px}
@@ -2061,6 +2120,7 @@ dialog[open] button:enabled:active {translate:0 1px}
   [data-view=awards] .award-row {padding:3px;gap:3px}
   [data-view=awards] .award-row small {margin:1px 0;text-wrap:wrap}
   [data-view=awards] .award-row footer {font-size:10px}
+  dialog[data-view=awards] #dialog-title::after {display:none}
   [data-view=awards] .award-total {position:absolute;top:12px;left:67px;right:52px}
   [data-view=awards] .award-list {height:calc(var(--panel-height) - 121px);gap:3px}
   dialog[data-view=help] #rule-sheet {gap:3px 6px;grid-template-columns:32% 1fr}
@@ -2081,9 +2141,26 @@ dialog[open] button:enabled:active {translate:0 1px}
 @media (orientation:landscape) {
   dialog:is([data-view=history],[data-view=history-detail],[data-view=ledger])[open] {width:min(620px,94vw);padding:10px 14px}
   [data-view=history] #dialog-content,[data-view=history-detail] #dialog-content,[data-view=ledger] #dialog-content {
-    max-height:calc(var(--panel-height) - 26px);gap:6px;
+    display:flex;flex-direction:column;max-height:calc(var(--panel-height) - 26px);gap:6px;
   }
-  #dialog-content :is(#history-list,#history-rounds,.round-ledger) {overflow-y:auto;margin:0;scrollbar-width:thin}
+  #dialog-content :is(#history-list,#history-rounds,.round-ledger) {
+    overflow-y:auto;margin:0;min-height:0;scrollbar-width:thin;scrollbar-color:#9f819d #171627;
+  }
+  #dialog-content #history-rounds {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #history-rounds li {font-size:clamp(11px,1.55vw,14px)}
+  #history-rounds li b {margin-left:auto}
+  @media (max-width:460px) {
+    #dialog-content #history-rounds {grid-template-columns:1fr}
+    #history-featured .history-best span {font-size:13px}
+  }
+  #history-rounds+div {text-align:center}
+  #dialog-content #history-back {min-width:46%;margin:0}
+  #history-list .history-row,#history-featured .history-best {
+    grid-template-columns:auto 1fr auto;font-size:14px;gap:5px;align-items:center;
+  }
+  #history-list .history-row small,#history-featured .history-best small {
+    grid-area:1/2;text-align:center;font-size:12px;
+  }
   .round-ledger li {grid-template-columns:5em 1fr auto;padding:8px 10px}
 }
 @media (orientation:portrait) {
@@ -2094,9 +2171,16 @@ dialog[open] button:enabled:active {translate:0 1px}
   #game .hud :is(.coin-icon,.seal-icon) {width:20px;height:20px;overflow:hidden}
   #game .hud #coins {color:#ffda7d}
   #game .hud #seals {color:#e5c2ff}
-  #game .hud .shop-label {background:#513761;padding:3px 5px;color:#ffedcd;border:1px solid #9b719c}
+  #game .hud .shop-label {background:linear-gradient(#845296,#442850);padding:3px 5px;color:#ffedcd;border:1px solid #9b719c}
   #game .unit-skill .boss-tier {color:#ffb29b;background:#632537}
   #game .unit-skill small:not(.boss-tier) {color:#ffdb87;background:#533828}
+}
+
+@media (orientation:portrait) and (max-width:370px) {
+  #item-bar .item-slot {padding-inline:1px;font-size:11px}
+  #game .roster .unit-skill {padding-inline:2px;gap:2px;font-size:11px}
+  #game .roster .inspect-unit {display:none}
+  #game .roster b {font-size:12px}
 }
 
 /* Single shelf. Inventory and selection share the same five positions. */
@@ -2148,6 +2232,9 @@ dialog[data-view=shop][open] {
   background:linear-gradient(90deg,transparent,#a795bb70,transparent) top/100% 1px no-repeat;
   font-size:14px;line-height:1;white-space:nowrap}
 .shop-shelf button b {position:absolute;top:5px;right:7px;font:700 12px/1.1 system-ui;color:#e7dbf5}
+.shop-shelf button b:not(:empty) {
+  background:#0c0c1fc9;border-radius:3px;padding:2px 4px;top:3px;right:3px;
+}
 #dialog-content .shop-shelf [aria-pressed=true] {
   border-color:#ffe19a;color:#ffe6a3;box-shadow:inset 0 0 0 2px #ac6536,inset 0 -5px #ffcc68;
   --ambient:48%;--wall:#332438;
@@ -2159,7 +2246,7 @@ dialog[data-view=shop][open] {
 }
 .shop-detail {
   grid-column:1/-1;display:grid;grid-template-columns:1fr 25%;align-items:center;gap:18px;
-  padding:12px 16px;background:linear-gradient(100deg,#25273c,#171426);border-block:1px solid #936c53;
+  padding:12px 16px;background:linear-gradient(110deg,#322c41,#171626 70%);border-block:1px solid #936c53;
   box-shadow:inset 3px 0 #f2bf75;
 }
 .shop-detail h3 {font-size:18px;color:#ffdd93;margin:0 0 4px}
@@ -2214,7 +2301,7 @@ dialog[data-view=shop][open] {
   background:linear-gradient(90deg,transparent,#100d20b8 15% 85%,transparent);padding:5px 2px;
   width:100%;border-image:linear-gradient(90deg,transparent,#ce8b49,transparent) 1;border-block:1px solid #bc875b66;
 }
-#verdict[data-tone=win] .verdict-balance {border:0;padding:1px 0}
+#verdict .verdict-balance {border:0;padding:1px 0}
 @media (orientation:landscape) {
   #game:is([data-phase=settled],[data-phase=final]) .match-panel {width:clamp(278px,43vw,394px)}
   #game:has(#verdict[data-tone=win]:not([hidden])) .battle-clock {visibility:hidden}
@@ -2242,10 +2329,14 @@ dialog[data-view=shop][open] {
 
 /* Archive lighting and medal cases. */
 #dialog-content .award-row:not(.earned) {
-  background:linear-gradient(110deg,#292841,#181729);border-color:#534561;
+  background:radial-gradient(ellipse at left,#302b45,transparent 70%),#171829;border-color:#534561;
+  box-shadow:inset 0 1px #a28baa33,inset 0 -3px #101122;
 }
 .award-row:not(.earned)::before {background:none}
-.award-row:not(.earned) .award-icon {border-color:#6f5c64;opacity:.78}
+#dialog-content .award-row:not(.earned) .award-icon {
+  border-color:#96839d;background:radial-gradient(#403555,#19162b);
+  box-shadow:inset 0 0 0 3px #151327,0 1px #635574;
+}
 .award-row:not(.earned) em {color:#b9acc8}
 #dialog-content .award-row.earned {
   background:radial-gradient(ellipse at top left,#694131,#372336 66%,#21192e);border-color:#d8a357;
@@ -2287,4 +2378,55 @@ dialog:has(.skill-card) .skill-card[data-side="1"] {--tint:#d491ff}
 @media (prefers-reduced-motion:no-preference) {
   .wheel-frame.landed .wheel-disc span[data-landed] {animation:prize-hit .38s ease-out}
   @keyframes prize-hit {45% {filter:brightness(1.6)}}
+}
+
+
+/* Common hierarchy for secondary screens. */
+dialog:where(:not(:has(.skill-card)):not([data-view=shop])) #dialog-title::after,
+#stats-title::after {
+  content:"";height:2px;flex:1;margin-left:12px;
+  background:linear-gradient(90deg,#ffc875,#93644488 35%,transparent);
+}
+dialog[data-view=help] #dialog-title::before {
+  content:"";height:2px;flex:1;margin-right:12px;
+  background:linear-gradient(270deg,#ffc875,#93644488 35%,transparent);
+}
+#dialog-content .pause-actions .primary,#wheel-panel #collect,#dialog-content #history-back {
+  background:linear-gradient(#fff3bb,#ffce6d 46%,#ffb550 48%,#e48940);
+  box-shadow:inset 0 1px #fff6ca,inset 0 -4px #ae572a;border:1px solid #ffe199;
+  color:#411f23;text-shadow:0 1px #ffedaa;
+}
+.pause-stats {background:linear-gradient(90deg,transparent,#121326 18% 82%,transparent)}
+.pause-stats span+span {padding-left:1em;border-left:1px solid #756075}
+#history-empty,[data-view=ledger] #dialog-content>p {
+  text-align:center;padding:clamp(10px,5dvh,32px) 6px;color:#d5c8df;
+  background:linear-gradient(90deg,transparent,#101125 20% 80%,transparent);
+  border-block:1px solid #544664;
+}
+#history-rounds li:nth-child(4n+1),#history-rounds li:nth-child(4n+2),.round-ledger li:nth-child(odd) {background:#19192c}
+#history-list .history-row,.history-detail-totals {border-left:3px solid #9383be}
+#dialog-content .history-best {background:linear-gradient(105deg,#54332c,#291d32);border-color:#daa057}
+dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-content p,
+#stats-dialog .stat-guide li,#rule-sheet p {
+  background:linear-gradient(100deg,#131b31,#191327);border-left:2px solid #7fbee1;
+  box-shadow:inset 0 1px #a48ac522;
+}
+dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-content p {padding:10px 13px;line-height:1.65}
+#rule-sheet p:nth-of-type(2) {border-left-color:#d8a0ff}
+#rule-sheet p:nth-of-type(3) {border-left-color:#ffca79}
+#rule-sheet .rule-art {box-shadow:inset 0 0 0 1px #ffc3716e,inset 0 -14px 22px #15112491}
+#tutorial-guide {border-top:2px solid #ffe19a;line-height:1.5}
+.award-row footer em {padding-inline:5px;color:#ffdf95;background:#131226}
+#dialog-content .skill-card .unit-stats li {background:linear-gradient(#1d1d36,#101127);border-color:#6c607b}
+#dialog-content .extra-skill {background:linear-gradient(105deg,#162039,#191328);box-shadow:inset 0 1px #b4a7d126}
+#dialog-content:has(.skill-card[data-side="1"]) .extra-skill {background:linear-gradient(105deg,#332142,#191328)}
+#verdict:not([data-tone=win]) #verdict-summary {
+  width:100%;justify-content:center;padding:4px 0;
+  background:linear-gradient(90deg,transparent,#100f21ae 20% 80%,transparent);
+  border-block:1px solid color-mix(in srgb,var(--verdict-edge) 60%,transparent);
+}
+#verdict[data-tone=loss] #verdict-title {text-shadow:0 2px #872e30,0 4px #230e1d}
+#verdict[data-tone=win] #verdict-amount {text-shadow:0 2px #78351b,0 0 12px #ffbd4729}
+@media (hover:hover) {
+  :is(.home-tools,.home-extras,.pause-actions,.shop-shelf,.wheel-actions) button:enabled:hover {filter:brightness(1.13)}
 }

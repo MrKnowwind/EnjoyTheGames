@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 60" width="184" height="120">
+  <defs>
+    <g id="seal">
+    <path fill="#180e27" d="M6 1h12v2h3v3h2v12h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3z"/>
+    <path fill="#994ebf" d="M7 2h10v2h3v3h2v10h-2v3h-3v2H7v-2H4v-3H2V7h2V4h3z"/>
+    <path fill="#e6acff" d="M7 2h10v2H7zM4 4h4v3H4zM2 7h2v9H2zm14 11h4v2h-4z"/>
+    <path fill="#49378d" d="M8 5h8v2h3v10h-3v2H8v-2H5V7h3z"/>
+    <path fill="#1687b9" d="M10 5h4v3h3v2h2v4h-3v2h-2v3h-4v-3H8v-2H5v-4h3V8h2z"/>
+    <path fill="#66e9ff" d="M11 4h2v4h2v2h4v3h-4v2h-2v4h-2v-4H9v-2H5v-3h4V8h2z"/>
+    <path fill="#fff" d="M11 7h2v3h3v2h-3v3h-2v-3H8v-2h3zM4 5h2v2H4z"/>
+  </g>
+    <g id="stack">
+      <path fill="#281739" d="M0 7 6 2H22L28 7V28L22 32H6L0 28Z"/>
+      <path fill="#9954c5" d="M2 7H26V27L21 30H7L2 27Z"/>
+      <path fill="#e4a5ff" d="M3 9H9V28L3 25ZM18 10H21V29H18Z"/>
+      <path stroke="#48236e" stroke-width="2.5" fill="none" d="M1 14 7 17H21L27 14M1 20 7 23H21L27 20"/>
+      <use href="#seal" transform="scale(1.17 .65)"/>
+    </g>
+    <path id="glint" fill="#fff8bb" d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>
+  </defs>
+  <ellipse cx="46" cy="52" rx="43" ry="6" fill="#411841" opacity=".61"/>
+  <use href="#stack" x="32" y="1"/>
+  <use href="#stack" x="12" y="13"/>
+  <use href="#stack" x="54" y="11"/>
+  <use href="#seal" transform="translate(31 13) scale(1.32)"/>
+  <use href="#seal" transform="translate(2 29) scale(1.05)"/>
+  <use href="#seal" transform="translate(65 28) scale(1.05)"/>
+  <use href="#seal" transform="translate(16 32) scale(1.06)"/>
+  <use href="#seal" transform="translate(51 31) scale(1.1)"/>
+  <use href="#seal" transform="translate(31 29) scale(1.27)"/>
+  <use href="#glint" x="15" y="15"/><use href="#glint" x="78" y="9"/>
+  <use href="#glint" x="60" y="45"/>
+</svg>

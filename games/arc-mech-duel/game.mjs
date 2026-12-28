@@ -410,7 +410,10 @@ pack.addEventListener('pointerdown',event=>{
   if (!slot || !event.isPrimary || event.button!==0) return;
   holdTimer=setTimeout(()=>{
     previewSlot=slot;
-    packTip.textContent=battleItems[slot.dataset.item].join(' · ');
+    const [name,description]=battleItems[slot.dataset.item];
+    const title=document.createElement('strong');
+    title.textContent=name;
+    packTip.replaceChildren(title,description);
     packTip.hidden=false;
   },360);
 });
@@ -900,6 +903,7 @@ function showCatalog(side=0,restoreArt) {
       const button=document.createElement('button');
       button.append(sprites.portrait(side,unit.art,side===1),unit.name);
       button.dataset.art=unit.art;
+      button.dataset.tier=tier;
       button.onclick=()=>{
         const scroll=book.scrollTop;
         showUnit(unit,side);
@@ -1308,12 +1312,16 @@ function showSettings() {
   for (const [channel] of channels) {
     const slider=byId('audio-'+channel);
     const output=byId('volume-'+channel);
+    const paintLevel=()=> {
+      slider.style.setProperty('--volume',output.value);
+      slider.setAttribute('aria-valuetext',output.value);
+    };
     slider.oninput=()=>{
       audio.setVolume(channel,slider.valueAsNumber);
       output.value=slider.value+'%';
-      slider.setAttribute('aria-valuetext',output.value);
+      paintLevel();
     };
-    slider.setAttribute('aria-valuetext',output.value);
+    paintLevel();
     if (channel==='effects') slider.onchange=()=>audio.play('select');
   }
   byId('audio-music').focus();

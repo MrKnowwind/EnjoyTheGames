@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <g id="corner">
+      <path fill="#1c1728" d="M0 0H29V4H16L4 16V29H0Z"/>
+      <path fill="#c3814d" d="M0 0H27V3H12L3 12V27H0Z"/>
+      <path fill="#ffecae" d="M0 0H24V1H10L1 10V24H0Z"/>
+      <path fill="#ffe19a" d="M4 16 16 4H26L23 6H16L6 16V23L4 26Z"/>
+      <path fill="#884430" d="m4 4 5 0-5 5Z"/>
+    </g>
+  </defs>
+  <path fill="none" stroke="#a66d49" stroke-width="2" d="M1 1H95V95H1Z"/>
+  <path fill="none" stroke="#f3d195" d="M.5.5H95.5V95.5H.5Z"/>
+  <use href="#corner"/><use href="#corner" transform="rotate(90 48 48)"/>
+  <use href="#corner" transform="rotate(180 48 48)"/><use href="#corner" transform="rotate(270 48 48)"/>
+</svg>
