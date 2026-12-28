@@ -2,7 +2,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.11';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.11-emporium';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.16';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
@@ -397,11 +397,39 @@ const stakePull=byId('fold-stake');
 bindPanel(stakePull,'下注栏',true);
 const drawer=byId('item-drawer'), drawerToggle=byId('drawer-toggle');
 const pack=byId('pack-items');
+const packTip=byId('pack-tip');
+let holdTimer, previewSlot;
+function endPreview() {
+  clearTimeout(holdTimer);
+  packTip.hidden=true;
+}
+pack.addEventListener('pointerdown',event=>{
+  endPreview();
+  previewSlot=null;
+  const slot=event.target.closest('.item-slot');
+  if (!slot || !event.isPrimary || event.button!==0) return;
+  holdTimer=setTimeout(()=>{
+    previewSlot=slot;
+    packTip.textContent=battleItems[slot.dataset.item].join(' · ');
+    packTip.hidden=false;
+  },360);
+});
+for (const type of ['pointerup','pointercancel','pointerleave']) pack.addEventListener(type,endPreview);
+pack.addEventListener('contextmenu',event=>event.preventDefault());
+pack.addEventListener('click',event=>{
+  if (previewSlot && previewSlot.contains(event.target) && event.detail) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+  previewSlot=null;
+},true);
 const packSpeed=.05;
 let slowedTime=0;
 
 function setPack(open) {
   if (open!==pack.hidden) return;
+  endPreview();
+  pack.inert=!open;
   pack.hidden=!open;
   drawerToggle.setAttribute('aria-expanded',String(open));
   drawerToggle.setAttribute('aria-label',open?'收起战术背包':'打开战术背包，共 '+state.items.length+' 件道具');
@@ -524,68 +552,79 @@ function showConsent(onAccept=enter) {
   };
 }
 
-function showShop(page=0) {
+function showShop() {
   if (!state || gate) return;
   const scouting=state.phase==='SCOUT';
-  const canBuy=scouting && state.seals>=state.itemCost;
   const items=Object.entries(battleItems);
-  const pageSize=3;
-  const pages=Math.ceil(items.length/pageSize);
-  const start=page*pageSize;
   popup('印章商店',
-    '<section class="shop-panel"><button type="button" class="shop-close" aria-label="关闭" data-close autofocus>×</button>'+
-    '<p class="shop-status"><i class="seal-icon" aria-hidden="true"></i><strong>'+state.seals+' 枚印章</strong><span>'+
-    (scouting?'战斗中点击道具使用':'开战前购买')+'</span></p>'+
-    '<div class="shop-items">'+items.slice(start,start+pageSize).map(([key,[name,description]])=>
-      '<article><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i><div><h3>'+name+'</h3><p>'+description+
-      '</p></div><button type="button" data-buy="'+key+'" aria-label="购买'+name+'"'+
-      (canBuy?'':' disabled')+'>'+state.itemCost+' 印章</button></article>').join('')+
-    '</div><nav class="shop-pages" aria-label="商店页码">'+
-    '<button type="button" id="shop-prev" aria-label="上一页"'+(page===0?' disabled':'')+'>‹</button>'+
-    '<span aria-live="polite">'+(page+1)+' / '+pages+'</span>'+
-    '<button type="button" id="shop-next" aria-label="下一页"'+(page+1===pages?' disabled':'')+'>›</button></nav></section>'+
-    '<section class="shop-inventory" aria-labelledby="shop-inventory-title"><h3 id="shop-inventory-title">持有道具</h3>'+
-    '<div class="item-tray"></div></section>','shop');
-  content.querySelector('.shop-panel').prepend(byId('dialog-title'));
-  content.querySelector('.shop-inventory .item-tray').append(...items.map(([key,[name]])=>makeItemSlot(key,name)));
-  byId('shop-prev').onclick=()=>showShop(page-1);
-  byId('shop-next').onclick=()=>showShop(page+1);
-  for (const button of content.querySelectorAll('[data-buy]')) {
-    const choice=button.dataset.buy;
-    button.onclick=()=>{
-      if (!api.buy(choice)) return;
-      audio.play('purchase');
-      state=api.state();
-      refreshSeals();
-      updateItemBar();
-      saveChallengeProgress(false);
-      showShop(page);
-      content.querySelector('[data-close]').focus({preventScroll:true});
-    };
+    '<button type="button" class="shop-close" aria-label="关闭" data-close autofocus>×</button>'+
+    '<div class="shop-balance"><i class="seal-icon" aria-hidden="true"></i>印章 <strong></strong></div>'+
+    '<div class="shop-shelf" role="group" aria-label="选择道具">'+items.map(([key,[name]])=>
+      '<button type="button" data-stock="'+key+'"><i class="shop-item-icon" data-item="'+key+'" aria-hidden="true"></i>'+
+      '<span>'+name+'</span><b></b></button>').join('')+'</div>'+
+    '<article class="shop-detail"><div><h3></h3><p></p></div>'+
+    '<button type="button" class="primary" data-buy><span></span><small><i class="seal-icon"></i> '+state.itemCost+' 印章</small></button></article>'+
+    '<p class="shop-message" role="status"></p>','shop');
+  const options=Array.from(content.querySelectorAll('[data-stock]'));
+  const buy=content.querySelector('[data-buy]');
+  function select(key,purchased=false) {
+    const [name,description]=battleItems[key];
+    content.querySelector('.shop-balance strong').textContent=number.format(state.seals);
+    for (const option of options) {
+      const item=option.dataset.stock;
+      const count=state.items.filter(k=>k===item).length;
+      option.setAttribute('aria-pressed',String(item===key));
+      option.setAttribute('aria-label',battleItems[item][0]+'，已持有 '+count+' 个');
+      option.querySelector('b').textContent='×'+count;
+      if (purchased && item===key && !motion.matches) {
+        option.querySelector('i').animate([{translate:'0 0'},{translate:'0 -7px'},{translate:'0 0'}],{duration:290});
+      }
+    }
+    content.querySelector('.shop-detail h3').textContent=name;
+    content.querySelector('.shop-detail p').textContent=description;
+    content.querySelector('.shop-detail div').scrollTop=0;
+    buy.dataset.buy=key;
+    buy.disabled=!scouting || state.seals<state.itemCost;
+    buy.querySelector('span').textContent=!scouting?'仅备战可购':buy.disabled?'印章不足':'购买';
+    buy.setAttribute('aria-label','购买'+name+'，消耗 '+state.itemCost+' 枚印章');
+    content.querySelector('.shop-message').textContent=purchased?name+' 已放入背包 · 消耗 '+state.itemCost+' 枚印章':
+      landscape.matches?'战斗中打开背包，轻点使用，长按查看效果。':'战斗中轻点道具使用。';
+    if (tutorial?.round===3) renderTutorial();
   }
-  if (tutorial?.round===3) renderTutorial();
+  for (const option of options) option.onclick=()=>select(option.dataset.stock);
+  buy.onclick=()=>{
+    const key=buy.dataset.buy;
+    if (!api.buy(key)) return;
+    audio.play('purchase');
+    state=api.state();
+    refreshSeals();
+    updateItemBar();
+    saveChallengeProgress(false);
+    select(key,true);
+  };
+  select(items[0][0]);
 }
 
 // Decode before combat so the first backpack opening has all its icons.
 const trayIcons=Object.fromEntries(Object.entries({
-  AIRSTRIKE:'item-airstrike', SPOTLIGHT:'item-spotlight', LIFE_MIST:'item-life-mist',
-  SUPPLY_DROP:'icon-supply-drop', PIGGY_BANK:'icon-piggy-bank'
+  AIRSTRIKE:'ui-items/airstrike.svg', SPOTLIGHT:'ui-items/spotlight.svg', LIFE_MIST:'ui-items/mist.svg',
+  SUPPLY_DROP:'ui-items/supply.svg', PIGGY_BANK:'ui-items/bank.svg'
 }).map(([key,file])=>{
   const image=new Image(32,32);
   image.alt='';
-  image.src=new URL('./assets/'+file+'.png',import.meta.url).href;
+  image.src=new URL('./assets/'+file,import.meta.url).href;
   image.className='shop-item-icon';
   image.dataset.item=key;
   image.onerror=()=>{image.alt=battleItems[key][0].slice(0,2)};
   return [key,image];
 }));
 
-function makeItemSlot(key,name,interactive=false) {
+function makeItemSlot(key,name) {
   const quantity=state.items.filter(item=>item===key).length;
-  const slot=document.createElement(interactive?'button':'div');
+  const slot=document.createElement('button');
   slot.className='item-slot';
   slot.toggleAttribute('data-empty',quantity===0);
-  const icon=interactive?trayIcons[key]:document.createElement('i');
+  const icon=trayIcons[key];
   icon.className='shop-item-icon';
   icon.dataset.item=key;
   icon.setAttribute('aria-hidden','true');
@@ -595,16 +634,14 @@ function makeItemSlot(key,name,interactive=false) {
   count.className='item-count';
   count.textContent='×'+quantity;
   slot.append(icon,caption,count);
-  if (interactive) {
-    slot.type='button';
-    slot.dataset.item=key;
-    slot.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
-    slot.disabled=quantity===0;
-    const timer=document.createElement('em');
-    timer.className='item-recharge';
-    timer.hidden=true;
-    slot.append(timer);
-  }
+  slot.type='button';
+  slot.dataset.item=key;
+  slot.setAttribute('aria-label','使用'+name+'，持有 '+quantity+' 个');
+  slot.disabled=quantity===0;
+  const timer=document.createElement('em');
+  timer.className='item-recharge';
+  timer.hidden=true;
+  slot.append(timer);
   return slot;
 }
 
@@ -647,13 +684,14 @@ function fillItems(tray,packed) {
   const items=Object.keys(battleItems).filter(key=>!packed || state.items.includes(key));
   tray.replaceChildren(...items.map((key,i)=>{
     const [name,description]=battleItems[key];
-    const button=makeItemSlot(key,name,true);
+    const button=makeItemSlot(key,name);
     if (packed) {
       button.style.setProperty('--offset',i-(items.length-1)/2);
-      button.style.setProperty('--delay',i*35+'ms');
+      button.style.setProperty('--delay',Math.abs(i-(items.length-1)/2)*48+'ms');
       if (game.dataset.tutorial==='item' && key===tutorialItem) button.classList.add('guided');
     }
-    button.title=description;
+    if (!packed) button.title=description;
+    else button.setAttribute('aria-description',description);
     button.onclick=()=>{
       const index=state.items.indexOf(key);
       if (index>=0 && api.useItem(index)) {
@@ -798,6 +836,8 @@ function showWheel() {
       angle=next;
       await spin.finished.catch(()=>{});
       if (!dialog.open || !disc.isConnected) return;
+      disc.querySelector('[data-landed]')?.removeAttribute('data-landed');
+      disc.children[prize.slot].setAttribute('data-landed','');
       frame.classList.add('landed');
       const jackpot=prize.slot===6;
       if(jackpot) {frame.classList.add('jackpot');audio.play('purchase')}
@@ -1383,6 +1423,7 @@ function showUnit(unit, side) {
     '<button type="button" aria-pressed="true" autofocus>简约描述</button><button type="button" aria-pressed="false">详细描述</button></div>'+
     '<div class="skill-entries"></div><p class="unit-background" hidden></p>', side===0?'tech-skill':'magic-skill');
   const card = content.querySelector('.skill-card');
+  card.dataset.side=side;
   card.prepend(sprites.portrait(side,unit.art,side===1));
   card.querySelector('small').textContent = faction[side]+' · '+rank[unit.tier];
   const engineer = unit.identity==='ENGINEER';
@@ -1404,7 +1445,10 @@ function showUnit(unit, side) {
     symbol.dataset.stat=icon;
     symbol.setAttribute('aria-hidden','true');
     item.title=label;
-    item.append(symbol,value);
+    const statLabel=document.createElement('span');
+    statLabel.className='stat-label';
+    statLabel.textContent=label;
+    item.append(symbol,statLabel,value);
     item.setAttribute('aria-label',label+' '+value);
     card.querySelector('.unit-stats').append(item);
     const row=document.createElement('li');
@@ -1638,9 +1682,12 @@ function update() {
   }
   if (!verdict.hidden) {
     verdict.dataset.tone=tone;
+    verdict.dataset.winner=state.winner<0?'':state.winner===0?'tech':'magic';
     const outcome=state.winner<0?'平局':faction[state.winner]+'获胜';
     byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'获胜':tone==='loss'?'失利':outcome;
+    byId('verdict-winner').textContent=state.stake && state.winner>=0 ? outcome : '';
     byId('verdict-summary').hidden=!state.stake;
+    byId('verdict-caption').textContent=state.net<0?'损失':'返还';
     byId('verdict-amount').textContent=sign(state.net<0?state.net:state.returned);
     verdictSeals.hidden=!state.sealsEarned;
     verdictSeals.lastElementChild.textContent=state.sealsEarned?sign(state.sealsEarned):'';

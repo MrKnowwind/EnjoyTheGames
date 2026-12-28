@@ -11,7 +11,7 @@
   <link rel="preload" as="fetch" crossorigin href="./assets/music-home.mp3">
   <link rel="preload" as="image" href="./assets/fighters-expanded.webp">
   <link rel="preload" as="image" href="./assets/beast-motion.webp">
-  <link rel="stylesheet" href="./game.css?v=1.3.11-rings">
+  <link rel="stylesheet" href="./game.css?v=1.3.11-emporium">
 </head>
 <body>
 <canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
@@ -86,8 +86,8 @@
       <div class="skill-callouts" aria-hidden="true"></div>
       <output id="verdict" aria-live="polite" hidden>
         <strong id="verdict-title"></strong>
-        <span id="verdict-summary"><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong><span id="verdict-seals" hidden><i class="seal-icon" aria-hidden="true"></i><strong></strong></span></span>
-        <span class="verdict-balance">余额 <b id="verdict-balance"></b></span>
+        <span id="verdict-summary"><span id="verdict-caption"></span><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong><span id="verdict-seals" hidden><i class="seal-icon" aria-hidden="true"></i><strong></strong></span></span>
+        <span class="verdict-balance"><span id="verdict-winner"></span>余额 <b id="verdict-balance"></b></span>
       </output>
     </div>
         <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
@@ -185,6 +185,7 @@
             </g>
           </svg>
         </button>
+        <div id="pack-tip" role="status" hidden></div>
         <section id="pack-items" aria-label="战术背包，战斗减速 95%" hidden></section>
       </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
@@ -227,6 +228,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.3.11-tiers"></script>
+<script type="module" src="./game.mjs?v=1.3.11-emporium"></script>
 </body>
 </html>

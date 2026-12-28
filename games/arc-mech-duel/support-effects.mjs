@@ -8,7 +8,7 @@ function plating(ctx,color,points) {
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
 }
 
-export function paintSupportGround(ctx,effect,reduced) {
+export function paintSupportGround(ctx,effect,reduced,units=[]) {
   if (!effect) return;
   const {item,time}=effect;
   if (item==='SPOTLIGHT') {
@@ -20,6 +20,18 @@ export function paintSupportGround(ctx,effect,reduced) {
     const beam=ctx.createLinearGradient(0,47,0,ground);
     beam.addColorStop(0,'#fff8ce04');beam.addColorStop(.62,'#ffe4a43b');beam.addColorStop(1,'#ffde9314');
     plating(ctx,beam,[[emitterX-7,47],[emitterX+7,47],[x+radius*.79,ground],[x-radius*.79,ground]]);
+    // Connect the moving pool to its emitter. Keep the bright core behind units.
+    const sweep=reduced?0:Math.sin(time*3.1)*radius*.48;
+    plating(ctx,'#fff2ac22',[[emitterX-3,48],[emitterX+3,48],[x+sweep+radius*.19,ground],[x+sweep-radius*.19,ground]]);
+    for (const side of [-1,1]) {
+      const end=x+side*radius*.79;
+      plating(ctx,'#ffeab64d',[[emitterX,48],[end,ground],[end-side*2,ground]]);
+    }
+    if (!reduced) for (let i=0;i<12;i++) {
+      const t=(time*.52+i*.37)%1;
+      ctx.fillStyle=i%3?'#fff4b46e':'#fffce5ac';
+      ctx.fillRect(Math.round(emitterX+(x-emitterX+Math.sin(i*17)*radius*.7)*t),Math.round(49+(ground-49)*t),1,1.5);
+    }
     seal(ctx,x,ground,radius,reduced?0:time,"#ffe6a3");ctx.translate(x,ground);ctx.scale(1,.73);
     const halo=ctx.createRadialGradient(0,0,0,0,0,radius);
     halo.addColorStop(0,'#fff0b454');
@@ -45,10 +57,18 @@ export function paintSupportGround(ctx,effect,reduced) {
       ctx.strokeStyle='#ff8a7e';ctx.lineWidth=1.4;ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,ground,radius,radius*.73,0,-Math.PI/2,-Math.PI/2+progress*2*Math.PI);
       ctx.strokeStyle='#ffd2a5';ctx.lineWidth=2.2;ctx.stroke();
-      ctx.fillStyle='#ffd0a4';
-      ctx.fillRect(Math.round(x)-3,Math.round(ground-7),7,2);
-      ctx.fillRect(Math.round(x)-1,Math.round(ground-9),3,6);
-      seal(ctx,x,ground,radius,progress,"#ffa071");const dropY=ground-(1-progress)**2*58;
+      // Inward brackets retain the true blast radius and clear the impact point.
+      const d=Math.round(radius*(reduced ? .6 : .92-.64*progress));
+      ctx.save();
+      ctx.translate(Math.round(x),Math.round(ground));
+      ctx.scale(1,.73);
+      for (let i=0;i<4;i++) {
+        ctx.rotate(Math.PI/2);
+        plating(ctx,'#692030',[[d-4,0],[d+2,-4],[d+2,4]]);
+        plating(ctx,progress>.78?'#fff5bb':'#ff8858',[[d-3,0],[d+1,-3],[d+1,3]]);
+      }
+      ctx.restore();
+      const dropY=ground-(1-progress)**2*58;
       if (!reduced) {
         for(let trail=0;trail<4;trail++) {
           ctx.fillStyle=['#ffd695ad','#e0ad856e','#c57d6556','#9b6c7940'][trail];
@@ -67,8 +87,8 @@ export function paintSupportGround(ctx,effect,reduced) {
   const floor=ctx.createLinearGradient(0,49,0,155);
   const coverage=Math.min(1,Math.max(0,(time-.45)/1.45))*fade;
   floor.addColorStop(0,'#81dcb400');
-  floor.addColorStop(.32,`rgba(123,225,170,${.16*coverage})`);
-  floor.addColorStop(1,`rgba(80,191,145,${.23*coverage})`);
+  floor.addColorStop(.32,`rgba(123,225,170,${.06*coverage})`);
+  floor.addColorStop(1,`rgba(80,191,145,${.11*coverage})`);
   ctx.fillStyle=floor;ctx.fillRect(0,49,320,107);
   ctx.beginPath();ctx.rect(0,49,320,107);ctx.clip();
   for (let i=0;i<12;i++) {
@@ -85,9 +105,9 @@ export function paintSupportGround(ctx,effect,reduced) {
       ctx.fillStyle='#caffce';ctx.fillRect(px,py,1,4);ctx.fillRect(px-1,py+1,3,1)
     }
     ctx.globalAlpha=1;
-    const radius=16+62*spread;
+    const radius=14+45*spread;
     ctx.save();ctx.translate(x,y);ctx.scale(1,.23);
-    ctx.scale(1,1.65+row*.30);
+    ctx.scale(1,1.35+row*.20);
     ctx.globalAlpha=spread*fade;
     const mist=ctx.createRadialGradient(0,0,0,0,0,radius);
     mist.addColorStop(0,row===2?'#8cf5b458':'#a8f8d358');
@@ -96,7 +116,18 @@ export function paintSupportGround(ctx,effect,reduced) {
     ctx.fillStyle=mist;ctx.fillRect(-radius,-radius,radius*2,radius*2);
     ctx.restore();
   }
-  for(let i=0;i<31;i++) {
+  // Alternate between fighters instead of covering all health bars at once.
+  for (const unit of units) {
+    if (unit.side>1 || unit.hp<=0 || unit.segment) continue;
+    const t=reduced ? .24 : (time*.86+unit.id*.618)%1;
+    if (t>.48) continue;
+    const u=t/.48;
+    const x=Math.round(unit.x+(unit.side===0?-9:9)),y=Math.round(floorY(unit.y)-5-u*14);
+    ctx.globalAlpha=fade*Math.sin(Math.PI*u)*.88;
+    ctx.fillStyle='#156359';ctx.fillRect(x-1,y-3,3,7);ctx.fillRect(x-3,y-1,7,3);
+    ctx.fillStyle='#abffcb';ctx.fillRect(x,y-2,1,5);ctx.fillRect(x-2,y,5,1);
+  }
+  for(let i=0;i<20;i++) {
     const appear=Math.min(1,Math.max(0,(time-.22-(i%7)*.12)*2));
     if (!appear) continue;
     const x=(i*53)%313;

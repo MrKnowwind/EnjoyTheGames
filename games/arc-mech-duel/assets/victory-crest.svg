@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" width="480" height="144">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff8be"/><stop offset=".3" stop-color="#ffce67"/><stop offset=".62" stop-color="#e08a34"/><stop offset="1" stop-color="#8d4429"/>
+    </linearGradient>
+    <linearGradient id="feather" x2="1" y2="1">
+      <stop stop-color="#fff7d7"/><stop offset=".43" stop-color="#ffdb88"/><stop offset="1" stop-color="#ae5528"/>
+    </linearGradient>
+    <g id="wing" stroke-linejoin="round">
+      <path fill="#482137" stroke="#180f21" stroke-width="4" d="M98 29 82 17 6 8 25 26 18 26 39 42 34 42 57 55 52 55 76 63 104 56Z"/>
+      <path fill="url(#feather)" d="M12 11 81 19 98 33 67 26 30 26ZM25 28 65 28 84 40 43 40ZM42 43 75 42 89 49 62 54ZM63 56 91 52 103 56 76 61Z"/>
+      <path fill="#fff6bd" d="m12 11 69 8 7 6-10-3-59-7Zm13 17h40l5 3-39 1Zm17 15 33-1 4 2-31 2Z"/>
+      <path fill="#9d4629" d="m33 21 33 2 13 5-14-2H40Zm11 14 22 1 8 4H51Zm13 13 18-1-10 4Z"/>
+      <path fill="#651e2d" stroke="#e38e42" stroke-width="2" d="M97 37 72 29 85 44 74 44 96 57Z"/>
+      <path fill="#ff7350" d="m77 32 17 7v5Z"/>
+      <path fill="#fff4b5" d="m49 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm-25 34 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(240) scale(-1 1)"/>
+  <path fill="url(#gold)" stroke="#1a1224" stroke-width="3" d="m120 3 30 14-5 31-25 22-25-22-5-31Z"/>
+  <path fill="#4a1f35" stroke="#fff0a2" stroke-width="2" d="m120 8 25 12-5 26-20 18-20-18-5-26Z"/>
+  <path fill="#9b3437" d="m120 11 22 11-4 22-18 17-18-17-4-22Z"/>
+  <path fill="#641d37" d="m120 11 22 11-4 22-18 17Z"/>
+  <path fill="url(#gold)" stroke="#471629" stroke-width="2" d="m99 22 13 8 8-16 8 16 13-8-6 23h-30Z"/>
+  <path fill="#fff1ab" d="m99 22 13 8 8-16v7l-7 13-11-7Zm29 8 13-8-3 6-10 6ZM105 42h30v3h-30Z"/>
+  <path fill="#592437" d="m120 25 6 9-6 6-6-6Z"/>
+  <path fill="#93f6ff" d="m120 28 4 6-4 4-4-4Z"/>
+  <path fill="#fff1af" d="M106 47h28v3h-28Zm10 5h8l-4 5Z"/>
+</svg>

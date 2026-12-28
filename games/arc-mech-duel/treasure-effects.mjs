@@ -63,7 +63,18 @@ export function paintChestLoot(ctx,fx,reduced) {
   const p=clamp(chest&&!reduced?(fx.age-.11)/(fx.duration-.11):fx.age/fx.duration);
   ctx.save();
   ctx.globalAlpha=Math.min(1,(1-p)*2.4);
-  if (!reduced) for (let i=0;i<(chest?5:8);i++) {
+  if (!reduced && !chest && p<.34) {
+    ctx.save();
+    ctx.translate(fx.x,fx.y-9);
+    ctx.globalAlpha=1-p/.34;
+    ctx.fillStyle='#fff3ac';
+    for (let i=0;i<6;i++) {
+      ctx.rotate(Math.PI/3);
+      ctx.fillRect(4+17*p,-.5,6-12*p,1);
+    }
+    ctx.restore();
+  }
+  if (!reduced) for (let i=0;i<5;i++) {
     if(chest){
       const t=clamp((p-i*.038)/.8);
       if(!t||t===1)continue;
@@ -129,7 +140,7 @@ function parachute(ctx) {
   ctx.fillStyle='#ffe198';ctx.fillRect(-1,-44,2,.5)
 }
 
-export function paintPickup(ctx,sheet,unit,time,reduced) {
+export function paintPickup(ctx,sheet,unit,time,reduced,landed=1) {
   if (unit.hp<=0) return;
   const pig=unit.pickup==='PIGGY_BANK', a=unit.arrival;
   const stride=reduced?0:Math.sin(time*24+unit.id);
@@ -139,8 +150,31 @@ export function paintPickup(ctx,sheet,unit,time,reduced) {
   ctx.fillStyle='#1b152aa0';
   ctx.beginPath();ctx.ellipse(0,0,11,3,0,0,2*Math.PI);ctx.fill();
   ctx.save();
+  if (!pig && !reduced && (a>0 || landed<.36)) {
+    const t=clamp(landed/.36);
+    ctx.save();
+    ctx.globalAlpha=a>0 ? .82 : 1-t;
+    ctx.strokeStyle=a>0?'#72f4ce':'#ffe09b';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(0,0,a>0?14+10*a:14+18*t,4+5*t,0,0,Math.PI*2);ctx.stroke();
+    if (!a) for (let i=0;i<10;i++) {
+      const dx=(i%2?1:-1)*(10+t*(8+i));
+      ctx.fillStyle=i%3?'#96f3cb':'#ffe19c';
+      ctx.fillRect(Math.round(dx),Math.round(-Math.sin(t*Math.PI)*(3+i%4*2)),2,1);
+    }
+    ctx.restore();
+    if (!a) {
+      const recoil=Math.sin(t*Math.PI*2)*(1-t);
+      ctx.scale(1+.14*recoil,1-.22*recoil);
+    }
+  }
   if (pig) {
     ctx.scale(unit.facing,1);
+    if (!reduced && !unit.leaving && unit.hit>0) {
+      const kick=Math.sin(Math.PI*clamp(unit.hit/.13));
+      ctx.rotate(-.13*kick);
+      ctx.scale(1+.08*kick,1-.12*kick);
+    }
     if (a>0) {
       ctx.beginPath();ctx.rect(-14,-24,28,25);ctx.clip();
       ctx.translate(0,Math.round(a*19));
@@ -153,7 +187,15 @@ export function paintPickup(ctx,sheet,unit,time,reduced) {
     }
   } else if (a>0) {
     ctx.translate(reduced?0:Math.round(4*Math.sin(7*a)),-Math.round((unit.y*.73+40)*a));
-    ctx.save();if(!reduced)ctx.rotate(.09*Math.sin(a*9));parachute(ctx);ctx.restore();
+    ctx.save();
+    if (!reduced) {
+      ctx.rotate(.09*Math.sin(a*9));
+      const lift=clamp(a/.22);
+      ctx.translate(0,-15*(1-lift));
+      ctx.scale(1+.08*(1-lift),.5+.5*lift);
+      ctx.globalAlpha*=lift;
+    }
+    parachute(ctx);ctx.restore();
   }
   shine(ctx,0,-8,17,pig?'#ffad45':'#32f8b1',.42);
   if(pig&&!a&&!reduced)coin(ctx,0,-22+stride,time*4)
