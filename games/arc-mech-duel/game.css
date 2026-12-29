@@ -2259,7 +2259,7 @@ dialog[data-view=shop][open] {
   .shop-shelf button span {font-size:12px}
   .shop-shelf {--base:26%}
   .shop-shelf button {grid-column:span 2}
-  .shop-shelf button:nth-child(n+4) {grid-column:span 3}
+  .shop-shelf button:nth-child(4) {grid-column:2 / span 2}
   .shop-detail {grid-template-columns:1fr;padding:9px;gap:8px}
   .shop-detail p {min-height:4.65em;font-size:13px}
   .shop-detail [data-buy] {display:flex;align-items:center;justify-content:center;gap:14px;min-height:44px}
