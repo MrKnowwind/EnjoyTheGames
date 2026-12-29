@@ -2506,7 +2506,12 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .verdict-balance {font-size:14px}
   #game .roster-detail {display:block;font:500 clamp(10px,2.9vw,13px)/1.35 system-ui;color:var(--faction);margin-top:3px}
   #game .roster .unit-skill {height:100%}
-  #game[data-phase=scout] #teams .roster {grid-auto-rows:var(--row);align-content:start}
+  #game[data-phase=scout] #teams {align-self:center;max-height:100%;--row-gap:3px;--list-size:calc(3 * var(--row) + 2 * var(--row-gap))}
+  #game[data-phase=scout] #teams .roster {
+    row-gap:var(--row-gap);grid-auto-rows:var(--row);align-content:start;
+    min-height:0;
+  }
+  #game[data-phase=scout] #teams .team {grid-template-rows:auto minmax(0,var(--list-size)) auto}
   #game[data-phase=scout] #teams .unit-skill canvas {max-width:var(--row)}
   #game .roster li {position:relative}
   #game .roster .eliminated {opacity:.56}
@@ -2604,7 +2609,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game #teams .team header {min-height:24px;height:24px}
   #game #teams .team {padding:0;gap:1px}
   #game #teams .unit-skill {min-height:34px;padding:0 4px}
-  #game #teams .roster {gap:1px}
+  #game[data-phase=scout] #teams {--row-gap:1px}
   #game #teams .roster-detail {margin-top:0}
   #game #teams .support {min-height:36px}
   #game .action-dock {padding:3px;gap:3px}
