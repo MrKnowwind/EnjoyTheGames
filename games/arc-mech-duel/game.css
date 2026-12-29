@@ -2450,39 +2450,49 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game #fight {min-height:clamp(46px,6.6dvh,60px);font-size:clamp(14px,4vw,19px);padding-inline:2px}
   #game #fight:enabled {background:linear-gradient(#fff0a7,#ffcb66 48%,#ffb651 49%,#e9903d);color:#321828;box-shadow:inset 0 -4px #a65926}
   #game #fight:disabled {opacity:1;background:#302d42;color:#c9bdd0;border-color:#695b72;box-shadow:none}
-  #game[data-phase=fight]:has(#item-drawer:not([hidden])) {
-    grid-template-rows:auto auto auto minmax(0,1fr);
-  }
   #game[data-phase=fight] .action-dock {grid-template-columns:1fr max(91px,26%);align-items:center}
   #game[data-phase=fight] #fight {display:none}
   #game[data-phase=fight] #ledger {grid-column:2}
   #locked-stake {grid-column:1;line-height:1.4;text-align:center;padding:0;border:0;background:none;font-size:13px}
+  #game[data-phase=fight]:has(#item-drawer:not([hidden])) {
+    grid-template-rows:auto auto auto minmax(0,1fr);
+  }
+  #game[data-phase=fight] #teams {
+    position:relative;padding:6px;gap:5px;background:linear-gradient(90deg,#14273a,#110f21 50%,#32203d);
+    clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),
+      calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+  }
+  #game[data-phase=fight] #teams::after {
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    border:16px solid transparent;border-image:url('./assets/roster-brass.svg') 16 stretch;
+  }
+  #game[data-phase=fight] #teams .team {
+    overflow:hidden;gap:2px;box-shadow:0 0 0 1px #070716,0 0 0 2px #ffffff18;
+  }
+  #game[data-phase=fight] #teams .team header {
+    min-height:30px;height:auto;padding:0;align-items:center;white-space:nowrap;
+    background:linear-gradient(180deg,#ffffff18,transparent 50%,#09091a45),
+      linear-gradient(var(--dir),var(--edge),var(--plate) 23%,var(--deep));
+    box-shadow:inset 0 1px var(--faction),inset 0 -1px var(--frame);
+  }
+  #game[data-phase=fight] #teams .team header::before {display:block;left:7px;right:auto;width:12px;height:12px;background:var(--tint)}
+  #game[data-phase=fight] #teams .magic header::before {left:auto;right:7px}
+  #game[data-phase=fight] #teams .team header .backed-label {padding:2px 3px;font-size:10px}
+  #game[data-phase=fight] #teams .backed-label::before {display:none}
+  /* The pack rests on the top rail, outside both independently scrolling teams. */
   #item-drawer {
     --orb:clamp(44px,15vw,70px);display:grid;position:relative;justify-items:center;
-    background:linear-gradient(90deg,#19354a,#101224 35% 65%,#432751);
-    box-shadow:inset 0 1px #b38762,inset 0 -2px #070919;
+    margin-bottom:calc(-1 * var(--pad) - 4px);
   }
-  #drawer-toggle {
-    width:min(100%,252px);height:clamp(54px,7dvh,66px);display:flex;justify-content:center;
-    align-items:center;gap:10px;overflow:hidden;
-    clip-path:polygon(0 0,100% 0,100% 68%,92% 100%,8% 100%,0 68%);
-    background:radial-gradient(ellipse at 33% 55%,#ffae4f36,transparent 43%),linear-gradient(#403047,#231d32 60%,#141226);
-    box-shadow:inset 0 2px #efc083,inset 0 -3px #865336,inset 0 -4px #ffda87;
+  #item-drawer::before {
+    content:"";position:absolute;bottom:0;width:288px;height:44px;pointer-events:none;
+    background:url('./assets/pack-mount.svg') center/contain no-repeat;
   }
-  #drawer-toggle svg {width:96px;position:relative;bottom:auto;left:auto;align-self:center;flex:none;translate:0 -5px}
-  #drawer-toggle[aria-expanded=true] svg {transform:translateY(-1px)}
-  .pack-base {display:inline}
-  #item-drawer::before,#item-drawer::after {
-    content:"";position:absolute;inset:0 auto 0 0;width:calc(50% - 106px);
-    background:linear-gradient(90deg,transparent,#dfb474) 0 50% / 100% 2px no-repeat,
-      repeating-linear-gradient(120deg,transparent 0 5px,#ffffff0a 5px 7px);
-    pointer-events:none;
-  }
-  #item-drawer::after {left:auto;right:0;transform:scaleX(-1)}
-  #item-drawer #drawer-toggle {z-index:1}
+  #drawer-toggle {width:112px;height:44px;overflow:hidden}
   #drawer-toggle::before {display:none}
-  #drawer-toggle::after {content:"战术背包  ▴";color:#ffe3a3;font-size:15px;letter-spacing:.05em}
-  #drawer-toggle[aria-expanded=true]::after {content:"收起背包  ▾"}
+  #drawer-toggle svg {width:96px;left:8px;bottom:7px}
+  #drawer-toggle[aria-expanded=true] svg {transform:translateY(-2px)}
+  .pack-base {display:inline}
   #pack-items {bottom:calc(50% + 18px);z-index:2}
   #pack-items .item-slot {--x:calc(var(--offset) * (var(--orb) + 2vw))}
   #pack-tip {bottom:auto;top:calc(100% + 8px);z-index:2}
@@ -2499,7 +2509,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .roster {grid-auto-rows:minmax(var(--row),1fr);align-content:stretch}
   #game .roster li {position:relative}
   #game .roster .eliminated {opacity:.56}
-  #game[data-phase=fight] #teams .roster {grid-auto-rows:max-content;align-content:start;gap:5px}
+  #game[data-phase=fight] #teams .roster {grid-auto-rows:max-content;align-content:start;gap:3px}
   #game[data-phase=fight] #teams .roster li {
     flex-direction:column;align-items:stretch;gap:0;background:var(--deep);padding:0 0 4px;
     box-shadow:inset 0 -1px #ffffff20;
@@ -2511,7 +2521,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   .reinforcements strong {padding:6px;text-align:center;background:var(--plate);color:var(--faction)}
   .hp-line {
     display:grid;align-items:center;grid-template-columns:2ch 1fr 4ch;gap:6px;
-    font:600 clamp(10px,2.8vw,14px)/1.6 ui-monospace,monospace;color:var(--faction);
+    font:600 clamp(10px,2.8vw,14px)/1.5 ui-monospace,monospace;color:var(--faction);
     padding-inline:7px;
   }
   .hp-line:nth-child(odd) {background:#ffffff06}

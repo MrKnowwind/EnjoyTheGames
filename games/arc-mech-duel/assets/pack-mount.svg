@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="44" viewBox="0 0 288 44" shape-rendering="crispEdges">
+  <defs>
+    <g id="wing">
+      <path fill="#090919" d="M0 40h34v-3h19v-4h11v-4h11v-5h11v-5h14v21h44v4H0z"/>
+      <path fill="#724238" d="M0 41h36v-3h19v-4h11v-4h11v-5h11v-5h10v22H0z"/>
+      <path fill="#ffca73" d="M0 41h36v-3h19v-4h11v-4h11v-5h11v-5h10v2h-8v5H79v5H68v4H57v4H38v3H0z"/>
+      <path fill="#fff1be" d="M78 25h9v1h-9zM36 38h18v1H36zM66 30h9v1h-9z"/>
+      <path fill="#1c1b31" d="M58 39h11v-4h11v-5h11v-5h6v16H58z"/>
+      <path fill="currentColor" d="M69 38h9v2h-9zm12-5h7v5h-7zm10-5h4v8h-4z"/>
+      <path fill="#fff" opacity=".6" d="M81 33h7v1h-7zm10-5h4v2h-4z"/>
+      <path fill="#a86838" d="M93 38h16v3H93z"/>
+    </g>
+  </defs>
+  <use href="#wing" color="#58b9e2"/><use href="#wing" color="#c691e8" transform="translate(288 0) scale(-1 1)"/>
+  <path fill="#281927" d="M94 39h100v5H94z"/>
+  <path fill="#d08849" d="M91 39h106v2H91z"/>
+  <path fill="#ffdb8d" d="M91 39h106v1H91z"/>
+</svg>
