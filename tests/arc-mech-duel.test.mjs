@@ -4,13 +4,28 @@ import { setup as createBattle } from "../games/arc-mech-duel/engine.mjs";
 import { canShowSilhouette, healthSegments, layoutMeters, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
-import { paintSupportSky } from "../games/arc-mech-duel/support-effects.mjs";
+import { paintSupportGround, paintSupportSky } from "../games/arc-mech-duel/support-effects.mjs";
+
+test("airstrike warnings retain the damage boundary until impact with reduced motion",()=>{
+  const rings=[];
+  const ctx={save(){},restore(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},
+    lineTo(){},closePath(){},fill(){},stroke(){},ellipse(...args){rings.push(args)}};
+  for(const progress of [0,.5,.99]){
+    paintSupportGround(ctx,{item:"AIRSTRIKE",bombs:[{x:137,y:100,radius:27,progress}]},true);
+    assert.deepEqual(rings[0],[137,111,27,27*.73,0,0,2*Math.PI]);
+    rings.length=0;
+  }
+});
 
 test("airstrike draws two mirrored pairs from the aircraft sprite in each wave",()=>{
   const sprite={}, draws=[];
   let facing;
   const ctx={save(){},restore(){},translate(){},scale(x){facing=x},fillRect(){},
-    drawImage(image){assert.equal(image,sprite); draws.push(facing)}};
+    drawImage(image,x,y,w,h){
+      assert.equal(image,sprite);
+      assert.deepEqual([x,y,w,h],[-19.5,-10,39,20]);
+      draws.push(facing);
+    }};
   const effect={item:"AIRSTRIKE",waves:3,waveInterval:2.4};
   for(let wave=0;wave<3;wave++){
     effect.time=wave*effect.waveInterval+1.6;

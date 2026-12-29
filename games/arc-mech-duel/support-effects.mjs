@@ -53,10 +53,10 @@ export function paintSupportGround(ctx,effect,reduced,units=[]) {
     for (const {x,y,radius,progress} of effect.bombs) {
       const ground=floorY(y);
       ctx.beginPath();ctx.ellipse(x,ground,radius,radius*.73,0,0,2*Math.PI);
-      ctx.fillStyle='#e44e4033';ctx.fill();
-      ctx.strokeStyle='#ff8a7e';ctx.lineWidth=1.4;ctx.stroke();
+      ctx.fillStyle='#e44e4019';ctx.fill();
+      ctx.strokeStyle='#ff897bbd';ctx.lineWidth=.9;ctx.stroke();
       ctx.beginPath();ctx.ellipse(x,ground,radius,radius*.73,0,-Math.PI/2,-Math.PI/2+progress*2*Math.PI);
-      ctx.strokeStyle='#ffd2a5';ctx.lineWidth=2.2;ctx.stroke();
+      ctx.strokeStyle=progress>.78?'#ffe4a1':'#ffa375';ctx.lineWidth=1.25;ctx.stroke();
       // Inward brackets retain the true blast radius and clear the impact point.
       const d=Math.round(radius*(reduced ? .6 : .92-.64*progress));
       ctx.save();
@@ -69,7 +69,7 @@ export function paintSupportGround(ctx,effect,reduced,units=[]) {
       }
       ctx.restore();
       const dropY=ground-(1-progress)**2*58;
-      if (!reduced) {
+      if (!reduced && progress>.24) {
         for(let trail=0;trail<4;trail++) {
           ctx.fillStyle=['#ffd695ad','#e0ad856e','#c57d6556','#9b6c7940'][trail];
           ctx.fillRect(Math.round(x)-1-trail%2,Math.round(dropY)-3-trail*4,2+trail,3);
@@ -150,23 +150,19 @@ export function paintSupportSky(ctx,effect,reduced,cruiser) {
     const elapsed=(effect.time-wave*effect.waveInterval-.17-Math.floor(plane/2)*.54)/2.95;
     if (elapsed<0 || elapsed>1) continue;
     const x=direction===1?-38+396*elapsed:358-396*elapsed;
-    const y=41+(plane%2)*26+Math.floor(plane/2)*5+(wave%2)*3+Math.sin(elapsed*Math.PI)*5;
+    const y=39+(plane%2)*19+Math.floor(plane/2)*5+(wave%2)*3+Math.sin(elapsed*Math.PI)*5;
     ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(direction,1);
-    const pulse=Math.round(2*Math.sin(elapsed*96+plane));
-    for (const offset of [-2,2.5]) {
-      for(let j=0;j<7;j++){
-        ctx.fillStyle=j%3?'#589cff77':'#befaff9a';
-        const distance=(j*7+Math.floor(elapsed*144))%30;
-        ctx.fillRect(-25-distance,offset+Math.round(Math.sin(distance*.31+j)*1.5),3+j%4,.5);
-      }
-      ctx.fillStyle='#9662ef50';
-      ctx.fillRect(-43-pulse,offset-1,23+pulse,2);
-      ctx.fillStyle='#56dfffbe';
-      ctx.fillRect(-35-pulse,offset-.75,14+pulse,1.5);
-      ctx.fillStyle='#daffff';
-      ctx.fillRect(-29-pulse,offset-.5,8+pulse,1);
+    const pulse=Math.round(Math.sin(elapsed*96+plane));
+    ctx.globalAlpha=effect.bombs?.length ? .78 : .94;
+    for (const offset of [-1.5,2]) {
+      ctx.fillStyle='#649fff66';
+      ctx.fillRect(-30-pulse,offset-.5,14+pulse,1);
+      ctx.fillStyle='#96efffce';
+      ctx.fillRect(-24-pulse,offset-.5,8+pulse,1);
+      ctx.fillStyle='#edffff';
+      ctx.fillRect(-20,offset-.5,4,1);
     }
-    ctx.drawImage(cruiser,-26,-13.5,52,27);
+    ctx.drawImage(cruiser,-19.5,-10,39,20);
     ctx.restore();
   }
 }

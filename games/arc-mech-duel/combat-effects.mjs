@@ -986,13 +986,56 @@ export function makeCombatEffects(ctx,motion) {
     motes(x,y-13,t,seed,color,11,43);
   }
 
+  let blastLight;
+  function airstrikeBlast({x,y,radius,seed},t,back) {
+    if (back) {
+      if (!blastLight) {
+        blastLight=document.createElement('canvas');
+        blastLight.width=blastLight.height=96;
+        const g=blastLight.getContext('2d');
+        const light=g.createRadialGradient(48,48,0,48,48,48);
+        light.addColorStop(0,'#ffda8ad9');
+        light.addColorStop(.52,'#ff782e64');
+        light.addColorStop(1,'#ff502000');
+        g.fillStyle=light;
+        g.fillRect(0,0,96,96);
+      }
+      ctx.drawImage(blastLight,x-36,y-26,72,52);
+      const r=radius*out(t/.54);
+      if(t<.54) oval(x,y,r,r*.73,'#ffd69dbb',2-3*t);
+      return;
+    }
+    if(t<.16) burst('impact',x,y-4,18+80*t,'#fff5bd');
+    if(t<.65){
+      const rise=out(t/.36);
+      for(let i=-1;i<=1;i++){
+        const h=(9+rise*(27-11*Math.abs(i)))*(1-t);
+        stamp('flame',x+i*8*rise,y-h*.46,15,h,i*.34);
+      }
+    }
+    motes(x,y-4,t,seed,'#ff993d',9,radius);
+    if(t>.28){
+      const drift=(t-.28)/.72;
+      ctx.globalAlpha*=Math.sin(drift*Math.PI)*.62;
+      for(let i=0;i<7;i++){
+        const px=x+Math.sin(i*4+seed)*(5+12*drift);
+        const py=y-5-i*1.6-14*drift;
+        const w=5+drift*7+i%3;
+        rect(px-w/2,py,w,w*.52,'#443644');
+        rect(px-w/3,py-2,w*.62,3,'#907064');
+      }
+    }
+  }
   function drawEffect(fx,back) {
     const {kind,talent,age,duration}=fx;
     const t=clamp(age/duration);
     framePhase=t;
     ctx.save();
     ctx.globalAlpha=1-t*.88;
-    if (kind==='MINE_BLAST') {
+    // Clash emits MINE_BLAST for both support bombs (27) and field mines (24).
+    if (kind==='MINE_BLAST' && fx.radius===27 && !reduced()) {
+      airstrikeBlast(fx,t,back);
+    } else if (kind==='MINE_BLAST') {
       const r=fx.radius*(.52+.48*out(t));
       if (back) {
         oval(fx.x,fx.y,r,r*.73,'#ff535ea8',2);
