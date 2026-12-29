@@ -132,11 +132,66 @@ function makeCoverArt(radius,shape) {
 }
 
 const coverArt = new Map();
-export function paintCover(ctx,{x,y,radius,shape}) {
-  const key=radius+'-'+shape;
-  if(!coverArt.has(key)) coverArt.set(key,makeCoverArt(radius*2,shape));
-  const {canvas,anchorX,anchorY}=coverArt.get(key);
-  ctx.drawImage(canvas,Math.round(x)-anchorX/2,Math.round(floorY(y))-anchorY/2,canvas.width/2,canvas.height/2);
+// Tint the sprite alpha in rock-local pixels, then retain only the occluded portion.
+const silhouettes=new WeakMap();
+function silhouette(art,side) {
+  let tile=silhouettes.get(art);
+  if (tile && tile.side===side) return tile.canvas;
+  const canvas=Object.assign(document.createElement('canvas'),{width:art.width,height:art.height});
+  const brush=canvas.getContext('2d');
+  brush.drawImage(art,0,0);
+  brush.globalCompositeOperation='source-in';
+  brush.fillStyle=side?'#e5acff':'#7edfff';
+  brush.fillRect(0,0,canvas.width,canvas.height);
+  brush.globalCompositeOperation='destination-out';
+  brush.globalAlpha=.62;
+  brush.drawImage(art,1,2);
+  silhouettes.set(art,{canvas,side});
+  return canvas;
+}
+
+export function paintCover(ctx,obstacle,eclipsed=false,poses=[]) {
+  const {x,y,radius,shape}=obstacle;
+  const key=radius+'-'+shape+'-'+eclipsed;
+  if(!coverArt.has(key)) {
+    const art=makeCoverArt(radius*2,shape);
+    if (eclipsed) {
+      const brush=art.canvas.getContext('2d');
+      brush.save();
+      brush.globalCompositeOperation='source-atop';
+      brush.fillStyle='#24174936';
+      brush.fillRect(0,0,art.canvas.width,art.canvas.height);
+      brush.restore();
+    }
+    coverArt.set(key,art);
+  }
+  const rock=coverArt.get(key);
+  const {canvas,anchorX,anchorY}=rock;
+  const left=Math.round(x)-anchorX/2,top=Math.round(floorY(y))-anchorY/2;
+  ctx.drawImage(canvas,left,top,canvas.width/2,canvas.height/2);
+  let brush,local;
+  for (const pose of poses) {
+    if (pose.obstacle!==obstacle) continue;
+    if (!brush) {
+      rock.overlay??=canvas.cloneNode().getContext('2d');
+      brush=rock.overlay;
+      brush.imageSmoothingEnabled=false;
+      brush.clearRect(0,0,canvas.width,canvas.height);
+      local=ctx.getTransform().translate(left,top).scale(.5).inverse();
+    }
+    brush.setTransform(local.multiply(pose.transform));
+    brush.drawImage(silhouette(pose.art,pose.side),pose.left,pose.top,pose.size,pose.size);
+  }
+  if (brush) {
+    brush.resetTransform();
+    brush.globalCompositeOperation='destination-in';
+    brush.drawImage(canvas,0,0);
+    brush.globalCompositeOperation='source-over';
+    ctx.save();
+    ctx.globalAlpha*=.85;
+    ctx.drawImage(brush.canvas,left,top,canvas.width/2,canvas.height/2);
+    ctx.restore();
+  }
 }
 
 export function makeFogSight(ctx) {
@@ -299,14 +354,6 @@ export function paintWeatherSky(ctx,state,time,reduced) {
       }
       ctx.stroke();
     }
-  }
-  if (weather==='ECLIPSE') {
-    const shade=ctx.createLinearGradient(0,0,0,156);
-    shade.addColorStop(0,'#210d53a8');
-    shade.addColorStop(.42,'#36165584');
-    shade.addColorStop(1,'#18144662');
-    ctx.fillStyle=shade;
-    ctx.fillRect(0,0,320,156);
   }
   for (const {x,y,landed,age} of bolts) {
     if (!landed || age>.42) continue;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setup as createBattle } from "../games/arc-mech-duel/engine.mjs";
-import { healthSegments, reservePose } from "../games/arc-mech-duel/arena.mjs";
+import { canShowSilhouette, healthSegments, layoutMeters, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 
 import { paintSupportSky } from "../games/arc-mech-duel/support-effects.mjs";
@@ -3038,4 +3038,31 @@ test("centaur arrowhead stops at the first contact and its trail stays inside th
       assert.ok(Math.min(...xs)>=0);
     }
   }
+});
+
+test("battlefield meters keep the same width when allies converge and disperse",()=>{
+  const bars=[{x:42,y:60,height:3},{x:42,y:60,height:3},{x:43,y:68,height:4,boss:true},
+    {x:200,y:60,height:3},{x:265,y:60,height:3,summoned:true}];
+  layoutMeters(bars);
+  assert.deepEqual(bars.map(b=>b.width),[19,19,25,19,9]);
+  assert.ok(Math.abs(bars[0].offset-bars[1].offset)>=3);
+  assert.equal(bars[3].offset,0);
+  bars[0].x=110;
+  layoutMeters(bars);
+  assert.deepEqual(bars.map(b=>b.width),[19,19,25,19,9]);
+  assert.equal(bars[0].offset,0);
+});
+
+test("cover silhouettes exclude concealed, dead, segmented and marching units",()=>{
+  const knight={hp:100};
+  assert.ok(canShowSilhouette(knight,null));
+  for(const change of [{hp:0},{hidden:true},{phaseOut:true},{segment:1}])
+    assert.equal(canShowSilhouette({...knight,...change},null),false);
+  assert.equal(canShowSilhouette(knight,{out:true}),false);
+});
+
+test("bottom edge does not clip the energy meter",()=>{
+  const bar={x:160,y:150,height:5};
+  layoutMeters([bar]);
+  assert.ok(bar.y+bar.offset+3+bar.height<=156);
 });
