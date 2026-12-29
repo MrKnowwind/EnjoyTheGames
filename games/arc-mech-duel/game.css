@@ -2427,8 +2427,8 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .hud #seal-shop .shop-label {padding:0 9px;margin-left:auto}
   #game .arena {display:flex;flex-direction:column;padding:2px;border-width:1px}
   #game .battle-hud {position:relative;inset:auto;order:-1;gap:3px;margin-bottom:2px}
-  #game .battle-clock {display:flex;align-items:center;gap:1px}
-  #game .battle-markers {position:static;translate:none}
+  #game .battle-clock {align-self:stretch;align-items:center}
+  #game .battle-markers #treasure-event {position:absolute;left:calc(100% + 2px)}
   #game .battle-markers button {width:32px;min-height:34px}
   #game .army-health {padding:4px}
   #game .arena canvas {flex:none}
