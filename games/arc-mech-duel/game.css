@@ -2412,6 +2412,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
 
 .roster-detail {display:none}
 /* Portrait keeps the full arena above two independently scrollable rosters. */
+.hp-line,.pack-base,#game #teams li.reinforcements {display:none}
 @media (orientation:portrait) {
   #game[data-phase] {
     --pad:clamp(5px,1dvh,10px);--row:clamp(39px,6dvh,58px);
@@ -2458,25 +2459,31 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #locked-stake {grid-column:1;line-height:1.4;text-align:center;padding:0;border:0;background:none;font-size:13px}
   #item-drawer {
     --orb:clamp(44px,15vw,70px);display:grid;position:relative;justify-items:center;
-    background:linear-gradient(100deg,#162941,#282239 53%,#382447);
-    box-shadow:inset 0 1px #c0935c,inset 0 -1px #98654e,inset 0 -4px #100f20;
+    background:linear-gradient(90deg,#19354a,#101224 35% 65%,#432751);
+    box-shadow:inset 0 1px #b38762,inset 0 -2px #070919;
   }
   #drawer-toggle {
-    width:100%;height:clamp(50px,7.5dvh,66px);display:flex;justify-content:center;
+    width:min(100%,252px);height:clamp(54px,7dvh,66px);display:flex;justify-content:center;
     align-items:center;gap:10px;overflow:hidden;
+    clip-path:polygon(0 0,100% 0,100% 68%,92% 100%,8% 100%,0 68%);
+    background:radial-gradient(ellipse at 33% 55%,#ffae4f36,transparent 43%),linear-gradient(#403047,#231d32 60%,#141226);
+    box-shadow:inset 0 2px #efc083,inset 0 -3px #865336,inset 0 -4px #ffda87;
   }
-  #drawer-toggle svg {width:96px;position:relative;bottom:auto;left:auto;align-self:center;flex:none}
-  #drawer-toggle {background:radial-gradient(ellipse at 35% 80%,#ffac4a29,transparent 40%);border-bottom:3px solid #110f21}
+  #drawer-toggle svg {width:96px;position:relative;bottom:auto;left:auto;align-self:center;flex:none;translate:0 -5px}
+  #drawer-toggle[aria-expanded=true] svg {transform:translateY(-1px)}
+  .pack-base {display:inline}
   #item-drawer::before,#item-drawer::after {
-    content:"";position:absolute;top:50%;width:calc(50% - 108px);height:2px;
-    background:linear-gradient(90deg,transparent,#b18b62);pointer-events:none;
+    content:"";position:absolute;inset:0 auto 0 0;width:calc(50% - 106px);
+    background:linear-gradient(90deg,transparent,#dfb474) 0 50% / 100% 2px no-repeat,
+      repeating-linear-gradient(120deg,transparent 0 5px,#ffffff0a 5px 7px);
+    pointer-events:none;
   }
-  #item-drawer::before {left:0}
-  #item-drawer::after {right:0;transform:scaleX(-1)}
+  #item-drawer::after {left:auto;right:0;transform:scaleX(-1)}
+  #item-drawer #drawer-toggle {z-index:1}
   #drawer-toggle::before {display:none}
   #drawer-toggle::after {content:"战术背包  ▴";color:#ffe3a3;font-size:15px;letter-spacing:.05em}
   #drawer-toggle[aria-expanded=true]::after {content:"收起背包  ▾"}
-  #pack-items {bottom:calc(50% + 12px)}
+  #pack-items {bottom:calc(50% + 18px);z-index:2}
   #pack-items .item-slot {--x:calc(var(--offset) * (var(--orb) + 2vw))}
   #pack-tip {bottom:auto;top:calc(100% + 8px);z-index:2}
   #game:is([data-phase=settled],[data-phase=final]) #teams {display:none}
@@ -2492,23 +2499,44 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .roster {grid-auto-rows:minmax(var(--row),1fr);align-content:stretch}
   #game .roster li {position:relative}
   #game .roster .eliminated {opacity:.56}
-  #game[data-phase=fight] .roster {grid-auto-rows:minmax(52px,1fr)}
-  #game[data-phase=fight] .roster .unit-skill {
-    position:relative;min-height:0;
+  #game[data-phase=fight] #teams .roster {grid-auto-rows:max-content;align-content:start;gap:5px}
+  #game[data-phase=fight] #teams .roster li {
+    flex-direction:column;align-items:stretch;gap:0;background:var(--deep);padding:0 0 4px;
+    box-shadow:inset 0 -1px #ffffff20;
   }
-  #game[data-phase=fight] .roster li::after {
-    pointer-events:none;
-    content:"";position:absolute;bottom:4px;left:6%;width:88%;height:3px;
-    background:linear-gradient(90deg,var(--faction) var(--remaining),#0a0c19 var(--remaining));
+  #game[data-phase=fight] #teams .roster .unit-skill {
+    position:sticky;top:0;z-index:1;flex:none;min-height:0;height:clamp(42px,5.3dvh,58px);margin-bottom:3px;box-shadow:0 3px var(--deep);
   }
+  #game[data-phase=fight] #teams li.reinforcements:has(.hp-line) {display:flex}
+  .reinforcements strong {padding:6px;text-align:center;background:var(--plate);color:var(--faction)}
+  .hp-line {
+    display:grid;align-items:center;grid-template-columns:2ch 1fr 4ch;gap:6px;
+    font:600 clamp(10px,2.8vw,14px)/1.6 ui-monospace,monospace;color:var(--faction);
+    padding-inline:7px;
+  }
+  .hp-line:nth-child(odd) {background:#ffffff06}
+  .hp-line span:first-child {opacity:.76}
+  .hp-line span:last-child {text-align:end}
+  .hp-line i {
+    height:5px;background:
+      repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#0d0d2240 calc(25% - 1px) 25%),
+      linear-gradient(var(--dir),currentColor var(--remaining),#090b19 var(--remaining));
+    box-shadow:inset 0 1px #ffffff42,inset 0 -1px #0003,0 0 0 1px #060719;
+  }
+  .magic .hp-line {direction:rtl}
+  .magic .hp-line span {direction:ltr}
+  .magic .hp-line span:last-child {text-align:left}
+  .hp-line.critical {color:#ff986f}
+  .hp-line[data-hp="0"] {color:#9994ac}
+  .reinforcements .hp-line {grid-template-columns:auto 1fr 4ch}
   #game[data-phase=fight] .roster b {display:none}
   #game .roster .unit-skill>span {overflow-wrap:anywhere}
   #game #ledger {white-space:nowrap}
   #game[data-phase=fight] #ledger {min-width:0;width:100%}
-  #game #teams .roster li:only-child .unit-skill {flex-direction:column;justify-content:center;text-align:center}
-  #game #teams .roster li:only-child b {margin:0}
+  #game[data-phase=scout] #teams .roster li:only-child .unit-skill {flex-direction:column;justify-content:center;text-align:center}
+  #game[data-phase=scout] #teams .roster li:only-child b {margin:0}
   #game #teams .team[data-backed] header::before {display:none}
-  #game #teams .roster li:only-child {min-height:100px}
+  #game[data-phase=scout] #teams .roster li:only-child {min-height:100px}
   #game .action-dock {grid-row:2;position:relative}
   #game .action-dock::after {
     content:"";position:absolute;top:calc(100% + 6px);height:3px;width:46%;left:27%;
@@ -2540,8 +2568,8 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .hud > div:first-child {justify-content:center}
   #game .battle-hud .army-health {padding-inline:4px 9px}
   #game .battle-hud .army-health.magic {padding-inline:9px 4px}
-  #game #teams .flank .roster li:only-child .unit-skill span {flex:0 0 auto}
-  #game #teams .team .roster li:only-child .unit-skill canvas {width:clamp(46px,10dvh,96px)}
+  #game[data-phase=scout] #teams .flank .roster li:only-child .unit-skill span {flex:0 0 auto}
+  #game[data-phase=scout] #teams .team .roster li:only-child .unit-skill canvas {width:clamp(46px,10dvh,96px)}
   #game[data-phase=fight] .team {grid-template-rows:auto minmax(0,1fr)}
 
   #game[data-phase=fight] .unit-skill canvas {width:clamp(30px,11vw,62px)}
@@ -2550,8 +2578,8 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
 @media (orientation:portrait) and (max-height:710px) {
   #game[data-phase] {--row:38px;--pad:4px}
   #game .hud {grid-template-rows:repeat(2,34px)}
-  #game #teams .roster li:only-child {min-height:98px}
-  #game #teams .team .roster li:only-child .unit-skill canvas {width:46px}
+  #game[data-phase=scout] #teams .roster li:only-child {min-height:98px}
+  #game[data-phase=scout] #teams .team .roster li:only-child .unit-skill canvas {width:46px}
   #game #teams .team header {font-size:12px}
   #game #teams .team {gap:2px}
   #game .choice {grid-template-columns:21% 1fr;align-items:center}
@@ -2575,7 +2603,6 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game #teams .roster {gap:1px}
   #game #teams .roster-detail {margin-top:0}
   #game #teams .support {min-height:36px}
-  #game[data-phase=fight] .roster {grid-auto-rows:minmax(42px,1fr)}
   #game .action-dock {padding:3px;gap:3px}
   #game #stakes button,#game #ledger {min-height:38px}
   #game[data-phase=scout] #fight {min-height:41px}

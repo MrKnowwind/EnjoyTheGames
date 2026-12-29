@@ -11,7 +11,7 @@
   <link rel="preload" as="fetch" crossorigin href="./assets/music-home.mp3">
   <link rel="preload" as="image" href="./assets/fighters-expanded.webp">
   <link rel="preload" as="image" href="./assets/beast-motion.webp">
-  <link rel="stylesheet" href="./game.css?v=1.3.12-portrait">
+  <link rel="stylesheet" href="./game.css?v=1.3.12-squad">
 </head>
 <body>
 <canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
@@ -109,10 +109,24 @@
                 <path fill="#fff1ae" d="M28 14h6v1h-6z"/>
               </g>
             </defs>
-            <path fill="#110f21" d="M4 13h88v5h4v24H0V18h4z"/>
-            <path fill="#67303a" d="M2 20h92v22H2z"/>
+            <path fill="#110f21" d="M4 13h88v5h4v18h-3v4h-5v2H8v-2H3v-4H0V18h4z"/>
+            <path fill="#67303a" d="M2 20h92v15h-3v3h-5v2H10v-2H5v-3H2z"/>
             <path fill="#a95334" d="M6 21h84v13H6z"/>
             <path fill="#e18c44" d="M3 20h90v2H3zm5 4h80v2H8z"/>
+            <g class="pack-base">
+              <path fill="#402033" d="M7 29h82v7h-5v3H12v-3H7z"/>
+              <path fill="#c86b35" d="M10 29h76v5h-5v2H15v-2h-5z"/>
+              <path fill="#893536" d="M29 29h38v5H29z"/>
+              <path stroke="#f1a559" stroke-dasharray="2 2" d="M29 35h38"/>
+              <g id="bag-corner">
+                <path fill="#25182d" d="M14 26h12v11H14z"/>
+                <path fill="#a24d31" d="M16 26h8v9h-8z"/>
+                <path fill="#f9b658" d="M16 33h8v2h-8zM3 29h4v4h5v5H7v-3H3z"/>
+                <path fill="#ffeb9a" d="M3 29h3v4H3zm4 4h5v1H7z"/>
+                <path fill="#92412e" d="M4 34h3v1H4zm3 2h5v2H7z"/>
+              </g>
+              <use href="#bag-corner" transform="translate(96 0) scale(-1 1)"/>
+            </g>
             <g class="pack-inside">
               <path fill="#180f24" d="M8 5h7V3h66v2h7v3h3v14H5V8h3z"/>
               <path fill="#a65434" d="M9 6h7V4h64v2h7v3h2v10H7V9h2z"/>
@@ -227,6 +241,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.3.12-portrait"></script>
+<script type="module" src="./game.mjs?v=1.3.12-squad"></script>
 </body>
 </html>

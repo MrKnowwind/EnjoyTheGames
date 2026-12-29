@@ -1591,6 +1591,7 @@ function update() {
   const locked = byId('locked-stake');
   locked.hidden = !watching || !state.stake;
   if (!locked.hidden) locked.textContent = (state.stakeAll?'ALL IN':'本场投入')+' '+number.format(state.stake)+' 金币 · 已锁定';
+  const offsets=watching && !changed ? Array.from(teams.querySelectorAll('.roster'),e=>e.scrollTop) : [];
   rosterMeters.length=0;
   rosterSample=-1;
   teams.replaceChildren(...state.teams.map((team,side) => {
@@ -1608,7 +1609,7 @@ function update() {
       detail.className='roster-detail';
       detail.textContent=skills[unit.talent]?.[0] ?? (unit.passive?'开场护盾':'基础攻击');
       label.append(detail);
-      if (watching) rosterMeters.push({side,unit,detail,row,percent:-1,alive:-1});
+      if (watching) rosterMeters.push({side,unit,detail,row,lines:new Map()});
       count.textContent = '×'+unit.count;
       if (unit.tier>0) {
         const tier = document.createElement('small');
@@ -1628,6 +1629,14 @@ function update() {
       button.onclick = () => showUnit(unit,side);
       row.append(button);
       roster.append(row);
+    }
+    if (watching) {
+      const row=document.createElement('li');
+      row.className='reinforcements';
+      const detail=document.createElement('strong');
+      row.append(detail);
+      roster.append(row);
+      rosterMeters.push({side,row,detail,lines:new Map()});
     }
     const support = card.querySelector('.support');
     support.hidden = !scouting || !state.chips;
@@ -1656,6 +1665,10 @@ function update() {
     bindPanel(button,faction[side]+'阵容',changed?scouting:byId(button.id)?.getAttribute('aria-expanded')!=='false');
     return flank;
   }));
+  if (offsets.length) {
+    paintRoster();
+    teams.querySelectorAll('.roster').forEach((list,i)=>list.scrollTop=offsets[i]);
+  }
   stakes.replaceChildren(...['10%','25%','50%','ALL IN'].map((label,index)=>{
     const button=document.createElement('button');
     button.type='button';
@@ -1721,28 +1734,48 @@ function syncFight() {
   }
 }
 
-// Track only the starting roster. Summons and body segments are not extra recruits.
+// Keep the starting formation in place, even when a fighter falls.
 const rosterMeters=[];
 let rosterSample=-1;
 function paintRoster() {
   if (landscape.matches || state.phase!=='FIGHT' || state.time<rosterSample) return;
-  rosterSample=state.time+.15;
-  for (const meter of rosterMeters) {
-    let alive=0,life=0;
+  rosterSample=state.time+.12;
+  for (const {side,unit,detail,row,lines} of rosterMeters) {
+    let alive=0;
+    const summons=unit ? null : new Set();
     for (const actor of state.units) {
-      if (actor.side!==meter.side || actor.art!==meter.unit.art || actor.summoned || actor.segment || actor.hp<=0) continue;
-      alive++;
-      life+=actor.hp;
+      if (actor.side!==side || actor.segment || actor.treasure || actor.pickup) continue;
+      if (unit ? actor.summoned || actor.art!==unit.art : !actor.summoned || actor.hp<=0) continue;
+      summons?.add(actor.id);
+      if (actor.hp>0) alive++;
+      let line=lines.get(actor.id);
+      if (!line) {
+        line=document.createElement('div');
+        line.className='hp-line';
+        const number=document.createElement('span');
+        number.textContent=unit ? String(lines.size+1).padStart(2,'0') : actor.name;
+        line.append(number,document.createElement('i'),document.createElement('span'));
+        row.append(line);
+        lines.set(actor.id,line);
+      }
+      const hp=Math.max(0,Math.min(100,Math.ceil(actor.hp*100)));
+      if (line.dataset.hp!==String(hp)) {
+        line.dataset.hp=hp;
+        line.style.setProperty('--remaining',hp+'%');
+        line.lastChild.textContent=hp+'%';
+        line.classList.toggle('critical',hp>0 && hp<=25);
+      }
     }
-    const percent=Math.min(100,Math.ceil(life*100/meter.unit.count));
-    if (percent!==meter.percent) {
-      meter.row.style.setProperty('--remaining',percent+'%');
-      meter.percent=percent;
+    if (summons) {
+      for (const [id,line] of lines) if (!summons.has(id)) {
+        line.remove();
+        lines.delete(id);
+      }
     }
-    if (alive!==meter.alive) {
-      meter.detail.textContent=alive?'存活 '+alive+' / '+meter.unit.count:'已退场';
-      meter.row.classList.toggle('eliminated',!alive);
-      meter.alive=alive;
+    const caption=unit ? (alive?'存活 '+alive+' / '+unit.count:'已退场') : '召唤单位 ×'+alive;
+    if (detail.textContent!==caption) {
+      detail.textContent=caption;
+      row.classList.toggle('eliminated',!alive);
     }
   }
 }
