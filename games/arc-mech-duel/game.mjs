@@ -2071,7 +2071,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.11'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.12'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

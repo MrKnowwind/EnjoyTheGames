@@ -365,7 +365,7 @@ test("fog mortars find targets with a small moving reticle even outside their ow
 });
 
 test("a fighter follows a distant mortar's last position after its reveal expires", () => {
-  const duel=openFullChallenge(175,"FOG");
+  const duel=openFullChallenge(158,"FOG");
   const mortarIds=new Set(duel.state().units.filter(unit=>unit.identity==="MORTAR").map(unit=>unit.id));
   let mark, previousRange, pursued=false;
   duel.start(0,0);
@@ -543,7 +543,7 @@ test("a fog plant scouts forward with a shorter sight circle at its vine tip", (
 });
 
 test("a fog plant can sweep the opposite back line and reach a stationary mortar", () => {
-  const duel=openFullChallenge(922,"FOG");
+  const duel=openFullChallenge(1703,"FOG");
   const {units}=duel.state();
   const plant=units.find(unit=>unit.identity==="DEVOUR");
   const mortar=units.find(unit=>unit.identity==="MORTAR");

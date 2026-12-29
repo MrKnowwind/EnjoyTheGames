@@ -570,7 +570,7 @@ test('live draft varies deployment, stays within budget and preserves paired pac
 });
 
 test('ten-round drafts rotate tactics, reinforce against bamboo and allow mixed boss escorts',()=>{
-  for(const seed of [1,3]){
+  for(const seed of [13,36]){
     const b=liveSetup(seed,'COURTYARD',0,null,true,'CLEAR',false);
     let previous;
     for(let round=1;round<=10;round++){
@@ -581,11 +581,11 @@ test('ten-round drafts rotate tactics, reinforce against bamboo and allow mixed 
         assert.ok(team.cost<=team.budget && team.budget-team.cost<=24);
         for(const group of team.roster)if(group.identity==='HORN_RABBIT')assert.equal(group.count%2,0);
       }
-      if(seed===1&&round===6){
+      if(seed===13&&round===6){
         assert.ok(teams[1].roster.some(x=>x.identity==='BAMBOO'));
         assert.ok(teams[0].reinforcementCost>=65);
       }
-      if(seed===3&&round===10){
+      if(seed===36&&round===10){
         assert.ok(teams.every(t=>t.roster.some(x=>x.tier===2)));
         const escorts=teams.map(t=>t.roster.filter(x=>x.tier!==2).map(x=>x.name));
         assert.ok(escorts[0].includes('界隙佣兵')&&escorts[0].length===2);
