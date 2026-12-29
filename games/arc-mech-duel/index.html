@@ -11,7 +11,7 @@
   <link rel="preload" as="fetch" crossorigin href="./assets/music-home.mp3">
   <link rel="preload" as="image" href="./assets/fighters-expanded.webp">
   <link rel="preload" as="image" href="./assets/beast-motion.webp">
-  <link rel="stylesheet" href="./game.css?v=1.3.11-gallery">
+  <link rel="stylesheet" href="./game.css?v=1.3.12-portrait">
 </head>
 <body>
 <canvas id="shutters" width="640" height="312" aria-hidden="true" hidden></canvas>
@@ -84,13 +84,7 @@
       </div>
       <div id="arena-alert" role="status" hidden></div>
       <div class="skill-callouts" aria-hidden="true"></div>
-      <output id="verdict" aria-live="polite" hidden>
-        <strong id="verdict-title"></strong>
-        <span id="verdict-summary"><span id="verdict-caption"></span><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong><span id="verdict-seals" hidden><i class="seal-icon" aria-hidden="true"></i><strong></strong></span></span>
-        <span class="verdict-balance"><span id="verdict-winner"></span>余额 <b id="verdict-balance"></b></span>
-      </output>
     </div>
-        <section id="item-bar" class="item-tray" aria-label="道具栏" hidden></section>
     </div>
       <div id="item-drawer" hidden>
         <button type="button" id="drawer-toggle" aria-expanded="false" aria-controls="pack-items" aria-label="打开战术背包">
@@ -189,6 +183,11 @@
         <section id="pack-items" aria-label="战术背包，战斗减速 95%" hidden></section>
       </div>
     <aside class="match-panel" aria-label="阵容与竞猜">
+      <output id="verdict" aria-live="polite" hidden>
+        <strong id="verdict-title"></strong>
+        <span id="verdict-summary"><span id="verdict-caption"></span><i class="coin-icon" aria-hidden="true"></i><strong id="verdict-amount"></strong><span id="verdict-seals" hidden><i class="seal-icon" aria-hidden="true"></i><strong></strong></span></span>
+        <span class="verdict-balance"><span id="verdict-winner"></span>余额 <b id="verdict-balance"></b></span>
+      </output>
       <div id="teams"></div>
       <div class="action-dock">
       <button class="pull" type="button" id="fold-stake" aria-expanded="true" aria-controls="controls ledger" aria-label="收起下注栏"></button>
@@ -228,6 +227,6 @@
     <button class="support" aria-pressed="false"></button>
   </article>
 </template>
-<script type="module" src="./game.mjs?v=1.3.12"></script>
+<script type="module" src="./game.mjs?v=1.3.12-portrait"></script>
 </body>
 </html>

@@ -364,16 +364,7 @@ const sealShop = byId('seal-shop');
 const sealCount = byId('seals');
 const sealDelta = byId('seal-delta');
 const verdictSeals=byId('verdict-seals');
-const itemBar = byId('item-bar');
 const landscape = matchMedia('(orientation: landscape)');
-const verdictArena=verdict.parentElement;
-const matchPanel=game.querySelector('.match-panel');
-function placeVerdict() {
-  if (landscape.matches) matchPanel.prepend(verdict);
-  else verdictArena.append(verdict);
-}
-landscape.addEventListener('change',placeVerdict);
-placeVerdict();
 function setPanel(button,open,label) {
   button.setAttribute('aria-expanded',String(open));
   button.setAttribute('aria-label',(open?'收起':'展开')+label);
@@ -446,7 +437,7 @@ function setPack(open) {
     queue();
   } else {
     drawerToggle.focus({preventScroll:true});
-    if (landscape.matches) renderTutorial();
+    renderTutorial();
   }
 }
 drawerToggle.onclick=()=>setPack(pack.hidden);
@@ -464,7 +455,9 @@ document.addEventListener('keydown',event=>{
 });
 landscape.addEventListener('change',()=>{
   if (!state) return;
+  for (const flank of teams.children) flank.classList.toggle('portrait-rows',!landscape.matches);
   updateItemBar();
+  syncFight();
   renderTutorial();
 });
 const alert = byId('arena-alert');
@@ -500,7 +493,6 @@ const statNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1});
 const sign = value => value > 0 ? '+'+number.format(value) : number.format(value);
 let createChallenge, api, arena, sprites, state, frame=0, last=0, pending=0, selectedSide=-1, selectedStake=0;
 let advancing=false, battleSpeed=1, verdictDelay=0;
-let showBattleItems=false;
 let gate=null;
 const progress=readProgress(Object.keys(battleItems));
 progress.awards=createAwards(progress);
@@ -591,7 +583,7 @@ function showShop() {
     buy.querySelector('span').textContent=!scouting?'仅备战可购':buy.disabled?'印章不足':'购买';
     buy.setAttribute('aria-label','购买'+name+'，消耗 '+state.itemCost+' 枚印章');
     content.querySelector('.shop-message').textContent=purchased?name+' 已放入背包 · 消耗 '+state.itemCost+' 枚印章':
-      landscape.matches?'战斗中打开背包，轻点使用，长按查看效果。':'战斗中轻点道具使用。';
+      '战斗中打开背包，轻点使用，长按查看效果。';
     if (tutorial?.round===3) renderTutorial();
   }
   for (const option of options) option.onclick=()=>select(option.dataset.stock);
@@ -648,7 +640,7 @@ function makeItemSlot(key,name) {
   return slot;
 }
 
-function updateCooldowns(tray=itemBar) {
+function updateCooldowns(tray) {
   if (tray.hidden) return;
   for (const slot of tray.children) {
     const timer=slot.lastElementChild;
@@ -673,28 +665,22 @@ function updateCooldowns(tray=itemBar) {
 
 function updateItemBar() {
   setPack(false);
-  const packed=landscape.matches;
-  drawer.hidden=!packed || state.phase!=='FIGHT' || !state.items.length;
-  itemBar.hidden=packed || state.phase!=='FIGHT' || !showBattleItems;
-  itemBar.replaceChildren();
+  drawer.hidden=state.phase!=='FIGHT' || !state.items.length;
   if (!drawer.hidden) {
-    fillItems(pack,true);
+    fillItems();
     drawerToggle.setAttribute('aria-label','打开战术背包，共 '+state.items.length+' 件道具');
-  } else if (!itemBar.hidden) fillItems(itemBar,false);
+  }
 }
 
-function fillItems(tray,packed) {
-  const items=Object.keys(battleItems).filter(key=>!packed || state.items.includes(key));
-  tray.replaceChildren(...items.map((key,i)=>{
+function fillItems() {
+  const items=Object.keys(battleItems).filter(key=>state.items.includes(key));
+  pack.replaceChildren(...items.map((key,i)=>{
     const [name,description]=battleItems[key];
     const button=makeItemSlot(key,name);
-    if (packed) {
-      button.style.setProperty('--offset',i-(items.length-1)/2);
-      button.style.setProperty('--delay',Math.abs(i-(items.length-1)/2)*48+'ms');
-      if (game.dataset.tutorial==='item' && key===tutorialItem) button.classList.add('guided');
-    }
-    if (!packed) button.title=description;
-    else button.setAttribute('aria-description',description);
+    button.style.setProperty('--offset',i-(items.length-1)/2);
+    button.style.setProperty('--delay',Math.abs(i-(items.length-1)/2)*48+'ms');
+    if (game.dataset.tutorial==='item' && key===tutorialItem) button.classList.add('guided');
+    button.setAttribute('aria-description',description);
     button.onclick=()=>{
       const index=state.items.indexOf(key);
       if (index>=0 && api.useItem(index)) {
@@ -705,7 +691,7 @@ function fillItems(tray,packed) {
     };
     return button;
   }));
-  updateCooldowns(tray);
+  updateCooldowns(pack);
 }
 
 const wheelLabels=['随机道具 ×1','印章 ×5','空','印章 ×15','随机道具 ×3','印章 ×10','印章 ×666'];
@@ -1098,7 +1084,7 @@ function showHelp() {
       tips:[
         ['看天气','点计时器下的图标，查看天气和事件。'],
         ['拿印章','猜中得印章，连胜翻倍，单轮最多 64 枚。可用印章买道具。'],
-        ['用道具',landscape.matches?'点底部背包减速选用，效果影响双方。':'开战后点道具使用，效果影响双方。冷却后可再用。']
+        ['用道具','点战术背包减速选用，效果影响双方。']
       ]
     }
   ];
@@ -1224,11 +1210,8 @@ function tutorialCue() {
   if (state.phase==='FIGHT') {
     const airstrike=tutorial.round===3 && state.time>=airstrikeTutorialAt &&
       state.items.includes(tutorialItem) && !state.cooldowns[tutorialItem];
-    if (airstrike && landscape.matches) {
-      return ['item',[drawerToggle],'战斗已暂缓。打开战术背包，选择「空袭」。'];
-    }
     if (airstrike) {
-      return ['item',[itemBar.querySelector('button[data-item="'+tutorialItem+'"]')],'战斗已暂缓。点亮着的「空袭」道具格，召来轰炸机。'];
+      return ['item',[drawerToggle],'战斗已暂缓。打开战术背包，选择「空袭」。'];
     }
     return tutorial.resumed?['speed',[speedButton],'点这里切换观战速度。']:null;
   }
@@ -1239,6 +1222,7 @@ function tutorialCue() {
     const cards=controls('.roster .unit-skill');
     const unit=cards.find(card=>card.querySelector('.boss-tier')) ??
       cards.find(card=>card.querySelector('small')) ?? cards[0];
+    if (!landscape.matches && unit) unit.scrollIntoView({block:'nearest'});
     return ['roster',[unit],'点这张本场的单位卡，查看阵营、属性和技能。'];
   }
   if (tutorial.round===3) {
@@ -1247,7 +1231,7 @@ function tutorialCue() {
     return ['shop',[sealShop],reward+'支持的阵营获胜即可获得印章。打开「商店」，试着购买空袭。'];
   }
   if (!tutorial.viewedWeather) {
-    return ['weather',[weatherButton],'点计时器下方的天气图标，查看本局天气。战斗中遇到随机事件时，旁边也会出现可点击的事件图标。'];
+    return ['weather',[weatherButton],'点计时器旁的天气图标，查看本局天气。战斗中遇到随机事件时，旁边也会出现可点击的事件图标。'];
   }
   if (state.chips && selectedSide<0) {
     return ['faction',controls('.support:not([hidden])'),'上方显示回合、金币和战况。选择你看好的一方。'];
@@ -1255,7 +1239,7 @@ function tutorialCue() {
   if (state.chips && !tutorial.stakeChosen) {
     return ['stake',controls('#stakes button:not(:disabled)'),'选择投入比例。猜中返还两倍投入（含本金），平局退回本金。'];
   }
-  return fight.disabled?null:['start',[fight],state.chips?'锁定后，双方单位会自动交战。':'点击按钮观看本场战斗。'];
+  return fight.disabled?null:['start',[fight],state.chips?'锁定后自动交战。携带道具时，点战场下方的背包可减速选用。':'点击按钮观看本场战斗。'];
 }
 
 function renderTutorial() {
@@ -1589,7 +1573,7 @@ function update() {
   const changed=game.dataset.phase!==phase;
   game.dataset.phase=phase;
   if (changed) setPanel(stakePull,true,'下注栏');
-  if (opening && landscape.matches) window.scrollTo(0,0);
+  if (opening) window.scrollTo(0,0);
   byId('round').textContent = state.round+' / 10';
   updateStreak(state.streak);
   if (verdictDelay<=0) refreshSeals();
@@ -1603,10 +1587,12 @@ function update() {
   saveChallengeProgress(complete);
   document.querySelector('.choice').hidden = !scouting || !state.chips;
   syncFight();
-  fight.textContent = watching?'战斗进行中':complete?'开启新挑战':!scouting?'继续下一场':state.chips?'锁定并开战':'无金币 · 仅观战';
+  if (!scouting) fight.textContent=watching?'战斗进行中':complete?'开启新挑战':'继续下一场';
   const locked = byId('locked-stake');
   locked.hidden = !watching || !state.stake;
   if (!locked.hidden) locked.textContent = (state.stakeAll?'ALL IN':'本场投入')+' '+number.format(state.stake)+' 金币 · 已锁定';
+  rosterMeters.length=0;
+  rosterSample=-1;
   teams.replaceChildren(...state.teams.map((team,side) => {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
@@ -1618,6 +1604,11 @@ function update() {
       const label = document.createElement('span');
       const count = document.createElement('b');
       label.textContent = unit.name;
+      const detail=document.createElement('em');
+      detail.className='roster-detail';
+      detail.textContent=skills[unit.talent]?.[0] ?? (unit.passive?'开场护盾':'基础攻击');
+      label.append(detail);
+      if (watching) rosterMeters.push({side,unit,detail,row,percent:-1,alive:-1});
       count.textContent = '×'+unit.count;
       if (unit.tier>0) {
         const tier = document.createElement('small');
@@ -1655,6 +1646,7 @@ function update() {
     const button=document.createElement('button');
     const key=side?'magic':'tech';
     flank.className='flank '+key+'-flank';
+    flank.classList.toggle('portrait-rows',!landscape.matches);
     card.id='list-'+key;
     button.id='fold-'+key;
     button.className='pull';
@@ -1719,13 +1711,44 @@ function syncFight() {
   game.toggleAttribute('data-all-in',state.phase==='SCOUT'?selectedStake===3:state.stakeAll);
   fight.disabled = !!gate || advancing || arena.marching || verdictDelay>0 || state.phase==='FIGHT' ||
     (state.phase==='SCOUT' && state.chips>0 && selectedSide<0);
+  if (state.phase==='SCOUT') {
+    const action=selectedSide<0?'请先选择支持的阵营':'支持'+(selectedSide?'魔法':'科技')+' · 锁定并开战';
+    fight.textContent=!state.chips?'无金币 · 仅观战':landscape.matches?'锁定并开战':action;
+  }
   if (state.phase==='SCOUT' && state.chips) {
     const amount=number.format(Math.max(1,Math.floor(state.chips*stakeRates[selectedStake]/100)))+' 金币';
     if (stakePreview.textContent!==amount) stakePreview.textContent=amount;
   }
 }
 
+// Track only the starting roster. Summons and body segments are not extra recruits.
+const rosterMeters=[];
+let rosterSample=-1;
+function paintRoster() {
+  if (landscape.matches || state.phase!=='FIGHT' || state.time<rosterSample) return;
+  rosterSample=state.time+.15;
+  for (const meter of rosterMeters) {
+    let alive=0,life=0;
+    for (const actor of state.units) {
+      if (actor.side!==meter.side || actor.art!==meter.unit.art || actor.summoned || actor.segment || actor.hp<=0) continue;
+      alive++;
+      life+=actor.hp;
+    }
+    const percent=Math.min(100,Math.ceil(life*100/meter.unit.count));
+    if (percent!==meter.percent) {
+      meter.row.style.setProperty('--remaining',percent+'%');
+      meter.percent=percent;
+    }
+    if (alive!==meter.alive) {
+      meter.detail.textContent=alive?'存活 '+alive+' / '+meter.unit.count:'已退场';
+      meter.row.classList.toggle('eliminated',!alive);
+      meter.alive=alive;
+    }
+  }
+}
+
 function paint() {
+  paintRoster();
   for (const [i, {meter,label}] of healthMeters.entries()) {
     const percent=String(Math.round(Math.min(1,Math.max(0,state.hp[i]))*100));
     if (meter.getAttribute('aria-valuenow')===percent) continue;
@@ -1871,7 +1894,7 @@ function step(now) {
     verdictDelay=Math.max(0,verdictDelay-dt);
     if (!verdictDelay) { update(); return; }
   }
-  updateCooldowns(pack.hidden?itemBar:pack);
+  updateCooldowns(pack);
   for (const support of state.supports) {
     if (support.item!=='AIRSTRIKE') continue;
     const previous=previousSupports.find(effect=>effect.id===support.id);
@@ -1961,7 +1984,6 @@ fight.onclick = () => {
   if (!state || gate || verdictDelay>0) return;
   if (state.phase==='SCOUT') {
     if (!api.start(Math.max(0,selectedSide),selectedStake)) return;
-    showBattleItems=state.items.length>0;
     resetBattleView();
     arena.emit('OPENING',160,82,0,0,.66,'CLASSIC',0);
     audio.play('opening');
@@ -1983,12 +2005,6 @@ fight.onclick = () => {
 };
 byId('pause').onclick=showPause;
 sealShop.onclick=()=>showShop();
-itemBar.addEventListener('wheel',event=>{
-  if (!event.deltaY || event.deltaX || itemBar.scrollWidth<=itemBar.clientWidth) return;
-  const previous=itemBar.scrollLeft;
-  itemBar.scrollLeft+=Math.sign(event.deltaY)*64;
-  if (itemBar.scrollLeft!==previous) event.preventDefault();
-},{passive:false});
 speedButton.onclick=()=>{
   battleSpeed=battleSpeed===1?2:1;
   speedButton.textContent=battleSpeed+'×';

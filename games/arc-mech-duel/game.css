@@ -288,11 +288,6 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 }
 .seal-icon {background-position:calc(100% / 7) center}
 .battle-panel { min-width:0; display:grid; justify-items:stretch; gap:6px; }
-.item-tray {
-  display:flex; gap:7px; padding:5px 7px; min-width:0; overflow-x:auto; scrollbar-width:none;
-  scroll-snap-type:x proximity; background:#241d31; border:1px solid #795678;
-}
-.item-tray::-webkit-scrollbar { display:none; }
 .item-slot {
   position:relative;
   flex:0 0 62px; aspect-ratio:1; display:grid; place-content:center; justify-items:center; gap:4px;
@@ -316,16 +311,6 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
   font:900 1.14rem/1 ui-monospace,monospace; color:#fff6dd;
   text-shadow:0 2px 2px #10091a,0 0 4px #10091a;
 }
-#item-bar {justify-content:safe center;gap:clamp(3px,1vw,7px)}
-#item-bar .item-slot {
-  flex:1 0 54px;max-width:84px;aspect-ratio:auto;min-height:68px;gap:1px;
-  align-content:end;box-shadow:inset 0 1px #ffffff29,inset 0 -3px #110f21;
-}
-#item-bar .item-count {
-  z-index:1;bottom:auto;top:0;right:0;background:#101022ed;
-  border-left:1px solid #967355;border-bottom:1px solid #967355;font-size:10px;line-height:12px;
-}
-#item-bar .item-slot > span { position:relative; z-index:1; }
 @media (prefers-reduced-motion:no-preference) {
   .item-slot.recharged { animation:item-ready .48s ease-out; }
   @keyframes item-ready {
@@ -333,7 +318,6 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
     40% { transform:translateY(-2px); border-color:#ffdf95; }
   }
 }
-#item-bar button:focus-visible { outline-offset:-3px; }
 
 #wallet { position: relative; color: #ffd37e; background: linear-gradient(115deg,#49302c,#2d2337 80%); border-color:#a77551; }
 #coins { display: inline-block; min-inline-size: 3ch; text-shadow: 0 2px #3d202a; }
@@ -1197,7 +1181,6 @@ dialog[data-view=awards] #dialog-content {gap:8px}
 
 
 #item-drawer {min-width:0}
-#item-bar,#item-bar :is(.item-slot,.item-count) {border-radius:0}
 #drawer-toggle {display:none}
 @media (orientation:landscape) {
   #item-drawer {
@@ -1370,9 +1353,7 @@ main:has(#game:not([hidden])) {
   #game[data-phase=fight] .action-dock {display:none}
   .flank {
     zoom:var(--ui-size);align-items:center;max-height:100%;
-    --tint:#96e7ff;--plate:#183248;
   }
-  .magic-flank {--tint:#ebbbff;--plate:#422956}
   #game .flank .team {width:100%;pointer-events:auto;animation:none;max-height:100%;min-width:0;flex:none}
   #game .pull {
     display:grid;place-items:center;flex:none;padding:0;min-height:0;
@@ -1578,7 +1559,7 @@ dialog #tutorial-guide {font-size:.875rem}
 
 /* The console, formation badges and stake dock share brass bevels. */
 .stake-caption .coin-icon {display:none}
-@media (orientation:landscape) {
+@media screen {
   #game {
     --brass:#c79457;--rim:#f7d597;--ink-panel:#101323;
     --facet:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
@@ -1621,10 +1602,12 @@ dialog #tutorial-guide {font-size:.875rem}
   #game .hud strong {font:800 1.18em/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 2px #100b19}
   #game .hud #coins {color:#ffda7d}
   #game .hud #seals {color:#e5c2ff}
+  @media (orientation:landscape) {
   #game[data-phase] .hud > div:first-child {flex:1 1 0;order:-3}
   #game[data-phase] .hud #win-streak {flex:1 1 0;order:-2;margin:0}
   #game[data-phase] .hud #wallet {flex:1 1 0;min-width:max-content}
   #game[data-phase] .hud #seal-shop {flex:1 1 40px;min-width:max-content;padding-right:3px;justify-content:center}
+  }
   #game .hud .shop-label {
     margin:0 0 0 4px;padding:0 7px;display:grid;place-items:center;height:90%;font-weight:750;
     color:#ffeec7;border:0;clip-path:var(--plate-cut);background:linear-gradient(#9062a0,#684178 46%,#502d62 48%,#43284f);
@@ -1656,27 +1639,33 @@ dialog #tutorial-guide {font-size:.875rem}
     clip-path:polygon(0 0,100% 0,100% 100%,8px 100%);padding-inline:13px 6px;
   }
   #game #clock {background:linear-gradient(#51354a,#221b31);clip-path:var(--facet);color:#ffdf9b}
+  #teams .flank {--dir:90deg;--trim:#54c6e9;--cap:30px;--edge:#387b9b;--deep:#101c30;--tint:#96e7ff;--plate:#183248}
+  #teams .magic-flank {--dir:270deg;--trim:#d49bfa;--edge:#8555a0;--deep:#271a36;--tint:#ebbbff;--plate:#422956}
+}
+@media (orientation:landscape) {
   #game:is([data-phase=scout],[data-phase=fight]) #teams {
     align-items:flex-start;top:clamp(77px,100dvh - 232px,var(--top-height) + 17dvh);bottom:calc(54px + env(safe-area-inset-bottom));
   }
   #teams .flank {
     will-change:transform;
-    --dir:90deg;--trim:#54c6e9;--cap:30px;--edge:#387b9b;--deep:#101c30;
     position:relative;width:clamp(134px,16vw,176px);height:fit-content;display:grid;
     grid-template-columns:100%;grid-template-rows:minmax(0,1fr);
   }
-  #teams .magic-flank {margin-left:auto;--dir:270deg;--trim:#d49bfa;--edge:#8555a0;--deep:#271a36}
+  #teams .magic-flank {margin-left:auto}
   #game #teams .flank .team {
     grid-area:1/1;gap:2px;padding:0;background:none;border:0;clip-path:none;box-shadow:none;
 
   }
+}
+@media screen {
   #game #teams .team header {
     height:var(--cap);display:grid;place-content:center;padding:0;border:0;color:var(--tint);
     background:linear-gradient(var(--dir),var(--plate),var(--deep) 48%,var(--plate));
     box-shadow:inset 0 1px var(--trim),inset 0 -1px var(--edge);font-size:13px;letter-spacing:.1em;
     clip-path:var(--facet);position:relative;
   }
-  #game #teams .team header::after,#teams .inspect-unit,#teams .unit-skill small,#game #teams header .backed-label {display:none}
+  #game #teams .team header::after,#teams .inspect-unit,#teams .unit-skill small {display:none}
+  @media (orientation:landscape) {#game #teams header .backed-label {display:none}}
   #game #teams .team header::before {
     content:"";position:absolute;right:10px;top:50%;translate:0 -50%;width:14px;height:14px;
     background:var(--tint);clip-path:polygon(25% 0,75% 0,75% 20%,100% 20%,100% 80%,75% 80%,75% 100%,25% 100%,25% 80%,0 80%,0 20%,25% 20%,25% 35%,30% 35%,30% 66%,70% 66%,70% 35%,25% 35%);
@@ -1685,6 +1674,8 @@ dialog #tutorial-guide {font-size:.875rem}
     left:10px;right:auto;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
   }
   #game #teams .team[data-backed] header::before {background:var(--rim)}
+}
+@media (orientation:landscape) {
   #game #teams .flank .pull {
     grid-area:1/1;align-self:start;justify-content:start;height:var(--cap);width:100%;padding:0 11px;
     background:transparent;box-shadow:none;border:none;clip-path:var(--facet);z-index:1;
@@ -1693,6 +1684,8 @@ dialog #tutorial-guide {font-size:.875rem}
   #game #teams .flank .pull:hover {background:#ffffff12}
   #teams .pull::before {height:12px;width:8px}
   #teams .magic-flank .pull::before {rotate:180deg}
+}
+@media screen {
   #game #teams .roster {gap:1px}
   #game #teams .roster li {border:none;background:none}
   #game #teams .unit-skill {
@@ -1707,21 +1700,21 @@ dialog #tutorial-guide {font-size:.875rem}
   #game #teams .unit-skill:has(.boss-tier) {
     --rank:#ff6952;--rank-base:#783339;--rank-text:#ff9882;
   }
-  #game #teams .flank:not(.tucked) .unit-skill:has(small) {
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .unit-skill:has(small) {
     background:linear-gradient(var(--dir),var(--rank-base),var(--deep) 90%);
     box-shadow:inset 0 1px var(--rank),inset 0 -1px #110e20;
   }
-  #game #teams .flank:not(.tucked) .unit-skill:has(small) span {color:var(--rank-text)}
-  #game #teams .flank:not(.tucked) .unit-skill:has(small)::before {
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .unit-skill:has(small) span {color:var(--rank-text)}
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .unit-skill:has(small)::before {
     content:"";position:absolute;inset:1px auto 0 0;width:42px;pointer-events:none;
     background:var(--rank);clip-path:polygon(0 0,100% 0,78% 100%,0 100%);opacity:.22;
   }
-  #game #teams .flank:not(.tucked) .magic .unit-skill:has(small)::before {left:auto;right:0;transform:scaleX(-1)}
-  #game #teams .flank:not(.tucked) .unit-skill:has(small) canvas {position:relative}
-  #game #teams .flank:not(.tucked) .unit-skill:has(.boss-tier)::after {
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .magic .unit-skill:has(small)::before {left:auto;right:0;transform:scaleX(-1)}
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .unit-skill:has(small) canvas {position:relative}
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .unit-skill:has(.boss-tier)::after {
     width:7px;clip-path:polygon(0 0,100% 0,55% 44%,0 44%,0 56%,100% 56%,55% 100%,0 100%);
   }
-  #game #teams .flank:not(.tucked) .magic .unit-skill:has(.boss-tier)::after {transform:scaleX(-1)}
+  #game #teams .flank:is(:not(.tucked),.portrait-rows) .magic .unit-skill:has(.boss-tier)::after {transform:scaleX(-1)}
   #game #teams .unit-skill::after {
     content:"";position:absolute;inset:12% auto 12% 0;width:3px;background:var(--rank);
   }
@@ -1746,6 +1739,8 @@ dialog #tutorial-guide {font-size:.875rem}
     --shine:#fff6c9;color:var(--deep);text-shadow:0 1px #ffffff61;
     background:linear-gradient(#fcffff,var(--tint) 42%,var(--trim) 96%);
   }
+}
+@media (orientation:landscape) {
   #teams .flank.tucked {
     zoom:1;position:absolute;top:var(--tab-y);display:flex;width:auto;height:auto;max-height:none;
   }
@@ -1809,6 +1804,8 @@ dialog #tutorial-guide {font-size:.875rem}
     display:grid;grid-template-columns:auto auto;gap:2px 4px;place-items:center;justify-content:center;
     text-align:center;font-size:11px;white-space:nowrap;color:#e1c8ad;line-height:1.2;
   }
+}
+@media screen {
   #game .stake-caption .coin-icon {--icon-size:15px}
   #game #stake-preview {font-size:13px;grid-column:1/-1;color:#ffe199}
   #game[data-phase=scout] #stakes {
@@ -1839,6 +1836,8 @@ dialog #tutorial-guide {font-size:.875rem}
     background:linear-gradient(#564653,#382f42);color:#ccbfb8;opacity:1;text-shadow:0 1px #100923;
   }
   #game[data-phase=scout] #fight:disabled::before {filter:grayscale(1) brightness(2)}
+}
+@media (orientation:landscape) {
   /* Make the end controls part of the rail, following its brass outline. */
   #game[data-phase=scout] #ledger,#game #fold-stake {
     flex:none;width:42px;min-width:0;height:auto;min-height:0;align-self:stretch;place-content:center;
@@ -1895,10 +1894,9 @@ dialog #tutorial-guide {font-size:.875rem}
   #game[data-phase=scout] #stakes button {min-height:28px}
   #game[data-phase=scout] #fight {width:25%;padding-inline:1px;letter-spacing:0}
 }
-#item-bar img.shop-item-icon {display:block;object-fit:contain;background-image:none;align-self:center;justify-self:center}
 
 /* The bubbles travel from the mouth of the bag to an arc above it. */
-@media (orientation:landscape) {
+@media screen {
   #game::after {
     content:"";position:fixed;inset:0;z-index:10;background:rgb(10 12 16 / 52%);
     opacity:0;pointer-events:none;
@@ -1952,7 +1950,7 @@ dialog #tutorial-guide {font-size:.875rem}
   }
   #pack-items .item-recharge:not([hidden]) {border-radius:50%;background:#110f24ce;padding:0;font-size:15px}
 }
-@media (orientation:landscape) and (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion:no-preference) {
   #drawer-toggle {animation:pack-rise .3s .12s ease-out backwards}
   #game::after {transition:opacity .36s ease}
   /* The front flap lifts to edge-on, then the lining unfolds behind the rim. */
@@ -2163,26 +2161,6 @@ dialog[open] button:enabled:active {translate:0 1px}
   }
   .round-ledger li {grid-template-columns:5em 1fr auto;padding:8px 10px}
 }
-@media (orientation:portrait) {
-  #game .hud :is(#wallet,#win-streak,#seal-shop,div:first-child) {
-    background:linear-gradient(#101225,#232139);border:1px solid #564352;
-    box-shadow:inset 0 2px #0d0d1a,0 1px #a17e61;
-  }
-  #game .hud :is(.coin-icon,.seal-icon) {width:20px;height:20px;overflow:hidden}
-  #game .hud #coins {color:#ffda7d}
-  #game .hud #seals {color:#e5c2ff}
-  #game .hud .shop-label {background:linear-gradient(#845296,#442850);padding:3px 5px;color:#ffedcd;border:1px solid #9b719c}
-  #game .unit-skill .boss-tier {color:#ffb29b;background:#632537}
-  #game .unit-skill small:not(.boss-tier) {color:#ffdb87;background:#533828}
-}
-
-@media (orientation:portrait) and (max-width:370px) {
-  #item-bar .item-slot {padding-inline:1px;font-size:11px}
-  #game .roster .unit-skill {padding-inline:2px;gap:2px;font-size:11px}
-  #game .roster .inspect-unit {display:none}
-  #game .roster b {font-size:12px}
-}
-
 /* Single shelf. Inventory and selection share the same five positions. */
 dialog[data-view=shop][open] {
   background:linear-gradient(120deg,#182d43,#201d35 48%,#36213d);
@@ -2429,4 +2407,191 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
 #verdict[data-tone=win] #verdict-amount {text-shadow:0 2px #78351b,0 0 12px #ffbd4729}
 @media (hover:hover) {
   :is(.home-tools,.home-extras,.pause-actions,.shop-shelf,.wheel-actions) button:enabled:hover {filter:brightness(1.13)}
+}
+
+
+.roster-detail {display:none}
+/* Portrait keeps the full arena above two independently scrollable rosters. */
+@media (orientation:portrait) {
+  #game[data-phase] {
+    --pad:clamp(5px,1dvh,10px);--row:clamp(39px,6dvh,58px);
+    height:100dvh;min-height:0;max-width:900px;align-items:stretch;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+    padding: max(var(--pad),env(safe-area-inset-top)) max(6px,env(safe-area-inset-right))
+      calc(max(18px,env(safe-area-inset-bottom)) + 6px) max(6px,env(safe-area-inset-left));
+    gap:var(--pad);
+  }
+  #game .hud {padding:3px;gap:4px;min-height:0;grid-template-rows:repeat(2,clamp(36px,5dvh,46px))}
+  #game .hud :is(#pause,#battle-speed) {width:100%;height:100%;min-height:0}
+  #game .hud #seal-shop .shop-label {padding:0 9px;margin-left:auto}
+  #game .arena {display:flex;flex-direction:column;padding:2px;border-width:1px}
+  #game .battle-hud {position:relative;inset:auto;order:-1;gap:3px;margin-bottom:2px}
+  #game .battle-clock {display:flex;align-items:center;gap:1px}
+  #game .battle-markers {position:static;translate:none}
+  #game .battle-markers button {width:32px;min-height:34px}
+  #game .army-health {padding:4px}
+  #game .arena canvas {flex:none}
+  #game .match-panel {min-height:0;align-content:stretch;gap:var(--pad);grid-template-rows:minmax(0,1fr) auto}
+  #game #teams {min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #teams .team {min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+  #teams .roster {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--frame) transparent}
+  #teams .unit-skill {font-size:clamp(11px,3.2vw,16px)}
+  #teams .support {font-size:clamp(14px,3.9vw,18px)}
+  #teams .support[aria-pressed=true]::before {content:"✓ ";font-weight:900}
+  #game .action-dock {grid-template-columns:minmax(0,1fr) max(76px,23%);gap:6px;padding:6px;
+    background:linear-gradient(110deg,#24243e,#18152b);border:1px solid #957357;box-shadow:inset 0 1px #efcb8559}
+  #controls {display:contents}
+  #game .choice {grid-column:1/-1;gap:5px}
+  #game .stake-caption {align-items:center;justify-content:start;font-size:13px}
+  #game #stake-preview {margin-left:auto;font:800 16px system-ui}
+  #stakes button {padding-inline:0}
+  #game #ledger {min-height:44px;width:auto;padding:2px;gap:4px;font-size:12px;background:linear-gradient(#4c405c,#272038)}
+  #game #fight {min-height:clamp(46px,6.6dvh,60px);font-size:clamp(14px,4vw,19px);padding-inline:2px}
+  #game #fight:enabled {background:linear-gradient(#fff0a7,#ffcb66 48%,#ffb651 49%,#e9903d);color:#321828;box-shadow:inset 0 -4px #a65926}
+  #game #fight:disabled {opacity:1;background:#302d42;color:#c9bdd0;border-color:#695b72;box-shadow:none}
+  #game[data-phase=fight]:has(#item-drawer:not([hidden])) {
+    grid-template-rows:auto auto auto minmax(0,1fr);
+  }
+  #game[data-phase=fight] .action-dock {grid-template-columns:1fr max(91px,26%);align-items:center}
+  #game[data-phase=fight] #fight {display:none}
+  #game[data-phase=fight] #ledger {grid-column:2}
+  #locked-stake {grid-column:1;line-height:1.4;text-align:center;padding:0;border:0;background:none;font-size:13px}
+  #item-drawer {
+    --orb:clamp(44px,15vw,70px);display:grid;position:relative;justify-items:center;
+    background:linear-gradient(100deg,#162941,#282239 53%,#382447);
+    box-shadow:inset 0 1px #c0935c,inset 0 -1px #98654e,inset 0 -4px #100f20;
+  }
+  #drawer-toggle {
+    width:100%;height:clamp(50px,7.5dvh,66px);display:flex;justify-content:center;
+    align-items:center;gap:10px;overflow:hidden;
+  }
+  #drawer-toggle svg {width:96px;position:relative;bottom:auto;left:auto;align-self:center;flex:none}
+  #drawer-toggle {background:radial-gradient(ellipse at 35% 80%,#ffac4a29,transparent 40%);border-bottom:3px solid #110f21}
+  #item-drawer::before,#item-drawer::after {
+    content:"";position:absolute;top:50%;width:calc(50% - 108px);height:2px;
+    background:linear-gradient(90deg,transparent,#b18b62);pointer-events:none;
+  }
+  #item-drawer::before {left:0}
+  #item-drawer::after {right:0;transform:scaleX(-1)}
+  #drawer-toggle::before {display:none}
+  #drawer-toggle::after {content:"战术背包  ▴";color:#ffe3a3;font-size:15px;letter-spacing:.05em}
+  #drawer-toggle[aria-expanded=true]::after {content:"收起背包  ▾"}
+  #pack-items {bottom:calc(50% + 12px)}
+  #pack-items .item-slot {--x:calc(var(--offset) * (var(--orb) + 2vw))}
+  #pack-tip {bottom:auto;top:calc(100% + 8px);z-index:2}
+  #game:is([data-phase=settled],[data-phase=final]) #teams {display:none}
+  #game .match-panel > #verdict {position:relative;inset:auto;translate:none;align-self:center;justify-self:center;
+    width:min(94%,450px);padding:20px 10px;gap:14px}
+  #game .match-panel > #verdict[data-tone=win] {margin-top:40px;padding-top:23px}
+  #game .match-panel > #verdict[data-tone=win]::before {content:"";position:absolute;top:-44px;width:100%;height:60px;background:url('./assets/victory-crest.svg') center/contain no-repeat}
+  #game #verdict-title {font-size:clamp(24px,7vw,36px)}
+  #game #verdict-amount {font-size:clamp(30px,9vw,45px)}
+  #game .verdict-balance {font-size:14px}
+  #game .roster-detail {display:block;font:500 clamp(10px,2.9vw,13px)/1.35 system-ui;color:var(--faction);margin-top:3px}
+  #game .roster .unit-skill {height:100%}
+  #game .roster {grid-auto-rows:minmax(var(--row),1fr);align-content:stretch}
+  #game .roster li {position:relative}
+  #game .roster .eliminated {opacity:.56}
+  #game[data-phase=fight] .roster {grid-auto-rows:minmax(52px,1fr)}
+  #game[data-phase=fight] .roster .unit-skill {
+    position:relative;min-height:0;
+  }
+  #game[data-phase=fight] .roster li::after {
+    pointer-events:none;
+    content:"";position:absolute;bottom:4px;left:6%;width:88%;height:3px;
+    background:linear-gradient(90deg,var(--faction) var(--remaining),#0a0c19 var(--remaining));
+  }
+  #game[data-phase=fight] .roster b {display:none}
+  #game .roster .unit-skill>span {overflow-wrap:anywhere}
+  #game #ledger {white-space:nowrap}
+  #game[data-phase=fight] #ledger {min-width:0;width:100%}
+  #game #teams .roster li:only-child .unit-skill {flex-direction:column;justify-content:center;text-align:center}
+  #game #teams .roster li:only-child b {margin:0}
+  #game #teams .team[data-backed] header::before {display:none}
+  #game #teams .roster li:only-child {min-height:100px}
+  #game .action-dock {grid-row:2;position:relative}
+  #game .action-dock::after {
+    content:"";position:absolute;top:calc(100% + 6px);height:3px;width:46%;left:27%;
+    background:linear-gradient(90deg,transparent,#699eba 24%,#fed08a 50%,#ac78c6 76%,transparent);
+    pointer-events:none;
+  }
+  #game[data-phase] .hud {margin-inline:-6px;padding:3px 6px 5px;grid-template-columns:max-content minmax(0,1fr) 42px}
+  #game .hud #seal-shop {justify-content:start}
+  #game #teams .team header {font-size:clamp(13px,3.7vw,18px)}
+  #game .battle-hud .army-caption {gap:2px}
+  #game #teams .unit-skill:has(small)::before {max-width:30%}
+
+  #game #teams .unit-skill {padding-inline:6px;gap:2px}
+  #game #teams .unit-skill canvas {width:clamp(29px,9vw,54px);height:auto}
+  #game #teams .flank .unit-skill>span {flex:1;text-align:center}
+  #game #teams .magic .unit-skill b {margin:0}
+  #game #teams .unit-skill:has(small) canvas {position:relative}
+  #game #teams .unit-skill:has(small) .roster-detail {color:var(--rank-text)}
+  #game #teams .team header {display:flex;justify-content:center;min-height:32px;letter-spacing:.04em;gap:4px}
+  #game #teams .support {min-height:clamp(40px,6dvh,56px)}
+  #game #teams .roster {gap:3px}
+  #game #teams .team {padding:0;border:none;clip-path:none;background:#0c0e20;box-shadow:none}
+  #game #teams .unit-skill:not(:has(small)) {background:linear-gradient(var(--dir),var(--plate) 28%,var(--deep) 29%,var(--plate) 128%)}
+  #game[data-phase=scout] #fight {width:100%;min-height:46px;font-size:clamp(13px,3.9vw,18px)}
+  #game[data-phase=scout] #stakes button {min-height:42px;font-size:14px}
+  #game[data-phase=scout] #stake-preview {grid-column:auto}
+  #game #ledger {clip-path:var(--plate-cut);box-shadow:var(--key-rim);border:0}
+  #game .hud #wallet {gap:5px}
+  #game .hud > div:first-child {justify-content:center}
+  #game .battle-hud .army-health {padding-inline:4px 9px}
+  #game .battle-hud .army-health.magic {padding-inline:9px 4px}
+  #game #teams .flank .roster li:only-child .unit-skill span {flex:0 0 auto}
+  #game #teams .team .roster li:only-child .unit-skill canvas {width:clamp(46px,10dvh,96px)}
+  #game[data-phase=fight] .team {grid-template-rows:auto minmax(0,1fr)}
+
+  #game[data-phase=fight] .unit-skill canvas {width:clamp(30px,11vw,62px)}
+  #game .army-caption {font-size:clamp(10px,2.8vw,14px)}
+}
+@media (orientation:portrait) and (max-height:710px) {
+  #game[data-phase] {--row:38px;--pad:4px}
+  #game .hud {grid-template-rows:repeat(2,34px)}
+  #game #teams .roster li:only-child {min-height:98px}
+  #game #teams .team .roster li:only-child .unit-skill canvas {width:46px}
+  #game #teams .team header {font-size:12px}
+  #game #teams .team {gap:2px}
+  #game .choice {grid-template-columns:21% 1fr;align-items:center}
+  #game .stake-caption {display:grid;justify-content:center;gap:1px;font-size:11px}
+  #game .stake-caption i {display:none}
+  #game #stake-preview {margin:auto;font-size:12px}
+  #game[data-phase=scout] #stakes button {font-size:12px}
+  #game .stake-caption .coin-icon {display:none}
+  #game #ledger {font-size:11px;gap:2px}
+  #game #ledger::before {--icon-size:16px}
+}
+@media (orientation:portrait) and (min-width:861px) {
+  #game[data-phase] .hud {grid-template-columns:repeat(2,1fr) repeat(2,1.55fr) 48px 48px;grid-template-rows:48px}
+}
+
+@media (orientation:portrait) and (max-height:620px) {
+  #game[data-phase] {--row:34px}
+  #game #teams .team header {min-height:24px;height:24px}
+  #game #teams .team {padding:0;gap:1px}
+  #game #teams .unit-skill {min-height:34px;padding:0 4px}
+  #game #teams .roster {gap:1px}
+  #game #teams .roster-detail {margin-top:0}
+  #game #teams .support {min-height:36px}
+  #game[data-phase=fight] .roster {grid-auto-rows:minmax(42px,1fr)}
+  #game .action-dock {padding:3px;gap:3px}
+  #game #stakes button,#game #ledger {min-height:38px}
+  #game[data-phase=scout] #fight {min-height:41px}
+  #game .match-panel > #verdict {padding:10px;gap:7px}
+  #game .match-panel > #verdict[data-tone=win] {margin-top:26px}
+  #game .match-panel > #verdict[data-tone=win]::before {height:46px;top:-32px}
+}
+@media (orientation:portrait) {
+  [data-view=wheel] .wheel-trim {width:100%;min-width:0}
+  [data-view=wheel] #dialog-content {grid-template-columns:minmax(0,1fr)}
+  [data-view=wheel] .wheel-actions {margin-right:6px}
+  [data-view=wheel] #dialog-content #wheel-help {width:24px;height:24px;top:0;font-size:14px}
+  [data-view=wheel] .wheel-account .wheel-balance {margin-right:30px}
+  [data-view=wheel] .wheel-disc b {font-size:4.3cqi}
+  #dialog-content .skill-card .stat-label {display:inline;font-size:10px;color:#d1ccdc}
+  #dialog-content .skill-card .unit-stats li {gap:2px;padding-inline:3px}
+  #dialog-content .skill-card {padding-right:36px}
+  #dialog-content .skill-card canvas {width:clamp(56px,17vw,92px)}
 }
