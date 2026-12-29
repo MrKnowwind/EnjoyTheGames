@@ -2506,7 +2506,8 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .verdict-balance {font-size:14px}
   #game .roster-detail {display:block;font:500 clamp(10px,2.9vw,13px)/1.35 system-ui;color:var(--faction);margin-top:3px}
   #game .roster .unit-skill {height:100%}
-  #game .roster {grid-auto-rows:minmax(var(--row),1fr);align-content:stretch}
+  #game[data-phase=scout] #teams .roster {grid-auto-rows:var(--row);align-content:start}
+  #game[data-phase=scout] #teams .unit-skill canvas {max-width:var(--row)}
   #game .roster li {position:relative}
   #game .roster .eliminated {opacity:.56}
   #game[data-phase=fight] #teams .roster {grid-auto-rows:max-content;align-content:start;gap:3px}
@@ -2543,10 +2544,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .roster .unit-skill>span {overflow-wrap:anywhere}
   #game #ledger {white-space:nowrap}
   #game[data-phase=fight] #ledger {min-width:0;width:100%}
-  #game[data-phase=scout] #teams .roster li:only-child .unit-skill {flex-direction:column;justify-content:center;text-align:center}
-  #game[data-phase=scout] #teams .roster li:only-child b {margin:0}
   #game #teams .team[data-backed] header::before {display:none}
-  #game[data-phase=scout] #teams .roster li:only-child {min-height:100px}
   #game .action-dock {grid-row:2;position:relative}
   #game .action-dock::after {
     content:"";position:absolute;top:calc(100% + 6px);height:3px;width:46%;left:27%;
@@ -2578,8 +2576,6 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .hud > div:first-child {justify-content:center}
   #game .battle-hud .army-health {padding-inline:4px 9px}
   #game .battle-hud .army-health.magic {padding-inline:9px 4px}
-  #game[data-phase=scout] #teams .flank .roster li:only-child .unit-skill span {flex:0 0 auto}
-  #game[data-phase=scout] #teams .team .roster li:only-child .unit-skill canvas {width:clamp(46px,10dvh,96px)}
   #game[data-phase=fight] .team {grid-template-rows:auto minmax(0,1fr)}
 
   #game[data-phase=fight] .unit-skill canvas {width:clamp(30px,11vw,62px)}
@@ -2588,8 +2584,6 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
 @media (orientation:portrait) and (max-height:710px) {
   #game[data-phase] {--row:38px;--pad:4px}
   #game .hud {grid-template-rows:repeat(2,34px)}
-  #game[data-phase=scout] #teams .roster li:only-child {min-height:98px}
-  #game[data-phase=scout] #teams .team .roster li:only-child .unit-skill canvas {width:46px}
   #game #teams .team header {font-size:12px}
   #game #teams .team {gap:2px}
   #game .choice {grid-template-columns:21% 1fr;align-items:center}
