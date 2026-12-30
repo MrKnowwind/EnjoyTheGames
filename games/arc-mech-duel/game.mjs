@@ -3,7 +3,7 @@ import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
 import { loadSprites, makeArena } from './arena.mjs?v=1.3.12-impact2';
-import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.16';
+import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.3.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.2';
@@ -1064,7 +1064,7 @@ function showHelp() {
       title:'金币结算', scene:'coins',
       picture:'<strong><i class="coin-icon"></i> 投入 50 金币</strong><div><span>猜中<b>收回 100</b></span><span>平局<b>收回 50</b></span><span>猜错<b>收回 0</b></span></div>',
       tips:[
-        ['算收益','猜中净赚一倍，平局退本金，猜错损失投入。'],
+        ['算收益','猜中基础返还两倍投入，平局退本金，猜错损失投入。'],
         ['ALL IN','全押剩余金币。第 4 轮解锁，开局两连胜则第 3 轮解锁。'],
         ['看成绩','起始 500 虚拟金币。满 10 轮或金币用完，按余额计分。']
       ]
@@ -1084,7 +1084,7 @@ function showHelp() {
       tips:[
         ['看天气','点计时器下的图标，查看天气和事件。'],
         ['拿印章','猜中得印章，连胜翻倍，单轮最多 64 枚。可用印章买道具。'],
-        ['用道具','点战术背包减速选用，效果影响双方。']
+        ['用道具','背包道具影响双方。每用一个，本轮胜利返还倍率加 0.1。']
       ]
     }
   ];
@@ -1691,6 +1691,15 @@ function update() {
   const showVerdict=!scouting && !watching && verdictDelay<=0;
   const settling=verdict.hidden && showVerdict;
   verdict.hidden=!showVerdict;
+  const bonus=byId('item-bonus');
+  const multiplier='×'+(1+state.itemUses/10).toFixed(1);
+  bonus.hidden=!state.itemUses || !state.stake || (state.phase!=='FIGHT' && state.net<=0);
+  if (bonus.textContent!=='胜利 '+multiplier) {
+    bonus.textContent='胜利 '+multiplier;
+    if (!bonus.hidden && !motion.matches) bonus.animate([
+      {transform:'scale(1.18)',color:'#fff'}, {transform:'scale(1)'}
+    ],{duration:360,easing:'ease-out'});
+  }
   const tone=state.net>0?'win':state.net<0?'loss':'draw';
   if (settling) {
     arena.celebrate(state.net);
@@ -1704,7 +1713,7 @@ function update() {
     byId('verdict-title').textContent=state.busted?'金币用尽':tone==='win'?'获胜':tone==='loss'?'失利':outcome;
     byId('verdict-winner').textContent=state.stake && state.winner>=0 ? outcome : '';
     byId('verdict-summary').hidden=!state.stake;
-    byId('verdict-caption').textContent=state.net<0?'损失':'返还';
+    byId('verdict-caption').textContent=state.net<0?'损失':state.net>0 && state.itemUses?'返还 '+multiplier:'返还';
     byId('verdict-amount').textContent=sign(state.net<0?state.net:state.returned);
     verdictSeals.hidden=!state.sealsEarned;
     verdictSeals.lastElementChild.textContent=state.sealsEarned?sign(state.sealsEarned):'';
@@ -1952,6 +1961,7 @@ function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId,
   arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId,identity,targetSide);
   if (kind==='SUPPLY_OPEN') { audio.play('mist'); return; }
   if (kind==='CHEST_OPEN'||kind==='PIG_HIT') {
+    if (kind==='CHEST_OPEN' && value>0) coinFeedback.collectChest(document.querySelector('.arena canvas'),x,y);
     audio.play(value>0?'coin':'stone');
     return;
   }
@@ -2121,7 +2131,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.12-assist'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.13'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

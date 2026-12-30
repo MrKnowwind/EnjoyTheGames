@@ -2641,3 +2641,11 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #dialog-content .skill-card {padding-right:36px}
   #dialog-content .skill-card canvas {width:clamp(56px,17vw,92px)}
 }
+
+#item-bonus {
+  margin-inline-start:auto; padding-inline-start:.45em; border-left:1px solid #efac5080;
+  color:#ffe392; text-shadow:0 1px #713619,0 0 7px #ffa63177;
+  font-size:clamp(11px,3vw,14px); white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+#game .hud #wallet:has(#item-bonus:not([hidden])) > span:nth-child(2) {display:none}
+.chest-flight {position:fixed; z-index:8; pointer-events:none; width:18px; height:18px; image-rendering:pixelated}

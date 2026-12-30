@@ -32,7 +32,32 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
     count.textContent=format(rounded);
   }
 
+  // Independent flights let simultaneous chest and pig rewards share the balance ticker.
+  function collectChest(field,x,y) {
+    if (motion.matches || !coin.width) return;
+    const rect=field.getBoundingClientRect();
+    const hud=wallet.querySelector('.coin-icon').getBoundingClientRect();
+    const left=rect.left+x/320*rect.width, top=rect.top+y/156*rect.height;
+    const dx=hud.left+hud.width/2-left, dy=hud.top+hud.height/2-top;
+    for(let i=0;i<6;i++) {
+      const sprite=document.createElement('canvas');
+      sprite.width=sprite.height=24;
+      sprite.className='chest-flight';
+      sprite.getContext('2d').drawImage(coin,0,0);
+      sprite.style.left=(left-9)+'px';
+      sprite.style.top=(top-9)+'px';
+      canvas.after(sprite);
+      const flight=sprite.animate([
+        {transform:'scale(.4)',opacity:0,easing:'ease-out'},
+        {transform:'translate('+(i-2.5)*12+'px,'+random(-48,-20)+'px) scale(1.1)',opacity:1,offset:.3,easing:'ease-in'},
+        {transform:'translate('+dx+'px,'+dy+'px) scale(.64)',opacity:1}
+      ],{duration:580+i*24,delay:i*26,fill:'backwards'});
+      flight.onfinish=flight.oncancel=()=>sprite.remove();
+    }
+  }
+
   function finish() {
+
     cancelAnimationFrame(frame);
     frame=0;
     change=null;
@@ -174,5 +199,5 @@ export function makeCoinFeedback(canvas,wallet,count,delta,source,motion,format,
     frame=requestAnimationFrame(tick);
   }
 
-  return {sync,finish,windDown};
+  return {sync,finish,windDown,collectChest};
 }
