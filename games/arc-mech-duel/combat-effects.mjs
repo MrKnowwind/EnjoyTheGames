@@ -13,13 +13,20 @@ export const floorY = y => 38+y*.73;
 
 const armor=new Set(['CLASSIC','FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK',
   'RAGE','FUSE','SAWBLADE','DRONE','BUCKSHOT','EXOSUIT','SPIDER','MORTAR','GYRO','CAPACITOR','HAWK','WORM','SHREDDER']);
-export function impactMaterial(identity,side) {
+export function impactMaterial(identity,side,kind) {
   if(side===0 && armor.has(identity)) return 'metal';
   if(identity==='GOLEM'||identity==='GARGOYLE') return 'stone';
   if(identity==='RIME_GUARD'||identity==='YETI') return 'ice';
   if(identity==='VOID_JELLY'||identity==='STORM') return 'spirit';
+  if(identity && (kind==='HIT'||kind==='CRIT')){
+    if(identity==='AQUA'||identity==='SLIME') return 'water';
+    if(side===0||identity==='LANCE') return 'metal';
+    if(side===1) return 'rune';
+  }
   return null;
 }
+
+const hitInk={metal:'#ffac43',stone:'#efb574',ice:'#81eaff',spirit:'#c6a2ff',rune:'#eb9bff',water:'#72edff'};
 
 export function impactFlash(kind,age,reduced) {
   const duration=kind==='HIT' ? .04 : kind==='CRIT' ? .09 : .14;
@@ -567,14 +574,22 @@ export function makeCombatEffects(ctx,motion) {
     }
   }
 
-  function fragments({x,y,seed,material,kind},t) {
-    const fall=kind==='FALL', count=fall?8:kind==='CRIT'?7:4;
-    const spread=out(t)*(fall?26:14);
+  function fragments({x,y,seed,material,kind,toX,toY},t) {
+    const fall=kind==='FALL', count=fall?8:kind==='CRIT'?7:5;
+    const spread=out(t)*(fall?26:kind==='CRIT'?24:18);
+    const incoming=Math.atan2(y-toY,x-toX);
     for(let i=0;i<count;i++){
-      const a=seed+2.4*i, dx=Math.cos(a), dy=Math.sin(a);
+      const a=fall?seed+2.4*i:incoming+(i%2?Math.PI:0)+Math.sin(seed+i*1.87)*1.12;
+      const dx=Math.cos(a), dy=Math.sin(a);
       const px=x+dx*spread*(.62+.19*(i%3));
       const py=y-12+dy*spread*.55+(fall?22:10)*t*t-6*t;
-      if(material==='spirit'){
+      if(material==='rune'){
+        if(!fall && i%2) rect(px,py,1,1,'#fff2ff');
+        else diamond(px,py,(fall?1.1:.55)+(1-t)*1.25,i%2?'#fff2ff':'#dc8dff',fall?1.1:.7);
+      }else if(material==='water'){
+        rect(px,py,2,3,'#51cfe8');
+        rect(px,py,1,1,'#ebffff');
+      }else if(material==='spirit'){
         const h=y-9-(fall?29:14)*t-i%3*3;
         const u=x+dx*spread*.58+Math.sin(t*6+a)*2;
         line(u,h,u+dy*2,h+(fall?7:4)*(1-t),i%2?'#ad92ff':'#80defa',1.5);
@@ -582,10 +597,10 @@ export function makeCombatEffects(ctx,motion) {
         rect(u,h,1,1,'#f5eeff');
       }else if(material==='ice'){
         const length=(fall?7:4)*(1-t);
-        line(px,py,px+dx*length,py+dy*length,'#54b5e0',2.4);
+        line(px,py,px+dx*length,py+dy*length,'#54b5e0',fall?2.4:1.5);
         line(px,py-1,px+dx*length,py+dy*length-1,'#e2ffff');
       }else if(material==='stone'){
-        const w=(fall?4:2)+i%3;
+        const w=fall?4+i%3:2+i%2;
         rect(px,py+1,w,w-2,'#694436');
         rect(px+1,py,w-2,w-1,'#b98551');
         rect(px+1,py,w-2,1,'#ffda99');
@@ -599,11 +614,44 @@ export function makeCombatEffects(ctx,motion) {
         rect(1,0,1,1,'#172335');
         ctx.restore();
       }else{
-        const length=5*(1-t);
-        line(px,py,px+dx*length,py+dy*length,'#ffac46',1.3);
+        const length=(fall?5:2+i%4)*(1-t);
+        line(px,py,px+dx*length,py+dy*length,'#ffac46',fall?1.5:.8);
         rect(px+dx*length,py+dy*length,1,1,'#fff1be');
       }
     }
+  }
+
+  function contactSpark(fx,critical) {
+    const p=fx.age/(critical ? .15 : .105);
+    if(p>=1) return;
+    const {x,y,toX,toY,material,seed}=fx;
+    const angle=Math.atan2(y-toY,x-toX);
+    const reach=(critical?14:9)*(.7+.5*out(p));
+    const ink=hitInk[material];
+    const cx=Math.round(x-3*Math.cos(angle)), cy=Math.round(y-13-2*Math.sin(angle));
+    ctx.save();
+    ctx.globalAlpha*=1-p*p;
+    // Half a world unit is one pixel on the arena backing canvas.
+    const cut=angle+(seed%2<1?1:-1)*1.12;
+    const rays=critical?6:4;
+    for(let i=0;i<rays;i++){
+      const a=i<2?cut+i*Math.PI:angle+Math.PI+(i%2?1:-1)*(.5+.18*Math.sin(seed+i)+(i>=4?.52:0));
+      const len=reach*(i===0?1:i===1?.56:.58+.24*Math.cos(seed+i));
+      const dx=Math.cos(a),dy=Math.sin(a);
+      for(let k=Math.ceil(len*2);k>=0;k--){
+        const d=k*.5, u=d/len;
+        const px=cx+Math.round(dx*k)*.5,py=cy+Math.round(dy*k)*.5;
+        const w=u<.24?2:u<.56?1.5:u<.82?1:.5;
+        ctx.fillStyle=ink;
+        ctx.fillRect(px-.5,py-.5,w,w);
+        if(u<.72){
+          ctx.fillStyle='#fff9de';
+          ctx.fillRect(px,py,w-.5,w-.5);
+        }
+      }
+    }
+    rect(cx-1,cy-1,2,2,'#fffde5');
+    ctx.restore();
   }
 
   function contact(fx,t) {
@@ -618,9 +666,10 @@ export function makeCombatEffects(ctx,motion) {
       case 'HIT':
       case 'CRIT': {
         const critical=kind==='CRIT', color=side===0?cyan:gold;
-        const mark=fx.material==='ice'?'ice':fx.material==='stone'?'debris':fx.material==='spirit'?'eclipse':side===0?'shieldHit':'impact';
-        if (t<.84) burst(critical?'impact':mark,x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
-        const flash=impactFlash(kind,fx.age,reduced());
+        const detailed=fx.material&&!reduced();
+        if(detailed) fragments(fx,t);
+        else if (t<.84) burst(critical?'impact':side===0?'shieldHit':'impact',x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
+        const flash=detailed?0:impactFlash(kind,fx.age,reduced());
         if(flash>0){
           ctx.save();
           ctx.globalAlpha*=flash;
@@ -629,9 +678,9 @@ export function makeCombatEffects(ctx,motion) {
           line(x,y-13-span*.65,x,y-13+span*.65,'#ffffff');
           ctx.restore();
         }
-        if(fx.material&&!reduced()) fragments(fx,t);
+        if(detailed) contactSpark(fx,critical);
         else motes(x,y-13,t,seed,color,critical?9:4,critical?24:12);
-        if(!reduced() && (critical || !fx.material && t<.52)) {
+        if(!reduced() && !fx.material && (critical || t<.52)) {
           const angle=Math.atan2(y-fx.toY,x-toX)+seed*.013;
           const reach=(critical?21:10)*rise;
           for(const d of [-1,1]) {

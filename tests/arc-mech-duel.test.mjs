@@ -1,10 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setup as createBattle } from "../games/arc-mech-duel/engine.mjs";
-import { canShowSilhouette, healthSegments, layoutMeters, reservePose, strongestLight } from "../games/arc-mech-duel/arena.mjs";
+import { canShowSilhouette, healthSegments, hitTint, layoutMeters, reservePose, strongestLight } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 import { makeWardenEffects } from "../games/arc-mech-duel/warden-effects.mjs";
-import { impactFlash, impactMaterial } from "../games/arc-mech-duel/combat-effects.mjs";
+import { impactFlash, impactMaterial, makeCombatEffects } from "../games/arc-mech-duel/combat-effects.mjs";
+
+test("loss assistance respects pack sizes, stays capped and clears on win or reset",()=>{
+  const d=createBattle(6,null,2439,[]);
+  assert.equal(d.state().lossStreak,0);
+  // No extra pack after the first loss. Subsequent drafts can afford one pack each.
+  for(const [round,losses] of [1,2,3,4,5,0,1].entries()){
+    const teams=d.state().teams;
+    const gap=teams[0].budget-teams[1].budget;
+    assert.equal(gap,[-23,5,51,50,38,33,29][round]);
+    assert.equal(teams[0].cost-teams[1].cost,[-16,-11,62,48,40,35,27][round]);
+    for(const team of teams){
+      assert.ok(team.roster.length<=3);
+      assert.equal(team.cost,team.roster.reduce((sum,row)=>sum+row.count*row.cost,0));
+      assert.ok(team.budget>=team.cost && team.budget-team.cost<=24);
+    }
+    d.start(round===0?0:1,0);
+    for(let i=0;i<120 && d.state().phase==="FIGHT";i++)
+      for(let j=0;j<60;j++)d.step(1/60,()=>{});
+    assert.equal(d.state().phase,"SETTLED");
+    assert.equal(d.state().lossStreak,losses);
+    d.advance();
+  }
+  d.reset(null);
+  assert.equal(d.state().lossStreak,0);
+});
 
 test("local lighting uses a single strongest source and falls off outside its radius",()=>{
   const lamp={x:40,y:50,radius:30,power:.5},dim={...lamp,power:.2};
@@ -12,6 +37,35 @@ test("local lighting uses a single strongest source and falls off outside its ra
   assert.equal(strongestLight([dim,lamp],55,50).power,.25);
   assert.equal(strongestLight([lamp],71,50),null);
   assert.equal(strongestLight([],40,50),null);
+});
+
+test("hit tint fades quickly and respects visibility and reduced motion",()=>{
+  const unit={hp:10,hit:.13};
+  assert.ok(hitTint(unit)>.3 && hitTint(unit)<.6);
+  assert.ok(hitTint({...unit,hit:.08})>0 && hitTint({...unit,hit:.08})<hitTint(unit));
+  for(const override of [{hp:0},{phaseOut:true},{hidden:true},{hit:.03},{blocked:true}])
+    assert.equal(hitTint({...unit,...override}),0);
+  assert.equal(hitTint(unit,true),0);
+});
+
+test("armor impacts show a short directional spark facing the attacker",()=>{
+  const flashes=[];
+  const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},
+    fillRect(x,y,w,h){if(this.fillStyle==="#fffde5")flashes.push([x,y,w,h])}};
+  const effects=makeCombatEffects(ctx,{matches:false});
+  const hit={kind:"HIT",material:"metal",x:60,y:70,toY:70,seed:42,duration:.24,age:.06};
+  effects.drawEffect({...hit,toX:10},false);
+  effects.drawEffect({...hit,toX:110},false);
+  effects.drawEffect({...hit,toX:110,age:.12},false);
+  assert.deepEqual(flashes,[[56,56,2,2],[62,56,2,2]]);
+});
+
+test("common targets get distinct impacts without changing their death animations",()=>{
+  for(const [identity,side,expected] of [["CLASSIC",1,"rune"],["HORN_RABBIT",1,"rune"],
+    ["FIELD_TURRET",0,"metal"],["PHASE_GUARD",0,"metal"],["SLIME",1,"water"],["AQUA",0,"water"]]){
+    for(const kind of ["HIT","CRIT"]) assert.equal(impactMaterial(identity,side,kind),expected);
+    assert.equal(impactMaterial(identity,side,"FALL"),null);
+  }
 });
 
 test("impact materials use recipient identity even for environmental hits",()=>{

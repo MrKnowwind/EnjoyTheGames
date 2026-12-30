@@ -570,6 +570,8 @@ test('live draft varies deployment, stays within budget and preserves paired pac
 });
 
 test('ten-round drafts rotate tactics, reinforce against bamboo and allow mixed boss escorts',()=>{
+  // Replay winning picks so loss assistance never changes these baseline drafts.
+  const picks={13:[1,0,1,1,0,0,1,1,0],36:[1,0,0,0,0,0,0,1,1]};
   for(const seed of [13,36]){
     const b=liveSetup(seed,'COURTYARD',0,null,true,'CLEAR',false);
     let previous;
@@ -593,9 +595,10 @@ test('ten-round drafts rotate tactics, reinforce against bamboo and allow mixed 
       }
       if(round===10)break;
       previous=teams;
-      b.start(0,0);
+      b.start(picks[seed][round-1],0);
       for(let i=0;i<90&&b.state().phase==='FIGHT';i++)simulate(b,60);
       assert.equal(b.state().phase,'SETTLED');
+      assert.equal(b.state().lossStreak,0);
       b.advance();
     }
   }

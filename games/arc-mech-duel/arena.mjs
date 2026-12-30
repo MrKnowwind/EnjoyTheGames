@@ -1,7 +1,7 @@
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-feedback';
+import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-impact2';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
 import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
@@ -38,6 +38,12 @@ export function strongestLight(lights,x,y) {
     if(power>(best?.power??0)) best={dx,dy,power,color:light.color};
   }
   return best;
+}
+
+export function hitTint(unit,reduced=false) {
+  if(reduced || unit.hp<=0 || unit.hidden || unit.phaseOut || unit.blocked || !unit.hit) return 0;
+  const t=Math.max(0,Math.min(1,(unit.hit-.04)/.07));
+  return .43*t*t*(3-2*t);
 }
 
 export function canShowSilhouette(unit,march) {
@@ -387,6 +393,28 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.drawImage(surface.canvas,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
   }
+  const hitMasks=new WeakMap();
+  function flashPose(art,anchor,fit,opacity){
+    let mask=hitMasks.get(art);
+    if(!mask){
+      mask=document.createElement('canvas');
+      mask.width=mask.height=CELL;
+      const g=mask.getContext('2d');
+      g.filter='brightness(1.9)';
+      g.drawImage(art,0,0);
+      g.filter='none';
+      g.globalCompositeOperation='source-atop';
+      g.globalAlpha=.48;
+      g.fillStyle='#fff9ef';
+      g.fillRect(0,0,CELL,CELL);
+      hitMasks.set(art,mask);
+    }
+    ctx.save();
+    ctx.filter='none';
+    ctx.globalAlpha*=opacity;
+    ctx.drawImage(mask,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+    ctx.restore();
+  }
   // Draw a one-pixel rim only where the original silhouette faces the sky.
   const rims=new WeakMap();
   const coveredPoses=[];
@@ -483,7 +511,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
-    if(identity) fx.material=impactMaterial(identity,targetSide);
+    if(identity) fx.material=impactMaterial(identity,targetSide,kind);
     if(kind==='RUNE'&&actor===4&&side===1){
       const dir=Math.sign(toX-x)||-1;
       fx.x+=dir*34;
@@ -725,8 +753,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     if (unit.fall && !reduced && !customFall(unit)) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if(unit.shadow){ctx.globalAlpha*=.72;ctx.filter='sepia(.8) hue-rotate(93deg) saturate(2.5)'}
-    if (unit.hit>.09 && !reduced) ctx.filter='brightness(1.24)';
-    else if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
+    if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
     else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
 
@@ -750,6 +777,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       const light=strongestLight(lights,drawX,drawY);
       if(light) lightSurface(art,anchor,fit,facing,light);
     }
+    const tint=hitTint(unit,reduced);
+    if(tint) flashPose(art,anchor,fit,tint);
     if(aiming&&unit.mode==='AIM_RAY'){
       const charge=clamp01(1-unit.timer/.36);
       ctx.save();
