@@ -9,6 +9,14 @@ const games = [
     orientation: "portrait",
   },
   {
+    id: "super-pennybound",
+    title: "超级弹金币",
+    category: "街机",
+    description: "看准下落时机，把硬币弹回空中。转轮连续出现相同图案，还能弹出额外硬币！",
+    cover: "./games/super-pennybound/cover.webp",
+    orientation: "portrait",
+  },
+  {
     id: "cj-stomp",
     title: "CJ 气得直跺脚",
     category: "街机",

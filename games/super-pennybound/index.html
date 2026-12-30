@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' file:; style-src 'unsafe-inline'; connect-src 'none'"
+  />
+  <title>超级弹金币</title>
+  <link rel="preload" as="image" href="title.webp">
+  <style>
+    @font-face {
+      font-family: Pop;
+      src: url(display.woff2);
+    }
+    body {
+      margin: 0;
+      background: #22155b url(pier.webp) center bottom/cover;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+  <canvas></canvas>
+  <script src="round.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</html>
