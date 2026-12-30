@@ -1211,7 +1211,7 @@ function tutorialCue() {
     const airstrike=tutorial.round===3 && state.time>=airstrikeTutorialAt &&
       state.items.includes(tutorialItem) && !state.cooldowns[tutorialItem];
     if (airstrike) {
-      return ['item',[drawerToggle],'战斗已暂缓。打开战术背包，选择「空袭」。'];
+      return ['item',[drawerToggle],'打开战术背包，使用「空袭」。本轮每用一次道具，胜利返还倍率就提高 0.1 倍（×1.1、×1.2…）。'];
     }
     return tutorial.resumed?['speed',[speedButton],'点这里切换观战速度。']:null;
   }
