@@ -2,10 +2,10 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.12-rings';
+import { loadSprites, makeArena } from './arena.mjs?v=1.3.12-feedback';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.0.16';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
-import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.1.0';
+import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';
 import { makeTutorialOverlay } from './tutorial-overlay.mjs?v=1.2.2';
 import { makeGameAudio } from './game-audio.mjs?v=1.3.0';
 
@@ -1605,11 +1605,12 @@ function update() {
       const label = document.createElement('span');
       const count = document.createElement('b');
       label.textContent = unit.name;
-      const detail=document.createElement('em');
-      detail.className='roster-detail';
-      detail.textContent=skills[unit.talent]?.[0] ?? (unit.passive?'开场护盾':'基础攻击');
-      label.append(detail);
-      if (watching) rosterMeters.push({side,unit,detail,row,lines:new Map()});
+      if (watching) {
+        const detail=document.createElement('em');
+        detail.className='roster-detail';
+        label.append(detail);
+        rosterMeters.push({side,unit,detail,row,lines:new Map()});
+      }
       count.textContent = '×'+unit.count;
       if (unit.tier>0) {
         const tier = document.createElement('small');
@@ -1943,12 +1944,12 @@ function step(now) {
   queue();
 }
 
-function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId) {
+function combatCue(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId,identity,targetSide) {
   if (kind==='WEATHER_THUNDER') {
     audio.combat('LIGHTNING',x,talent,side,value);
     return;
   }
-  arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId);
+  arena.emit(kind,x,y,toX,toY,life,talent,value,side,actor,radius,actorId,identity,targetSide);
   if (kind==='SUPPLY_OPEN') { audio.play('mist'); return; }
   if (kind==='CHEST_OPEN'||kind==='PIG_HIT') {
     audio.play(value>0?'coin':'stone');
@@ -2120,7 +2121,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.12'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.3.12-feedback'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),

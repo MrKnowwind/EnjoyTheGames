@@ -123,9 +123,13 @@ function nextToast(audio) {
   document.body.append(toast);
   audio?.play('award-'+type);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const entrance=reduced?{}:{transform:'translateY(-8px) scale(.93)',clipPath:'inset(0 74% 0 0)'};
-  toast.animate([{opacity:0,...entrance},{opacity:1,transform:'none',clipPath:'inset(0)',offset:.17},
-    {opacity:1,clipPath:'inset(0)',offset:.76},{opacity:0,clipPath:'inset(0)'}],{duration:4350,fill:'both'}).onfinish=()=>{
+  const away=reduced?'none':'var(--award-away)';
+  toast.animate([
+    {opacity:0,transform:away,easing:'cubic-bezier(.15,.82,.2,1)'},
+    {opacity:1,transform:'none',offset:.11},
+    {opacity:1,transform:'none',offset:.89,easing:'ease-in'},
+    {opacity:0,transform:away}
+  ],{duration:3400,fill:'both'}).onfinish=()=>{
     toast.remove();
     queue.shift();
     if(queue.length) nextToast(audio);

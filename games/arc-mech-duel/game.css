@@ -580,7 +580,7 @@ dialog[data-view="wheel"] {background:radial-gradient(ellipse at left,#1a5269,tr
 #verdict-amount { font:950 clamp(1.5rem,5.2vw,2.55rem)/1 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
 #verdict-seals { display:inline-flex; align-items:center; gap:.3em; margin-inline-start:.3em;
   color:#f6ccff; font:900 clamp(1rem,3.8vw,1.75rem)/1 ui-monospace,monospace; }
-.verdict-balance { width:100%; border-top:1px solid color-mix(in srgb,var(--verdict-edge) 55%,transparent); padding-top:.35rem; color:#dec7c5; font-size:clamp(.69rem,2vw,.85rem); font-variant-numeric:tabular-nums; }
+.verdict-balance { width:100%; border-top:1px solid color-mix(in srgb,var(--verdict-edge) 55%,transparent); padding-top:.35rem; color:#dec7c5; font-size:clamp(.75rem,2vw,.92rem); font-variant-numeric:tabular-nums; }
 .verdict-balance b { color:#fff0d7; }
 #verdict.arriving { animation: verdict-arrive .54s cubic-bezier(.17,.85,.22,1) both; }
 #verdict.arriving[data-tone="win"] #verdict-summary { animation: verdict-reward .55s .12s cubic-bezier(.18,.83,.33,1) both; }
@@ -855,9 +855,9 @@ dialog[data-view="magic-skill"] .skill-card h3 { color: #ffcb9e; }
 .extra-skill { display:grid; gap:4px; padding:.46rem .55rem; border-left:2px solid var(--gold); background:#2d2037; }
 .extra-skill[data-core] { background:#443042; border-left-width:4px; }
 .extra-skill h3 { margin:0; color:var(--gold); font-size:.92rem; }
-.extra-skill p { font-size:.82rem; }
+.extra-skill p { font-size:.9rem; }
 .extra-skill h3 { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem; }
-.skill-kind { color:#dac4e6; border:1px solid #806692; padding:0 .35em; font-size:.68rem; }
+.skill-kind { color:#dac4e6; border:1px solid #806692; padding:0 .35em; font-size:.75rem; }
 .skill-charge { display:flex; align-items:center; gap:.32rem; color:#cceff8; font-variant-numeric:tabular-nums; }
 .skill-charge::before {
   content:""; flex:none; width:12px; height:13px; background:#98e6fb;
@@ -928,22 +928,28 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   .award-icon {width:40px;height:40px}
   .award-icon i {width:36px;height:36px}
 }
-.award-toast {position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;z-index:999;margin:auto;width:min(292px,94%);overflow:hidden;padding:8px 12px;pointer-events:none;border:2px solid #ffc978;--rays:#ffce71;--tint:#613526}
-.award-toast[data-award=hidden] {--rays:#d98aff}
-@media (orientation:landscape) and (max-height:480px) {
-  body .award-toast {top:max(4px,env(safe-area-inset-top));padding:4px 9px;width:max-content;max-width:92vw;gap:7px}
-  body .award-toast .award-icon {width:30px;height:30px}
-  body .award-toast .award-icon i {width:28px;height:28px}
-  body .award-toast div {display:flex;align-items:center;gap:8px;font-size:14px}
-  body .award-toast small {margin:0;letter-spacing:0}
-  body .award-toast div::after {display:none}
+.award-toast {
+  position:fixed;inset:max(9px,env(safe-area-inset-top)) 0 auto;margin:auto;z-index:999;
+  width:min(238px,92vw);min-height:62px;overflow:hidden;pointer-events:none;
+  padding:7px 11px 7px 8px;gap:10px;--rays:#ffcf78;--tint:#613526;
+  background:linear-gradient(110deg,#332b3f,#191a2c 74%);border:1px solid #9c805a;
+  box-shadow:inset 0 -3px #0006,inset 3px 0 var(--rays);
+  --award-away:translateY(calc(-100% - 12px - env(safe-area-inset-top)));
 }
-.award-toast small {margin:0 0 3px;letter-spacing:.14em;color:var(--rays)}
-.award-toast .award-icon {width:54px;height:54px;border-color:var(--rays)}
-.award-toast .award-icon i {width:48px;height:48px}
+.award-toast[data-award=hidden] {--rays:#d98aff}
+.award-toast small {margin:0 0 3px;letter-spacing:.07em;color:var(--rays);font-size:11px}
+.award-toast b {font-size:15px;line-height:1.2}
+@media (orientation:landscape) {
+  .award-toast {
+    inset:auto max(9px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) auto;
+    width:clamp(174px,24vw,238px);
+    --award-away:translateX(calc(100% + 12px + env(safe-area-inset-right)));
+  }
+}
+.award-toast .award-icon {width:44px;height:44px;border-color:var(--rays)}
+.award-toast .award-icon i {width:40px;height:40px}
 .award-toast::before {content:"";position:absolute;z-index:-1;left:-28px;top:50%;width:134px;aspect-ratio:1;translate:0 -50%;background:repeating-conic-gradient(var(--rays) 0 6deg,transparent 6deg 23deg);mask:radial-gradient(closest-side,black,transparent);opacity:.7}
 .award-toast div {position:relative;flex:1}
-.award-toast div::after {content:"";position:absolute;right:4px;top:6px;width:4px;height:4px;background:var(--rays);box-shadow:-16px 6px var(--rays),-30px -5px #fffb,-8px 24px #fff9}
 [data-award=hidden] {--shine:#5430a4,#c87cff,#faf2ff,#66ceff,#5430a4 46%,#ab62ec,#5430a4;--tint:#482664}
 [data-award=special] {--shine:#cb6533,#ffd643,#fffde1,#ffab36,#a5432c 52%,#fff2b1,#cb6533;--tint:#694022}
 :is(.award-row,.award-toast):is([data-award=hidden],[data-award=special]) {
@@ -956,13 +962,11 @@ dialog[data-view=awards] #dialog-content {gap:8px}
   [data-award=special] {animation:all-in-sweep 2.3s linear infinite}
   .award-list {animation:award-page .24s ease-out}
   .award-toast::before {animation:award-rays 5s linear infinite}
-  .award-toast div::after {animation:award-sparks 1.45s .45s ease-out infinite both}
   .award-toast::after {content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff8,transparent 65%);animation:award-glint .85s .36s both}
   .award-toast .award-icon {animation:award-pop .62s both}
   .award-toast div {animation:award-text .4s .29s both}
 }
 @keyframes award-rays {to{rotate:110deg}}
-@keyframes award-sparks {0%{opacity:0;transform:translateY(10px)}35%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
 @keyframes award-page {from{opacity:.4;translate:0 6px}}
 @keyframes award-text {from{opacity:0;transform:translateX(-10px)}}
 @keyframes award-pop {0%{scale:.4}55%{scale:1.18;filter:brightness(1.6)}}
@@ -1257,12 +1261,12 @@ main:has(#game:not([hidden])) {
   #game:is([data-phase=scout],[data-phase=fight]) .unit-skill {min-height:30px;font-size:11px;gap:2px;padding:1px}
   #game:is([data-phase=scout],[data-phase=fight]) .roster canvas {width:22px;height:22px}
   #game:is([data-phase=scout],[data-phase=fight]) .roster b {font-size:11px}
-  #game[data-phase=scout] .support {min-height:30px;font-size:12px}
+  #game[data-phase=scout] .support {min-height:30px;font-size:14px}
   #game[data-phase=scout] #controls {padding:3px;gap:5px}
-  #game[data-phase=scout] #stakes button {font-size:11px;min-height:29px}
+  #game[data-phase=scout] #stakes button {font-size:12px;min-height:29px}
   #game[data-phase=scout] #fight {font-size:13px;min-height:43px}
   #game[data-phase=scout] .battle-hud {inset:3px 4px auto;gap:4px}
-  #game[data-phase=scout] .army-caption, #game[data-phase=scout] .army-caption strong {font-size:10px}
+  #game[data-phase=scout] .army-caption, #game[data-phase=scout] .army-caption strong {font-size:12px}
   #game[data-phase=scout] .health-track {height:5px}
   #game[data-phase=scout] .army-health {padding:2px}
   #game[data-phase=scout] .battle-hud b {min-width:34px;font-size:11px;padding:2px}
@@ -1597,7 +1601,7 @@ dialog #tutorial-guide {font-size:.875rem}
     gap:5px;margin:0;position:relative;padding-inline:5px;color:#e3d5bc;
     border:0;background:linear-gradient(115deg,#131326,#252039 60%,#141327);border-radius:5px;
     box-shadow:inset 0 0 0 1px #080918,inset 0 3px #08091a85,0 1px #90735980;
-    font-weight:600;font-size:clamp(12px,1.45vw,15px);
+    font-weight:600;font-size:clamp(12px,1.62vw,16px);
   }
   #game .hud strong {font:800 1.18em/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 2px #100b19}
   #game .hud #coins {color:#ffda7d}
@@ -1661,7 +1665,7 @@ dialog #tutorial-guide {font-size:.875rem}
   #game #teams .team header {
     height:var(--cap);display:grid;place-content:center;padding:0;border:0;color:var(--tint);
     background:linear-gradient(var(--dir),var(--plate),var(--deep) 48%,var(--plate));
-    box-shadow:inset 0 1px var(--trim),inset 0 -1px var(--edge);font-size:13px;letter-spacing:.1em;
+    box-shadow:inset 0 1px var(--trim),inset 0 -1px var(--edge);font-size:14px;letter-spacing:.1em;
     clip-path:var(--facet);position:relative;
   }
   #game #teams .team header::after,#teams .inspect-unit,#teams .unit-skill small {display:none}
@@ -1863,6 +1867,10 @@ dialog #tutorial-guide {font-size:.875rem}
     margin:0;background:#282035;border:1px solid #d5aa69;
   }
 }
+@media (orientation:landscape) {
+  #game #teams .flank:not(.tucked) .unit-skill {padding-inline:4px;gap:1px;font-size:clamp(12px,1.42vw,15px)}
+  #game #teams .flank:not(.tucked) .unit-skill b {width:24px}
+}
 @media (orientation:landscape) and (max-height:320px) {
   #game:is([data-phase=scout],[data-phase=fight]) #teams {top:75px;bottom:calc(52px + env(safe-area-inset-bottom))}
   #teams .flank {--cap:26px}
@@ -2027,7 +2035,7 @@ dialog[open] button:enabled:active {translate:0 1px}
 #verdict[data-winner="tech"] {border-inline-color:#7dddf6}
 #verdict[data-winner="magic"] {border-inline-color:#e1a0ff}
 #verdict-summary {font-variant-numeric:tabular-nums;max-width:100%;flex-wrap:wrap}
-#verdict-caption {font-size:clamp(11px,1.6vw,15px);color:#ead7bf}
+#verdict-caption {font-size:clamp(12px,1.75vw,16px);color:#ead7bf}
 #verdict-amount {font-family:system-ui,sans-serif;font-weight:800}
 #verdict-seals {font-family:system-ui,sans-serif;font-weight:750}
 @media (orientation:landscape) and (min-width:460px) {
@@ -2097,7 +2105,7 @@ dialog[open] button:enabled:active {translate:0 1px}
   .skill-card .unit-stats {display:grid;grid-template-columns:repeat(2,1fr)}
   .skill-card .unit-stats li {justify-content:space-between;font-size:12px;gap:2px;min-height:26px}
   .skill-card .unit-stats li:first-child {grid-column:1/-1}
-  .skill-card .stat-label {display:inline;color:#c8c4da;margin-right:auto;font-size:11px}
+  .skill-card .stat-label {display:inline;color:#c8c4da;margin-right:auto;font-size:12px}
   .skill-card .unit-stats li:nth-child(3) {grid-column:1/-1;grid-row:3}
   .skill-card .unit-stats li:nth-child(4) {grid-column:1/-1;grid-row:4}
   dialog:has(.skill-card) .skill-card canvas {width:clamp(84px,26dvh,144px)}
@@ -2436,18 +2444,18 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game #teams {min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #teams .team {min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
   #teams .roster {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--frame) transparent}
-  #teams .unit-skill {font-size:clamp(11px,3.2vw,16px)}
-  #teams .support {font-size:clamp(14px,3.9vw,18px)}
+  #teams .unit-skill {font-size:clamp(12px,3.55vw,17px)}
+  #teams .support {font-size:clamp(15px,4.2vw,19px)}
   #teams .support[aria-pressed=true]::before {content:"✓ ";font-weight:900}
   #game .action-dock {grid-template-columns:minmax(0,1fr) max(76px,23%);gap:6px;padding:6px;
     background:linear-gradient(110deg,#24243e,#18152b);border:1px solid #957357;box-shadow:inset 0 1px #efcb8559}
   #controls {display:contents}
   #game .choice {grid-column:1/-1;gap:5px}
-  #game .stake-caption {align-items:center;justify-content:start;font-size:13px}
+  #game .stake-caption {align-items:center;justify-content:start;font-size:14px}
   #game #stake-preview {margin-left:auto;font:800 16px system-ui}
   #stakes button {padding-inline:0}
   #game #ledger {min-height:44px;width:auto;padding:2px;gap:4px;font-size:12px;background:linear-gradient(#4c405c,#272038)}
-  #game #fight {min-height:clamp(46px,6.6dvh,60px);font-size:clamp(14px,4vw,19px);padding-inline:2px}
+  #game #fight {min-height:clamp(46px,6.6dvh,60px);font-size:clamp(14px,4.3vw,20px);padding-inline:2px}
   #game #fight:enabled {background:linear-gradient(#fff0a7,#ffcb66 48%,#ffb651 49%,#e9903d);color:#321828;box-shadow:inset 0 -4px #a65926}
   #game #fight:disabled {opacity:1;background:#302d42;color:#c9bdd0;border-color:#695b72;box-shadow:none}
   #game[data-phase=fight] .action-dock {grid-template-columns:1fr max(91px,26%);align-items:center}
@@ -2503,8 +2511,8 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   #game .match-panel > #verdict[data-tone=win]::before {content:"";position:absolute;top:-44px;width:100%;height:60px;background:url('./assets/victory-crest.svg') center/contain no-repeat}
   #game #verdict-title {font-size:clamp(24px,7vw,36px)}
   #game #verdict-amount {font-size:clamp(30px,9vw,45px)}
-  #game .verdict-balance {font-size:14px}
-  #game .roster-detail {display:block;font:500 clamp(10px,2.9vw,13px)/1.35 system-ui;color:var(--faction);margin-top:3px}
+  #game .verdict-balance {font-size:15px}
+  #game .roster-detail {display:block;font:500 clamp(11px,3.1vw,14px)/1.35 system-ui;color:var(--faction);margin-top:3px}
   #game .roster .unit-skill {height:100%}
   #game[data-phase=scout] #teams {align-self:center;max-height:100%;--row-gap:3px;--list-size:calc(3 * var(--row) + 2 * var(--row-gap))}
   #game[data-phase=scout] #teams .roster {
@@ -2527,7 +2535,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   .reinforcements strong {padding:6px;text-align:center;background:var(--plate);color:var(--faction)}
   .hp-line {
     display:grid;align-items:center;grid-template-columns:2ch 1fr 4ch;gap:6px;
-    font:600 clamp(10px,2.8vw,14px)/1.5 ui-monospace,monospace;color:var(--faction);
+    font:600 clamp(11px,3.1vw,15px)/1.5 ui-monospace,monospace;color:var(--faction);
     padding-inline:7px;
   }
   .hp-line:nth-child(odd) {background:#ffffff06}
@@ -2558,44 +2566,46 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   }
   #game[data-phase] .hud {margin-inline:-6px;padding:3px 6px 5px;grid-template-columns:max-content minmax(0,1fr) 42px}
   #game .hud #seal-shop {justify-content:start}
-  #game #teams .team header {font-size:clamp(13px,3.7vw,18px)}
+  #game #teams .team header {font-size:clamp(14px,4.1vw,19px)}
   #game .battle-hud .army-caption {gap:2px}
   #game #teams .unit-skill:has(small)::before {max-width:30%}
 
   #game #teams .unit-skill {padding-inline:6px;gap:2px}
   #game #teams .unit-skill canvas {width:clamp(29px,9vw,54px);height:auto}
   #game #teams .flank .unit-skill>span {flex:1;text-align:center}
+  #game[data-phase=scout] #teams .unit-skill>span {font-size:clamp(13px,3.85vw,18px)}
   #game #teams .magic .unit-skill b {margin:0}
   #game #teams .unit-skill:has(small) canvas {position:relative}
   #game #teams .unit-skill:has(small) .roster-detail {color:var(--rank-text)}
-  #game #teams .team header {display:flex;justify-content:center;min-height:32px;letter-spacing:.04em;gap:4px}
+  #game #teams .team header {display:flex;align-items:center;justify-content:center;min-height:32px;letter-spacing:.04em;gap:4px}
   #game #teams .support {min-height:clamp(40px,6dvh,56px)}
   #game #teams .roster {gap:3px}
   #game #teams .team {padding:0;border:none;clip-path:none;background:#0c0e20;box-shadow:none}
   #game #teams .unit-skill:not(:has(small)) {background:linear-gradient(var(--dir),var(--plate) 28%,var(--deep) 29%,var(--plate) 128%)}
   #game[data-phase=scout] #fight {width:100%;min-height:46px;font-size:clamp(13px,3.9vw,18px)}
-  #game[data-phase=scout] #stakes button {min-height:42px;font-size:14px}
+  #game[data-phase=scout] #stakes button {min-height:42px;font-size:15px}
   #game[data-phase=scout] #stake-preview {grid-column:auto}
   #game #ledger {clip-path:var(--plate-cut);box-shadow:var(--key-rim);border:0}
   #game .hud #wallet {gap:5px}
+  #game[data-phase] .hud > div:not([data-hot]),#game .hud #seal-shop {font-size:clamp(12px,3.45vw,16px)}
   #game .hud > div:first-child {justify-content:center}
   #game .battle-hud .army-health {padding-inline:4px 9px}
   #game .battle-hud .army-health.magic {padding-inline:9px 4px}
   #game[data-phase=fight] .team {grid-template-rows:auto minmax(0,1fr)}
 
   #game[data-phase=fight] .unit-skill canvas {width:clamp(30px,11vw,62px)}
-  #game .army-caption {font-size:clamp(10px,2.8vw,14px)}
+  #game .army-caption {font-size:clamp(11px,3.2vw,15px)}
 }
 @media (orientation:portrait) and (max-height:710px) {
   #game[data-phase] {--row:38px;--pad:4px}
   #game .hud {grid-template-rows:repeat(2,34px)}
-  #game #teams .team header {font-size:12px}
+  #game #teams .team header {font-size:14px}
   #game #teams .team {gap:2px}
   #game .choice {grid-template-columns:21% 1fr;align-items:center}
   #game .stake-caption {display:grid;justify-content:center;gap:1px;font-size:11px}
   #game .stake-caption i {display:none}
   #game #stake-preview {margin:auto;font-size:12px}
-  #game[data-phase=scout] #stakes button {font-size:12px}
+  #game[data-phase=scout] #stakes button {font-size:13px}
   #game .stake-caption .coin-icon {display:none}
   #game #ledger {font-size:11px;gap:2px}
   #game #ledger::before {--icon-size:16px}
@@ -2626,7 +2636,7 @@ dialog:is([data-view=weather],[data-view=treasure],[data-view=restart]) #dialog-
   [data-view=wheel] #dialog-content #wheel-help {width:24px;height:24px;top:0;font-size:14px}
   [data-view=wheel] .wheel-account .wheel-balance {margin-right:30px}
   [data-view=wheel] .wheel-disc b {font-size:4.3cqi}
-  #dialog-content .skill-card .stat-label {display:inline;font-size:10px;color:#d1ccdc}
+  #dialog-content .skill-card .stat-label {display:inline;font-size:clamp(11px,3.1vw,13px);color:#d1ccdc}
   #dialog-content .skill-card .unit-stats li {gap:2px;padding-inline:3px}
   #dialog-content .skill-card {padding-right:36px}
   #dialog-content .skill-card canvas {width:clamp(56px,17vw,92px)}

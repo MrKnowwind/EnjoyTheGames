@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setup as createBattle } from "../games/arc-mech-duel/engine.mjs";
-import { canShowSilhouette, healthSegments, layoutMeters, reservePose } from "../games/arc-mech-duel/arena.mjs";
+import { canShowSilhouette, healthSegments, layoutMeters, reservePose, strongestLight } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
 import { makeWardenEffects } from "../games/arc-mech-duel/warden-effects.mjs";
-import { impactFlash } from "../games/arc-mech-duel/combat-effects.mjs";
+import { impactFlash, impactMaterial } from "../games/arc-mech-duel/combat-effects.mjs";
+
+test("local lighting uses a single strongest source and falls off outside its radius",()=>{
+  const lamp={x:40,y:50,radius:30,power:.5},dim={...lamp,power:.2};
+  assert.equal(strongestLight([lamp,dim],40,50).power,.5);
+  assert.equal(strongestLight([dim,lamp],55,50).power,.25);
+  assert.equal(strongestLight([lamp],71,50),null);
+  assert.equal(strongestLight([],40,50),null);
+});
+
+test("impact materials use recipient identity even for environmental hits",()=>{
+  for(const [id,side,expected] of [["GOLEM",1,"stone"],["RIME_GUARD",1,"ice"],["STORM",1,"spirit"],
+    ["VOID_JELLY",1,"spirit"],["EXOSUIT",0,"metal"],["CLASSIC",1,null],["CLASSIC",0,"metal"],
+    ["SLIME",0,null],[null,null,null]])
+    assert.equal(impactMaterial(id,side),expected);
+});
 
 test("quake highlights the impact point only during the first 140 ms after release",()=>{
   function rings(age,reduced){
@@ -73,6 +88,19 @@ const openFullChallenge = (seed, arena, seals, inventory, includeReserve=true) =
   openBattle(seed,arena,seals,inventory,includeReserve,"CLEAR",false);
 const openChallenge = (seed, arena, seals, inventory) => openFullChallenge(seed, arena, seals, inventory, false);
 const setup = seed => openChallenge(seed, "COURTYARD");
+
+test("hit and fall events carry the struck fighter's identity and side",()=>{
+  const d=createBattle(8,null,2439,[]);
+  d.start(1,0);
+  const seen=new Set();
+  for(let i=0;i<800&&!seen.has("FALL");i++) d.step(1/60,(kind,x,y,tx,ty,life,talent,value,side,actor,radius,id,identity,targetSide)=>{
+    if(!["HIT","CRIT","FALL"].includes(kind)) return;
+    const target=d.state().units.find(u=>u.x===x&&u.y===y&&u.side===targetSide&&u.identity===identity);
+    assert.ok(target,kind);
+    seen.add(kind);
+  });
+  assert.ok(seen.has("HIT")&&seen.has("FALL"));
+});
 
 test("supports overlap and only the used item enters cooldown",()=>{
   const keys=["LIFE_MIST","SPOTLIGHT","AIRSTRIKE","SUPPLY_DROP","PIGGY_BANK"];

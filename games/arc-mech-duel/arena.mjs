@@ -1,7 +1,7 @@
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-impact';
+import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-feedback';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
 import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
@@ -29,6 +29,17 @@ export function healthSegments(maxHp,boss=false,width=boss?25:healthBarWidth) {
     return {start,maxHp:max,x:start*pixelsPerHp+index*gap,width:max*pixelsPerHp};
   });
 }
+export function strongestLight(lights,x,y) {
+  let best=null;
+  for(const light of lights){
+    const dx=light.x-x,dy=light.y-y;
+    if(Math.abs(dx)>=light.radius||Math.abs(dy)>=light.radius) continue;
+    const power=light.power*(1-Math.hypot(dx,dy)/light.radius);
+    if(power>(best?.power??0)) best={dx,dy,power,color:light.color};
+  }
+  return best;
+}
+
 export function canShowSilhouette(unit,march) {
   return unit.hp>0 && !unit.hidden && !unit.phaseOut && !unit.segment && !march;
 }
@@ -327,6 +338,55 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
   }
   const effects=[],arrivals=[];
+  const lights=[],glows=new Map();
+  let surface;
+  function gatherLights(zones) {
+    lights.length=0;
+    if(reducedMotion.matches) return;
+    for(const fx of effects){
+      const {kind,x,y,age,duration}=fx;
+      if(kind==='BLAST'||kind==='MINE_BLAST'||kind==='MORTAR_BURST'){
+        lights.push({x,y,color:'#ff9c42',radius:46,power:.48*(1-age/duration)**2});
+      }else if(kind==='LIGHTNING'||kind==='STORM_BOLT'){
+        lights.push({x,y,color:'#c4dbff',radius:38,power:.5*(1-age/duration)**2});
+      }else if(kind==='RAY'){
+        lights.push({x:fx.toX,y:fx.toY,color:'#64e2ff',radius:34,power:.38});
+      }
+    }
+    for(const z of zones){
+      if(z.talent==='OVERLOAD'||z.talent==='NIGHTFALL'||z.talent==='EMBER'){
+        const color=z.talent==='EMBER'?'#ff9c42':z.talent==='OVERLOAD'?'#64e2ff':'#bf85ff';
+        lights.push({x:z.x,y:floorY(z.y),color,radius:z.radius+12,power:.26*Math.min(1,z.life*2)});
+      }
+    }
+  }
+  function lightSurface(art,anchor,fit,facing,light){
+    if(!glows.has(light.color)){
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=CELL*2;
+      const g=tile.getContext('2d');
+      const glow=g.createRadialGradient(CELL,CELL,0,CELL,CELL,CELL);
+      glow.addColorStop(0,light.color);
+      glow.addColorStop(1,light.color+'00');
+      g.fillStyle=glow;
+      g.fillRect(0,0,tile.width,tile.height);
+      glows.set(light.color,tile);
+    }
+    if(!surface){
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=CELL;
+      surface=tile.getContext('2d');
+    }
+    surface.globalCompositeOperation='copy';
+    surface.drawImage(art,0,0);
+    surface.globalCompositeOperation='source-in';
+    surface.drawImage(glows.get(light.color),anchor-CELL+facing*light.dx/fit,ANCHOR_Y-CELL+light.dy/fit);
+    ctx.save();
+    ctx.globalAlpha*=light.power;
+    ctx.globalCompositeOperation='screen';
+    ctx.drawImage(surface.canvas,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
+    ctx.restore();
+  }
   // Draw a one-pixel rim only where the original silhouette faces the sky.
   const rims=new WeakMap();
   const coveredPoses=[];
@@ -375,7 +435,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.fillStyle=color;
     ctx.fillRect(left,top,Math.max(.5,snap(x+w)-left),snap(y+h)-top);
   }
-  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1) {
+  function emit(kind,x,y,toX,toY,life,talent,value,side=-1,actor=-1,radius=0,actorId=-1,identity,targetSide) {
     if (kind==='MINE_ARM'||kind==='FOG_MARK') return;
     // drawVineTrail follows the live tip, including turns and retraction.
     if (kind==='WINDUP' && talent==='VINE') return;
@@ -423,6 +483,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       kind==='WINDUP'||kind==='ARROW'||kind==='RUNE'||kind==='MISSILE'||talent==='MISSILE_SALVO'&&kind==='BOSS_SKILL';
     const fx={kind,x,y:kind==='RESULT'?y:floorY(y),toX,toY:floorY(toY),worldToY:toY,talent,value,side,actor,actorId,
       duration,radius,age:0,seed:Math.random()*100,prominent,simulated};
+    if(identity) fx.material=impactMaterial(identity,targetSide);
     if(kind==='RUNE'&&actor===4&&side===1){
       const dir=Math.sign(toX-x)||-1;
       fx.x+=dir*34;
@@ -685,6 +746,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
     }
     if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
+    if(lights.length && unit.hp>0 && !unit.hidden && !unit.phaseOut && !march){
+      const light=strongestLight(lights,drawX,drawY);
+      if(light) lightSurface(art,anchor,fit,facing,light);
+    }
     if(aiming&&unit.mode==='AIM_RAY'){
       const charge=clamp01(1-unit.timer/.36);
       ctx.save();
@@ -1166,6 +1231,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
           magneticPorts.set(x+':'+floorY(y),cy);
         }
       }
+      gatherLights(state.hazards);
       coveredPoses.length=0;
       let rock=0;
       if(!hideUnits&&!march)drawSpine(state.units);

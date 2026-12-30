@@ -11,6 +11,16 @@ const out = n => 1-(1-clamp(n))**3;
 const mix = (a,b,t) => a+(b-a)*t;
 export const floorY = y => 38+y*.73;
 
+const armor=new Set(['CLASSIC','FROST','ASH_WHEEL','QUAKE','VOLLEY','MENDER','DUSK_SHOT','BULWARK',
+  'RAGE','FUSE','SAWBLADE','DRONE','BUCKSHOT','EXOSUIT','SPIDER','MORTAR','GYRO','CAPACITOR','HAWK','WORM','SHREDDER']);
+export function impactMaterial(identity,side) {
+  if(side===0 && armor.has(identity)) return 'metal';
+  if(identity==='GOLEM'||identity==='GARGOYLE') return 'stone';
+  if(identity==='RIME_GUARD'||identity==='YETI') return 'ice';
+  if(identity==='VOID_JELLY'||identity==='STORM') return 'spirit';
+  return null;
+}
+
 export function impactFlash(kind,age,reduced) {
   const duration=kind==='HIT' ? .04 : kind==='CRIT' ? .09 : .14;
   return reduced ? 0 : clamp(1-age/duration);
@@ -557,6 +567,45 @@ export function makeCombatEffects(ctx,motion) {
     }
   }
 
+  function fragments({x,y,seed,material,kind},t) {
+    const fall=kind==='FALL', count=fall?8:kind==='CRIT'?7:4;
+    const spread=out(t)*(fall?26:14);
+    for(let i=0;i<count;i++){
+      const a=seed+2.4*i, dx=Math.cos(a), dy=Math.sin(a);
+      const px=x+dx*spread*(.62+.19*(i%3));
+      const py=y-12+dy*spread*.55+(fall?22:10)*t*t-6*t;
+      if(material==='spirit'){
+        const h=y-9-(fall?29:14)*t-i%3*3;
+        const u=x+dx*spread*.58+Math.sin(t*6+a)*2;
+        line(u,h,u+dy*2,h+(fall?7:4)*(1-t),i%2?'#ad92ff':'#80defa',1.5);
+        if(fall && i%2===0) diamond(u,h,2.5*(1-t),'#dabaff');
+        rect(u,h,1,1,'#f5eeff');
+      }else if(material==='ice'){
+        const length=(fall?7:4)*(1-t);
+        line(px,py,px+dx*length,py+dy*length,'#54b5e0',2.4);
+        line(px,py-1,px+dx*length,py+dy*length-1,'#e2ffff');
+      }else if(material==='stone'){
+        const w=(fall?4:2)+i%3;
+        rect(px,py+1,w,w-2,'#694436');
+        rect(px+1,py,w-2,w-1,'#b98551');
+        rect(px+1,py,w-2,1,'#ffda99');
+      }else if(fall&&i%2===0){
+        ctx.save();
+        ctx.translate(Math.round(px),Math.round(py));
+        ctx.rotate(Math.round((a+5*t)*4/Math.PI)*Math.PI/4);
+        rect(-4,-2,8,4,'#1a2239');
+        rect(-3,-2,6,3,'#53789e');
+        rect(-3,-2,5,1,'#c4f3ff');
+        rect(1,0,1,1,'#172335');
+        ctx.restore();
+      }else{
+        const length=5*(1-t);
+        line(px,py,px+dx*length,py+dy*length,'#ffac46',1.3);
+        rect(px+dx*length,py+dy*length,1,1,'#fff1be');
+      }
+    }
+  }
+
   function contact(fx,t) {
     const {kind,x,y,toX,side,seed,value,talent}=fx;
     const direction=Math.sign(toX-x)||1, rise=out(t);
@@ -569,7 +618,8 @@ export function makeCombatEffects(ctx,motion) {
       case 'HIT':
       case 'CRIT': {
         const critical=kind==='CRIT', color=side===0?cyan:gold;
-        if (t<.84) burst(critical?'impact':side===0?'shieldHit':'impact',x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
+        const mark=fx.material==='ice'?'ice':fx.material==='stone'?'debris':fx.material==='spirit'?'eclipse':side===0?'shieldHit':'impact';
+        if (t<.84) burst(critical?'impact':mark,x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
         const flash=impactFlash(kind,fx.age,reduced());
         if(flash>0){
           ctx.save();
@@ -579,8 +629,9 @@ export function makeCombatEffects(ctx,motion) {
           line(x,y-13-span*.65,x,y-13+span*.65,'#ffffff');
           ctx.restore();
         }
-        motes(x,y-13,t,seed,color,critical?9:4,critical?24:12);
-        if(!reduced() && (critical || t<.52)) {
+        if(fx.material&&!reduced()) fragments(fx,t);
+        else motes(x,y-13,t,seed,color,critical?9:4,critical?24:12);
+        if(!reduced() && (critical || !fx.material && t<.52)) {
           const angle=Math.atan2(y-fx.toY,x-toX)+seed*.013;
           const reach=(critical?21:10)*rise;
           for(const d of [-1,1]) {
@@ -691,6 +742,12 @@ export function makeCombatEffects(ctx,motion) {
         line(x-8,y-21,x+8,y-35,'#fff0e4',2.5);
         break;
       case 'FALL':
+        if(fx.material&&!reduced()){
+          if(fx.material==='metal'&&t<.34) stamp('impact',x,y-9,18+9*rise);
+          if(fx.material==='spirit') stamp('eclipse',x,y-9-rise*12,25*(1-t));
+          fragments(fx,t);
+          break;
+        }
         if(side===1) {
           stamp('eclipse',x,y-6-rise*9,22*(1-t));
           for(const d of [-1,1]) diamond(x+d*rise*8,y-6-rise*19,3*(1-t),violet);
