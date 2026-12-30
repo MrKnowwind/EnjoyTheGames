@@ -1,3 +1,4 @@
+import {warningRing} from './warning-ring.mjs?v=1.3.12-rings';
 import {seal, meteor, wave, guardian} from './visuals.mjs?v=1.2.4';
 import {floorY} from './combat-effects.mjs?v=1.2.4';
 
@@ -38,16 +39,14 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     ctx.restore();
   }
 
-  function warning(mark) {
+  function warning(mark,reduced,overlap) {
     if (mark.talent==='ECLIPSE_WARDEN') {
       cone({...mark,y:floorY(mark.y),dx:mark.toX-mark.x,dy:mark.toY-mark.y},
-        'rgba(235,52,55,.15)','#f46c68',1);
+        'rgba(235,52,55,.15)',mark.progress>.81?'#ffbc59':'#f46c68',1.6);
       return true;
     }
     if (mark.talent!=='WARDEN_FIRE') return false;
-    const y=floorY(mark.toY);
-    disc(mark.toX,y,mark.radius,'rgba(188,41,45,.16)','#ff706b');
-    seal(ctx,mark.toX,y,mark.radius,mark.progress);if (mark.progress>.10) disc(mark.toX,y,mark.progress*mark.radius,null,'#ffb08c');
+    warningRing(ctx,mark.toX,floorY(mark.toY),mark,reduced,overlap);
     return true;
   }
 
@@ -55,8 +54,7 @@ export function makeWardenEffects(ctx,sheet,healthSegments) {
     if (!mark) return;
     const y=floorY(mark.y);
     if (!sky) {
-      disc(mark.x,y,mark.radius,'rgba(178,35,47,.25)','#ff7771',1.4);
-      seal(ctx,mark.x,y,mark.radius,mark.progress);if (mark.progress>.08) disc(mark.x,y,mark.radius*mark.progress,null,'#ffa598',1);
+      warningRing(ctx,mark.x,y,mark,reduced);
     } else if (mark.left<.46 && !reduced) {
       const p=1-mark.left/.46;
       const height=150*(1-p*p);

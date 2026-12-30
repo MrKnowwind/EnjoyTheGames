@@ -1,4 +1,5 @@
-import {mineArt, seal} from './visuals.mjs?v=1.2.4';
+import {warningRing} from './warning-ring.mjs?v=1.3.12-rings';
+import {mineArt} from './visuals.mjs?v=1.2.4';
 import {skyStrike,thunderMark} from './stormfront.mjs?v=1.2.2';
 import {floorY} from './combat-effects.mjs?v=1.2.4';
 
@@ -427,18 +428,11 @@ function atmosphere(ctx,state,time,reduced) {
 
 export function paintBattlefieldGround(ctx,state,time,reduced) {
   atmosphere(ctx,state,time,reduced);
-  for (const {x,y,radius,progress} of state.mines??[]) {
+  for (const mine of state.mines??[]) {
+    const {x,y,progress}=mine;
     const py=floorY(y);
-    if (progress>=0) {
-      ctx.beginPath();ctx.ellipse(x,py,radius,radius*.73,0,0,2*Math.PI);
-      ctx.fillStyle='#ff3c4934';ctx.fill();
-      ctx.lineWidth=3;ctx.strokeStyle='#592332ce';ctx.stroke();
-      ctx.lineWidth=1.4;ctx.strokeStyle='#ff7b75';ctx.stroke();
-      ctx.beginPath();ctx.ellipse(x,py,radius*progress,radius*.73*progress,0,0,2*Math.PI);
-      ctx.fillStyle='#ff495b74';ctx.fill();
-    }
-    const cx=Math.round(x), cy=Math.round(py);
-    mineArt(ctx,cx,cy,reduced?0:time,progress);if(progress>=0)seal(ctx,x,py,radius,progress);
+    if(progress>=0) warningRing(ctx,x,py,{...mine,talent:'MINE'},reduced);
+    mineArt(ctx,Math.round(x),Math.round(py),reduced?0:time,progress);
   }
   if (state.arena==='FOG') {
     for(let i=0;i<7;i++) {

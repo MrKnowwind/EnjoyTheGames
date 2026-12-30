@@ -11,6 +11,11 @@ const out = n => 1-(1-clamp(n))**3;
 const mix = (a,b,t) => a+(b-a)*t;
 export const floorY = y => 38+y*.73;
 
+export function impactFlash(kind,age,reduced) {
+  const duration=kind==='HIT' ? .04 : kind==='CRIT' ? .09 : .14;
+  return reduced ? 0 : clamp(1-age/duration);
+}
+
 const cyan='#56e6f3', teal='#147590', gold='#ffcd69', peach='#fff0bf', violet='#db9dff', crimson='#ff695b';
 const skills = {
   FROST:     ['pulse','shard',cyan,39],
@@ -565,7 +570,16 @@ export function makeCombatEffects(ctx,motion) {
       case 'CRIT': {
         const critical=kind==='CRIT', color=side===0?cyan:gold;
         if (t<.84) burst(critical?'impact':side===0?'shieldHit':'impact',x,y-13,critical?24+14*rise:12+8*rise,color,direction*.24);
-        motes(x,y-13,t,seed,color,critical?11:4,critical?31:12);
+        const flash=impactFlash(kind,fx.age,reduced());
+        if(flash>0){
+          ctx.save();
+          ctx.globalAlpha*=flash;
+          const span=critical?9:4;
+          line(x-span,y-13,x+span,y-13,'#fff6ce',critical?2:1);
+          line(x,y-13-span*.65,x,y-13+span*.65,'#ffffff');
+          ctx.restore();
+        }
+        motes(x,y-13,t,seed,color,critical?9:4,critical?24:12);
         if(!reduced() && (critical || t<.52)) {
           const angle=Math.atan2(y-fx.toY,x-toX)+seed*.013;
           const reach=(critical?21:10)*rise;

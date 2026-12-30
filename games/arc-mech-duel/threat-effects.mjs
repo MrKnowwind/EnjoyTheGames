@@ -1,4 +1,6 @@
+import {warningRing} from './warning-ring.mjs?v=1.3.12-rings';
 import {discharge} from './discharge.mjs?v=arcs';
+import {impactFlash} from './combat-effects.mjs?v=1.3.12-impact';
 const PI=Math.PI, TAU=2*PI;
 const colors=['#6ed5ff','#d19bff','#ff706b'];
 const clamp=n=>Math.min(1,Math.max(0,n));
@@ -118,6 +120,10 @@ export function makeThreatEffects(ctx,reduced) {
 
   function drawWarning(area,overlap=false) {
     const {shape,x,y,toX,toY,halfAngle,radius,side,progress,talent}=area;
+    if(shape==='CIRCLE'){
+      warningRing(ctx,toX,ground(toY),area,reduced(),overlap);
+      return;
+    }
     const color=colors[side]||colors[0];
     const fill=area.quiet||overlap?'26':'46';
     ctx.save();
@@ -202,18 +208,10 @@ export function makeThreatEffects(ctx,reduced) {
         gem(toX,end,2.5,color+'bd');
       }
       ctx.translate(px,ground(py)); ctx.scale(1,.73);
-      circleShape(radius,color,area.quiet?'14':'22',area.quiet?'8d':'d9');
-      const inside=radius*Math.sqrt(clamp(progress));
-      circleShape(inside,color,fill,null);
-      if(progress>.18&&!area.quiet) circleShape(inside,color,null,'90');
-      if(talent==='ORBITAL_BOMB' || talent==='MORTAR') {
-        for(const angle of [0,PI/2,PI,PI*1.5]) {
-          const cx=Math.cos(angle),cy=Math.sin(angle);
-          line(cx*(radius-5),cy*(radius-5),cx*(radius+3),cy*(radius+3),'#d4f6ff',1.25);
-        }
-        gem(0,0,2,color);
-      }
       if (travelling) {
+        circleShape(radius,color,overlap?null:'1c','d9');
+        const inside=radius*Math.sqrt(clamp(progress));
+        circleShape(inside,color,overlap?null:'20',progress>.18?'90':null);
         for(let i=0;i<4;i++) {
           const a=i*PI/2+PI/4, c=Math.cos(a),s=Math.sin(a);
           const r=radius*.91;
@@ -519,6 +517,14 @@ export function makeThreatEffects(ctx,reduced) {
         const r=radius*(.28+p*.72);
         ring(toX,toY,r,r*.73,tone,1.9);
         return;
+      }
+      const flash=impactFlash(kind,fx.age,reduced());
+      if(flash>0){
+        ctx.save();
+        ctx.globalAlpha*=flash*.78;
+        const r=radius*(.35+.6*(1-flash));
+        ring(toX,toY,r,r*.73,'#fff1cc',1.6);
+        ctx.restore();
       }
       if(talent==='ANCHOR') {
         for(let i=0;i<4;i++) {

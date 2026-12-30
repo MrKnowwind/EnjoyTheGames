@@ -1,16 +1,16 @@
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-air';
+import {effectDuration, floorY, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-impact';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
 import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
-import {makeThreatEffects} from './threat-effects.mjs?v=1.3.11';
+import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.3.12-dusk';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.3.12-rings';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.3.12-air';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.2.4';
-import {makeWardenEffects} from './warden-effects.mjs?v=1.2.4';
+import {makeWardenEffects} from './warden-effects.mjs?v=1.3.12-rings';
 import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.3.11-emporium';
 
 const palette = [
@@ -404,8 +404,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const rail=kind==='SIGNATURE'&&talent==='DUSK_SHOT';
     const wardenImpact=kind==='WARDEN_LAND'||kind==='WARDEN_SWEEP';
     if (!reducedMotion.matches && (wardenImpact||heavy||rail||kind==='CRIT'||kind==='REBIRTH'||kind==='BLAST'||(kind==='SIGNATURE'&&bosses.has(talent))) && impactCooldown===0) {
-      trauma=Math.max(trauma,wardenImpact?.58:heavy?.36:kind==='CRIT'?.52:rail?.58:kind==='BLAST'?.70:.88);
-      stop=wardenImpact?.034:heavy?.018:kind==='CRIT'||rail?.038:kind==='BLAST'?.048:.06;
+      trauma=Math.max(trauma,wardenImpact?.50:heavy?.28:kind==='CRIT'?.32:rail?.46:kind==='BLAST'?.56:.68);
+      stop=wardenImpact?.034:heavy?.018:kind==='CRIT'?.02:rail?.038:kind==='BLAST'?.048:.06;
       impactCooldown=.23;
     }
     const repair=kind==='REINFORCEMENT'&&talent==='ENGINEER'&&value===1;
@@ -664,7 +664,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     if (unit.fall && !reduced && !customFall(unit)) ctx.rotate(-Math.min(.53,unit.fall*1.8));
     if(unit.shadow){ctx.globalAlpha*=.72;ctx.filter='sepia(.8) hue-rotate(93deg) saturate(2.5)'}
-    if (unit.hit>.065 && !reduced) ctx.filter='brightness(1.34)';
+    if (unit.hit>.09 && !reduced) ctx.filter='brightness(1.24)';
     else if (drop && (unit.perched||held)) ctx.filter='saturate(.50) brightness(.88)';
     else if (rising && !reduced) ctx.filter=`saturate(${.5+unit.flightHeight*.5}) brightness(${.88+unit.flightHeight*.12})`;
     else if (unit.form===2) ctx.filter=unit.side===0?'brightness(1.16) saturate(1.28)':'brightness(1.15) sepia(.22) saturate(1.4)';
@@ -1141,7 +1141,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
           const overlap=state.warnings.some((other,i)=>i<index&&other.shape===warning.shape&&
             (warning.shape==='CIRCLE'||other.talent===warning.talent)&&other.side===warning.side&&
             Math.hypot(other.toX-warning.toX,other.toY-warning.toY)<warning.radius*.64);
-          if (warden.warning(warning)) {
+          if (warden.warning(warning,reducedMotion.matches,overlap)) {
             if(warning.talent==='ECLIPSE_WARDEN')wardenCasting=warning.progress;
             continue;
           }

@@ -3,6 +3,31 @@ import test from "node:test";
 import { setup as createBattle } from "../games/arc-mech-duel/engine.mjs";
 import { canShowSilhouette, healthSegments, layoutMeters, reservePose } from "../games/arc-mech-duel/arena.mjs";
 import { makeThreatEffects } from "../games/arc-mech-duel/threat-effects.mjs";
+import { makeWardenEffects } from "../games/arc-mech-duel/warden-effects.mjs";
+import { impactFlash } from "../games/arc-mech-duel/combat-effects.mjs";
+
+test("quake highlights the impact point only during the first 140 ms after release",()=>{
+  function rings(age,reduced){
+    const centers=[];
+    const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){},
+      ellipse(x,y){centers.push([x,y])}};
+    makeThreatEffects(ctx,()=>reduced).drawPerformance({kind:"SIGNATURE",talent:"QUAKE",
+      age,duration:.8,side:0,seed:7,radius:38,toX:121,toY:98},false);
+    return centers;
+  }
+  assert.deepEqual(rings(.07,false),[[121,98]]);
+  assert.deepEqual(rings(.15,false),[]);
+  assert.deepEqual(rings(.07,true),[]);
+});
+
+test("local hit highlights fade in 40, 90 and 140 ms with no reduced-motion flash",()=>{
+  for(const [kind,duration] of [["HIT",.04],["CRIT",.09],["SIGNATURE",.14]]){
+    assert.equal(impactFlash(kind,0,false),1);
+    assert.equal(impactFlash(kind,duration/2,false),.5);
+    assert.equal(impactFlash(kind,duration,false),0);
+    assert.equal(impactFlash(kind,0,true),0);
+  }
+});
 
 import { paintSupportGround, paintSupportSky } from "../games/arc-mech-duel/support-effects.mjs";
 
@@ -1662,10 +1687,52 @@ test("opening matches vary in troop counts and tiers beyond simply swapping side
   assert.ok(matchups.size >= 6, `only ${matchups.size} opening matchup patterns`);
 });
 
+test("warden landing and fireballs use red danger markers and preserve the sweep angle",()=>{
+  const strokes=[],arcs=[],points=[];
+  const ctx={save(){},restore(){},scale(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},
+    translate(x,y){points.push([x,y])},stroke(){strokes.push(this.strokeStyle)},arc(...args){arcs.push(args)}};
+  const warden=makeWardenEffects(ctx,null,null);
+  warden.arrival({x:65,y:100,radius:30,left:.6,progress:.7},false,false);
+  assert.equal(strokes[0].slice(0,7),'#ff6761');
+  assert.equal(arcs[0][2],30);
+  strokes.length=0;
+  warden.warning({talent:'WARDEN_FIRE',side:2,toX:140,toY:100,radius:22,progress:.98},false,false);
+  assert.equal(strokes[0].slice(0,7),'#ffbc59');
+  assert.deepEqual(points,[[65,111],[140,111]]);
+  warden.warning({talent:'ECLIPSE_WARDEN',x:100,y:100,toX:130,toY:100,halfAngle:1.2,radius:72,progress:.9});
+  assert.deepEqual(arcs.at(-1),[0,0,72,-1.2,1.2]);
+});
+
+test("circular warnings keep their footprint and reduce stacked fill without losing faction cues",()=>{
+  function trace(side,progress,overlap,quiet=false,reduced=false){
+    const arcs=[],lines=[],fills=[],strokes=[];
+    const ctx={save(){},restore(){},scale(){},translate(){},beginPath(){},closePath(){},stroke(){strokes.push(this.strokeStyle)},
+      moveTo(){},lineTo(x,y){lines.push([x,y])},arc(...args){arcs.push(args)},
+      fill(){fills.push(this.fillStyle)}};
+    makeThreatEffects(ctx,()=>reduced).drawWarning({shape:"CIRCLE",toX:145,toY:80,radius:24,
+      side,progress,quiet,talent:["GRENADIER","STORM","WARDEN_FIRE"][side]},overlap);
+    assert.deepEqual(arcs[0],[0,0,24,0,Math.PI*2]);
+    return {lines,arcs,fills,strokes};
+  }
+  for(const side of [0,1,2]){
+    const early=trace(side,.1,false),late=trace(side,.95,false);
+    assert.equal(early.lines.length,[4,12,8][side]);
+    assert.ok(early.arcs[1][2]<late.arcs[1][2]);
+    assert.equal(late.arcs[1][4],Math.PI*2);
+    assert.notEqual(early.strokes[0],late.strokes[0]);
+    if(side===2) assert.notDeepEqual(early.lines,late.lines);
+    else assert.deepEqual(early.lines,late.lines);
+    assert.deepEqual(trace(side,.1,false,false,true).lines,trace(side,.95,false,false,true).lines);
+    assert.equal(trace(side,.9,false,true).lines.length,0);
+    assert.ok(trace(side,.9,true).fills.length<late.fills.length);
+  }
+  assert.notDeepEqual(trace(0,.5,false).lines,trace(1,.5,false).lines);
+});
+
 test("a fixed ground warning needs only its destination to follow a unit across the canvas", () => {
   const points=[];
   const ctx={
-    save(){},restore(){},scale(){},beginPath(){},arc(){},fill(){},stroke(){},
+    save(){},restore(){},scale(){},beginPath(){},arc(){},ellipse(){},moveTo(){},lineTo(){},fill(){},stroke(){},
     translate(x,y){ points.push([x,y]); },
   };
   makeThreatEffects(ctx,()=>false).drawWarning({
