@@ -1,6 +1,14 @@
 // 游戏库按此列表排序。大厅推荐由游戏发布产物的提交时间决定。
 const games = [
   {
+    id: "chamber-surge",
+    title: "虫潮防线",
+    category: "动作",
+    description: "守住太空舱核心，切换元素弹药击退虫潮。拖动瞄准，按住开火键或空格射击。",
+    cover: "./games/chamber-surge/cover.webp",
+    orientation: "portrait",
+  },
+  {
     id: "cj-stomp",
     title: "CJ 气得直跺脚",
     category: "街机",
