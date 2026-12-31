@@ -1,3 +1,4 @@
+import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pack-art.mjs?v=1.4.0'
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
@@ -54,7 +55,7 @@ export function canShowSilhouette(unit,march) {
 export function layoutMeters(meters) {
   for (let i=0;i<meters.length;i++) {
     const bar=meters[i];
-    bar.width=bar.boss?25:bar.summoned?9:healthBarWidth;
+    bar.width=bar.boss?25:bar.unit?.identity==='WOLF'?10:bar.summoned?9:healthBarWidth;
     bar.offset=Math.min(0,156-bar.height-bar.y-3);
     for (const dy of [0,1,-1,2,-2,3,-3,4]) {
       const top=bar.y+3+dy;
@@ -98,6 +99,8 @@ const characterHeights=[
   [25,18,24,25,42,39,24,18,22,20.5,24,25,41,39,25.5,24,24.5,31,13.5,25,28,24,24,27,32,17,14,28,32,24,16,towerHeight,19,21,26,20],
   [24,21.5,25,24,44,41,24,20,21.5,21,27,22,41,44,27.5,31,24,25,0,28,19,26,13,32,26,0,29,23,28,30,26,17,31,36,37],
 ];
+characterHeights[0][36]=26;characterHeights[0][37]=24;
+characterHeights[1][36]=29;characterHeights[1][37]=19;characterHeights[1][38]=13;
 const completedMotion=new Set(['ARROW','RUNE','MISSILE','WINDUP','BOSS_SKILL','ARM']);
 const animationCells=new Map([[44,[0,0,4]],[45,[1,0,4]],[47,[2,0,4]],[39,[3,0,2]],[40,[3,2,1]]]);
 const heavyReinforcementHits=new Set(['GRIFFIN','GARGOYLE','DEVOUR','BUCKSHOT']);
@@ -171,7 +174,7 @@ export function loadSprites(atlas,specialists,reinforcements,motionAtlas,beacon,
     return {ready,idle:ready,impact:ready,registration:0,bounds:measureSprite(ready),walk:[ready],gait:1};
   }));
   const lookup = (side, art) => {
-    if(art>=32)return recruits[side][art-32];
+    if(art>=36)return packModel(side,art);if(art>=32)return recruits[side][art-32];
     if (art>=29) return fighters[56+side*3+art-29];
     if (art>=26) return fighters[50+side*3+art-26];
     if (art===25) return fighters[49];
@@ -623,7 +626,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       : walking ? cycle
       : pose.still ? (march||unit.moving?pose.ready:pose.still)
       : !reduced && Math.floor(time*3+unit.x*.16)%2 ? pose.idle : pose.ready);
-    const featured=unit.identity==='FROST'||unit.identity==='VENOM'||unit.identity==='LASER_BLADE'||unit.identity==='BLOOD_SWORD';if(action&&unit.identity==='BLOOD_SWORD')action.artScale=fit;if(featured&&!reduced)art=stance(unit,pose,art,action,walking,pace,time);if(unit.art>=32){
+    const featured=unit.identity==='FROST'||unit.identity==='VENOM'||unit.identity==='LASER_BLADE'||unit.identity==='BLOOD_SWORD';if(action&&unit.identity==='BLOOD_SWORD')action.artScale=fit;if(featured&&!reduced)art=stance(unit,pose,art,action,walking,pace,time);if(unit.art>=36){art=packPose(unit,time)}else if(unit.art>=32){
       const deploying=unit.identity==='HAWK'&&effects.some(f=>f.actorId===unit.id&&f.kind==='NAPALM'&&f.age<.46);
       const dash=unit.identity==='BAMBOO'&&effects.find(f=>f.actorId===unit.id&&f.kind==='LEAF_STEP'&&f.age<.32);
       const charge=unit.identity==='LANCE'&&effects.find(f=>f.actorId===unit.id&&f.kind==='GALLOP');
@@ -676,9 +679,9 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
       return;
     }
-    if(step)trail(ctx,step,pose,fit,drawX,drawY,facing);if(featured&&!reduced)echo(ctx,unit,art,fit,drawX,drawY,facing,walking,pace,time,formation,terrainName);if (bound) wards.drawBinding(x,y,size,unit.rootLeft,true);
+    if(step)trail(ctx,step,pose,fit,drawX,drawY,facing);if(featured&&!reduced)echo(ctx,unit,art,fit,drawX,drawY,facing,walking,pace,time,formation,terrainName);if (bound) {if(unit.vineLeft>0)vineWrap(ctx,x,y,size,unit.vineLeft,true);else wards.drawBinding(x,y,size,unit.rootLeft,true);}
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,true,effectTime);
-    wards.drawBuds(unit,x,y,true);
+    wards.drawBuds(unit,x,y,true);if(!march)packAura(ctx,unit,drawX,y,time,reduced);
     if (unit.hp>0 && formation>.92) reserve.bloodMist(unit,x,drawY,size,effectTime);
     ctx.save();
     ctx.globalAlpha=(unit.phaseOut?.22:1)*(unit.fall?1-unit.fall/.39:1)*clamp01(formation*3)*(unit.hidden?.34:1);
@@ -812,7 +815,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
         meterRect(x-4,y+2,8*unit.hp,1,'#50dafa');
         return;
       }
-      reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
+      if(!march)packAttached(ctx,unit,drawX,drawY,(bounds.bottom-bounds.top+1)*fit,time,reduced);reinforcements.unitStatus(unit,x,y,drawY,size,effectTime);
       reserve.unitStatus(unit,x,drawY,size,effectTime);battleStatus(ctx,unit,drawX,drawY,size,effectTime,reduced,false,(bounds.bottom-bounds.top+1)*fit);
       if(unit.identity==='CAPACITOR'){
         const pulse=reduced?0:Math.sin(time*6);
@@ -834,7 +837,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
     }
     if (shield) wards.drawShield(unit,shieldX,shieldY,shieldTop,wardWidth,size,false,effectTime);
-    if (bound) wards.drawBinding(x,y,size,unit.rootLeft,false);
+    if (bound) {if(unit.vineLeft>0)vineWrap(ctx,x,y,size,unit.vineLeft,false);else wards.drawBinding(x,y,size,unit.rootLeft,false);}
     wards.drawBuds(unit,x,y,false);
     if (formation>.92 && unit.hp>0 && !takeoff) {
       if (unit.spotlit) {
@@ -1264,13 +1267,14 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       coveredPoses.length=0;
       let rock=0;
       if(!hideUnits&&!march)drawSpine(state.units);
-      if (!hideUnits) for(const unit of state.units.slice().sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
+      if (!hideUnits) for(const unit of packLayers(state.units,ctx,floorY,march,reducedMotion.matches).sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
         if(unit.segment){
           const head=state.units.find(other=>other.id===unit.parentId);
           if(!unit.hp||!head?.hp||march||unit.x < -24||unit.x > 344)continue;
           if(unit.segment===head.lastSegment&&head.tailX!=null)paintTail(ctx,head,unit,reducedMotion.matches);
         }
         while(rock<cover.length && cover[rock].y<=unit.y) paintCover(ctx,cover[rock++],eclipsed,coveredPoses);
+        if(unit.paintPack){unit.paintPack();continue}
         if (unit.pickup) {
           if (unit.pickup==='SUPPLY_DROP' && unit.arrival>0) lastDescent.set(unit.id,state.time);
           const landed=state.time-(lastDescent.get(unit.id)??-1);

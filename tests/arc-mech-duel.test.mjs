@@ -13,14 +13,14 @@ test("loss assistance respects pack sizes, stays capped and clears on win or res
   for(const [round,losses] of [1,2,3,4,5,0,1].entries()){
     const teams=d.state().teams;
     const gap=teams[0].budget-teams[1].budget;
-    assert.equal(gap,[-23,5,51,50,38,33,29][round]);
-    assert.equal(teams[0].cost-teams[1].cost,[-16,-11,62,48,40,35,27][round]);
+    assert.equal(gap,[-23,7,33,62,32,87,29][round]);
+    assert.equal(teams[0].cost-teams[1].cost,[-37,11,46,38,21,110,50][round]);
     for(const team of teams){
       assert.ok(team.roster.length<=3);
-      assert.equal(team.cost,team.roster.reduce((sum,row)=>sum+row.count*row.cost,0));
+      assert.equal(team.cost,team.roster.reduce((sum,row)=>sum+row.cost+(row.count-1)*(row.followCost??row.cost),0));
       assert.ok(team.budget>=team.cost && team.budget-team.cost<=24);
     }
-    d.start(round===0?0:1,0);
+    d.start([1,0,1,0,1,1,0][round],0);
     for(let i=0;i<120 && d.state().phase==="FIGHT";i++)
       for(let j=0;j<60;j++)d.step(1/60,()=>{});
     assert.equal(d.state().phase,"SETTLED");

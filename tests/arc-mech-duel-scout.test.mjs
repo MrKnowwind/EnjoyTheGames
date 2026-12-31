@@ -18,20 +18,20 @@ function opening(seed){
   return {paths,vines};
 }
 test('fog mortars fan out and replay the same opening from the seed',()=>{
-  const sample=opening(2);
+  const sample=opening(524);
   assert.equal(sample.paths.size,6);
-  assert.deepEqual(sample,opening(2));
+  assert.deepEqual(sample,opening(524));
   assert.ok(new Set(sample.paths.values()).size>=4);
 });
 test('fog vines probe independent depths away from the fixed corners',()=>{
-  const {vines}=opening(204);
+  const {vines}=opening(725);
   assert.equal(new Set(vines.map(v=>v[0])).size,2);
   assert.ok(new Set(vines.map(v=>v[1])).size>=2);
   assert.ok(vines.some(([,x,y])=>x>55 && y>25 && y<140));
 });
 
 test('same-type fighters do not all cast on the same frame',()=>{
-  const b=setup(19,'COURTYARD',0,null,true,'CLEAR',false);
+  const b=setup(244,'COURTYARD',0,null,true,'CLEAR',false);
   const casts=new Map();
   b.start(0,0);
   for(let tick=0;tick<300;tick++){

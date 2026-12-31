@@ -1,8 +1,10 @@
+import {preparePack} from './pack-art.mjs?v=1.4.0';
+import {measureSprite} from './sprite-motion.mjs?v=1.3.11';
 import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2-gate';
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.3.12-impact2';
+import { loadSprites, makeArena } from './arena.mjs?v=1.4.0';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.3.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';
@@ -39,6 +41,11 @@ const weatherInfo = {
 };
 const windDirections=['向右','向右下','向下','向左下','向左','向左上','向上','向右上'];
 const skills = {
+  FOUNDRY:['机械出舱','每次技力充满，依次放出 3 台巡猎小械或机械蜘蛛，种类随机。多座制造站分批启动，召唤蜘蛛的爆炸半径缩小。'],
+  DISC:['三刃回旋','技力充满后，接下来的 3.6 秒里每次同时投出 3 枚高速飞轮。两侧飞轮各造成 78% 攻击伤害。'],
+  TREANT:['盘根牵引','伸出树根将目标拉到身边，禁锢 0.8 秒。优先选择可移动的远程敌人，无法移动的目标不会被拖走。'],
+  ALPHA:['长嗥','头狼发出长嗥，全场友方狼群的移动速度提高 32%，攻击速度提高 35%，持续 4.5 秒。'],
+  WOLF:['扑咬','跟随头狼从侧翼接近猎物。扑咬造成流血，持续 1.8 秒。'],
   AQUA:['高压双枪','滚动时减伤 35%。展开双枪，锁定一名敌人持续 3 秒，每 0.2 秒造成 33% 攻击伤害。目标失效或离开射程时提前收拢，滚动 2 秒后可再次展开。'],
   HAWK:['火雨投放','朝敌群附近的三个随机落点投放燃烧榴弹。落地造成 72% 攻击伤害，留下持续 5 秒的火场，每 0.6 秒造成约 15% 攻击伤害并点燃敌人。'],
   WORM:['超载暴走','持续 7 秒，巡游速度提高 80%，撞击伤害升至 4 倍，关节射击间隔减半。'],
@@ -123,6 +130,10 @@ const skills = {
   FIELD_TURRET: ['连射', '工程师架设的自动炮塔。'],
 };
 const traits={
+  FOUNDRY:['固定工坊','无法移动或普通攻击，依靠召唤物作战。'],
+  DISC:['回收变向','飞轮离手后仍可移动，主动拉开距离，接住飞轮后才能再次投掷。'],
+  TREANT:['树皮护甲','开场获得相当于最大生命 16% 的护盾。'],
+  ALPHA:['围猎','每群只有一只头狼，其余为普通狼。扑咬命中后每 0.6 秒造成 1 点流血伤害，共 3 次。再次命中刷新持续时间。'],
   HAWK:['烈焰喷射','近地悬浮，可被近战攻击，不触发地雷，但会受到爆炸伤害。锁定朝向向正前方喷火，最长 1.8 秒。喷射时上下对位，前后移动保持距离，停火后才能转向。喷中 21 距离内的近身敌人时，自身后撤 13 并将敌人推开 10，冷却 4 秒。约 35° 扇形内每 0.3 秒造成 31% 攻击伤害。燃烧每 0.5 秒造成 12% 攻击伤害，持续 3 秒，可刷新。'],
   WORM:['机械巡游','盘旋冲过敌阵，拉开距离后回转。头部撞击造成 20% 攻击伤害和侧向击退。8 个关节各有独立生命，实际损失生命的 24% 反馈至头部，随机发射激光，损毁后立即爆破，后方关节沿路径补位。全部损毁后仅保留装饰尾节。头部在蓝色扇区预警 0.36 秒后扫射。扫射后锁定可见高输出目标，蓄力 0.42 秒后发射贯穿炮，对锁定目标造成 165% 攻击伤害，沿途其他敌人受到 85%。命中后关节优先集火该目标 3 秒。头部阵亡时整机摧毁。'],
   LANCE:['皇家冲阵','开场亮起紫色路径，0.35 秒后直冲战场另一端，伤害和控制同骑枪突进。平时以骑枪突刺。'],
@@ -152,6 +163,11 @@ const traits={
   EXECUTE:['审判护甲','开场获得相当于最大生命 10% 的护盾。生命降至 45% 时进入狂暴，并回复 32% 技力。攻击对低于 40% 生命的敌人有额外伤害。'],
 };
 const summaries = {
+  FOUNDRY:'随机放出 3 台巡猎小械或机械蜘蛛。',
+  DISC:'短时间内同时投出 3 枚高速飞轮。',
+  TREANT:'优先拉近远程敌人，短暂禁锢。',
+  ALPHA:'全场友狼移动和攻击加快。',
+  WOLF:'扑咬猎物，使其流血。',
   AQUA:'滚动减伤，展开后持续喷射单个目标，收拢后重新走位。',HAWK:'向敌阵投下三枚榴弹，留下持续燃烧的火场。',
   WORM:'加速巡游，强化撞击并加快关节射击。',LANCE:'短距离冲锋，击退并眩晕沿途敌人。',
   YETI:'持续吹出暴风雪，使敌人{control|寒冷}，降低移速和攻速。',BAMBOO:'剑域中穿梭六次，归鞘时引爆剑痕。',
@@ -232,6 +248,10 @@ const summaries = {
   FIELD_TURRET: '架在原地的{impact|自动连射炮塔}。',
 };
 const traitSummaries = {
+  FOUNDRY:'固定在原地，依靠召唤物作战。',
+  DISC:'边移动边回收飞轮，接住后再投。',
+  TREANT:'开场获得护盾。',
+  ALPHA:'一只头狼带队围猎，扑咬造成流血。',
   HAWK:'上下移动，向正前方持续喷火并点燃敌人，近身命中触发反推。',WORM:'撞开敌人，扫射后贯穿标记，八节优先集火。',
   LANCE:'开场直冲敌阵。',YETI:'边走边投雪球，贴近后出重拳。',BAMBOO:'普攻积攒剑意穿身斩，半血饮酒，首次致命伤触发替身与双影。',
   ASH_WHEEL:summaries.SAWBLADE,
@@ -316,6 +336,10 @@ const backgrounds = [
     28:'血武士把军旗缠在刀鞘上，等对手出招时才露出锋刃。',
   },
 ];
+backgrounds[0][36]='最后一列补给车离开后，工坊的舱门仍然每隔几秒就开一次。';
+backgrounds[0][37]='新兵练习时，他总先教人把飞轮接稳，再教人掷出去。';
+backgrounds[1][36]='古道两旁的树根记得每一个猎人的脚步。';
+backgrounds[1][37]='月光越过山脊，林间的脚步声便随着一声长嗥汇到了一起。';
 const dialog = document.querySelector('dialog');
 const statsDialog = byId('stats-dialog');
 byId('stats-close').onclick=()=>statsDialog.close();
@@ -895,7 +919,7 @@ function showCatalog(side=0,restoreArt) {
         showUnit(unit,side);
         dialog.dataset.view='catalog-detail';
         content.querySelector('.unit-stats').setAttribute('aria-label','首轮开场面板');
-        content.querySelector('.skill-card small').textContent+=' · 费用 '+unit.cost+' · 首轮';
+        content.querySelector('.skill-card small').textContent+=(unit.followCost?' · 头狼 '+unit.cost+' / 普通狼 '+unit.followCost:' · 费用 '+unit.cost)+' · 首轮';
         content.querySelector('[data-close]').onclick=event=>{
           event.stopPropagation();
           showCatalog(side,{art:unit.art,scroll});
@@ -1755,7 +1779,7 @@ function paintRoster() {
     const summons=unit ? null : new Set();
     for (const actor of state.units) {
       if (actor.side!==side || actor.segment || actor.treasure || actor.pickup) continue;
-      if (unit ? actor.summoned || actor.art!==unit.art : !actor.summoned || actor.hp<=0) continue;
+      if (unit ? actor.summoned || (actor.art!==unit.art && !(unit.identity==='ALPHA' && actor.identity==='WOLF')) : !actor.summoned || actor.hp<=0) continue;
       summons?.add(actor.id);
       if (actor.hp>0) alive++;
       let line=lines.get(actor.id);
@@ -2131,7 +2155,7 @@ try {
   const paintLoad=loadingMark(byId('forge'));
   paintLoad(0);
   const resources=[
-    import('./engine.mjs?v=1.3.13'), decode('./assets/fighters-expanded.webp'),
+    import('./engine.mjs?v=1.4.0'), decode('./assets/fighters-expanded.webp'),
     decode('./assets/specialists.webp'), decode('./assets/reinforcements.webp'), decode('./assets/reinforcement-motion.webp?v=countershot'),
     decode('./assets/fire-control-beacon.webp'), decode('./assets/sword-motion.webp').catch(()=>null),
     decode('./assets/reserve-units.webp?v=blood-sprites'),
@@ -2142,6 +2166,7 @@ try {
     decode('./assets/airstrike-cruiser.png'),
     decode('./assets/rabbit-idle.png'), decode('./assets/frontier.png?v=1.1.0'), decode('./assets/magnetic-node.png'),
     decode('./assets/beast-motion.webp').catch(()=>null), decode('./assets/six-motion.webp?v=1.3.11'),
+    decode('./assets/pack-motion.webp?v=1.4.0').then(img=>preparePack(measureSprite,img)),
     decode('./assets/achievement-badges.png').catch(()=>null),
     decode('./assets/spring-badge.png').catch(()=>null),
     decode('./assets/slime-badge.png').catch(()=>null),
