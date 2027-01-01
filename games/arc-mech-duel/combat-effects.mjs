@@ -654,6 +654,37 @@ export function makeCombatEffects(ctx,motion) {
     ctx.restore();
   }
 
+  // The three columns of a block flash often stay on the same pixel for many rows.
+  const blockColors=[['#e5ffff','#68e7ee','#348fa7'],['#fff6ff','#e1bdff','#ac82e6']];
+  function blockFlash(fx,t,dir) {
+    const colors=blockColors[fx.side],q=1-(1-t)**3;
+    const x=fx.x+dir*13,y=fx.y-13,r=2*(3+8*q),limit=Math.round(r);
+    ctx.save();
+    ctx.globalAlpha*=Math.min(1,(1-t)*2);
+    let start=-limit,last;
+    for(let j=-limit;j<=limit+1;j++) {
+      const u=j/r;
+      const col=Math.round((x+dir*((fx.side?-4*u*u:0)+2*q))*2);
+      if(j>start && (col!==last || j>limit)) {
+        for(let k=0;k<3;k++) {
+          ctx.fillStyle=colors[k];
+          ctx.fillRect((last+dir*k)*.5,Math.round(y*2+start)*.5,.5,(j-start)*.5);
+        }
+        start=j;
+      }
+      last=col;
+    }
+    for(let i=0;i<3;i++) {
+      const z=(i/2-.5)*2.7,dist=q*(4+i*3),dx=Math.cos(z),dy=Math.sin(z);
+      const px=x+dir*(dist*dx-t*t*3),py=y+(dist+4)*dy+t*t*7;
+      for(let j=0;j<5;j++) {
+        ctx.fillStyle=colors[j>>1];
+        ctx.fillRect(Math.round((px-j*dir*dx*.55)*2)*.5,Math.round((py-j*dy*.55)*2)*.5,.5,.5);
+      }
+    }
+    ctx.restore();
+  }
+
   function contact(fx,t) {
     const {kind,x,y,toX,side,seed,value,talent}=fx;
     const direction=Math.sign(toX-x)||1, rise=out(t);
@@ -693,6 +724,10 @@ export function makeCombatEffects(ctx,motion) {
         break;
       }
       case 'BLOCK': {if(!reduced()&&(talent==='ROSE_GUARD'||talent==='LASER_BLADE')){wardImpact(ctx,fx,t,direction);break}
+        if(!reduced() && talent==='CLASSIC' && !fx.depleted && blockColors[side]) {
+          blockFlash(fx,t,direction);
+          break;
+        }
         if(!reduced()&&guardHit(ctx,fx,t,direction))break;
         const ink=shieldInk[talent]??(side===0?cyan:violet);
         if(fx.depleted) shatter(fx,t,ink);

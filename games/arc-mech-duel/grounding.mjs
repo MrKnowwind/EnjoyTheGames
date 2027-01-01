@@ -1,5 +1,14 @@
 /* Sprite shadows and waterline reflections. Source frames are immutable. */
 const surfaces=new WeakMap();
+const visibleRows=new WeakMap();
+
+// Reuse pixels already read during sprite registration. Never read the GPU during combat.
+export function registerReflection(art,pixels) {
+  let first=3,last=88*78*4-1;
+  while(first<=last && !pixels[first]) first+=4;
+  while(last>=first && !pixels[last]) last-=4;
+  visibleRows.set(art,{top:Math.floor(first/(88*4)),bottom:Math.floor(last/(88*4))+1});
+}
 
 function makeSurface(art) {
   const shadow=document.createElement('canvas');
@@ -34,12 +43,21 @@ export function prepareGrounding(art,terrain) {
 
 // Every reflection in a frame follows the same wave, even for mirrored sprites.
 const offsets=new Float32Array(26);
+const ends=new Uint8Array(26);
+let bandCount=0;
 let waveTime,waveStrength;
 function updateWave(time,strength) {
   if(time===waveTime && strength===waveStrength) return;
   waveTime=time;
   waveStrength=strength;
   for(let i=0;i<78;i+=3) offsets[i/3]=Math.round(Math.sin(i*13+time*2.5)*i*strength)*.5;
+  if(strength===.022) {
+    bandCount=0;
+    for(let i=1;i<26;i++) {
+      if(offsets[i]!==offsets[i-1]) ends[bandCount++]=i*3;
+    }
+    ends[bandCount++]=78;
+  }
 }
 
 export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
@@ -69,13 +87,15 @@ export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
     ctx.scale(dir,-.53);
     ctx.globalAlpha*=scale*(terrain==='RUINS'?.58:.86);
     // Adjacent bands at the same offset share one draw without flattening waves.
-    let start=0,offset=0;
-    for(let i=3;i<=78;i+=3) {
-      const next=offsets[i/3];
-      if(i<78 && next===offset) continue;
-      ctx.drawImage(reflection,0,78-i,88,i-start,-anchor*fit+offset,-i*fit-height,88*fit,(i-start)*fit);
-      start=i;
-      offset=next;
+    const rows=visibleRows.get(art);
+    let start=0;
+    for(let k=0;k<bandCount;k++) {
+      const end=ends[k];
+      if(rows && 78-start<=rows.top) break;
+      if(!rows || 78-end<rows.bottom) {
+        ctx.drawImage(reflection,0,78-end,88,end-start,-anchor*fit+offsets[start/3],-end*fit-height,88*fit,(end-start)*fit);
+      }
+      start=end;
     }
     ctx.restore();
   }

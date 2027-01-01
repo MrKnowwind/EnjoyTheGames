@@ -1,11 +1,11 @@
-import {grounding,prepareGrounding} from './grounding.mjs?v=waves';
+import {grounding,prepareGrounding,registerReflection} from './grounding.mjs?v=1.4.0-bands';
 import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pack-art.mjs?v=1.4.0'
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.4.0-warm';
+import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.4.0-bands';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
-import {makeWardEffects} from './ward-effects.mjs?v=1.4.0-arcs';
+import {makeWardEffects} from './ward-effects.mjs?v=1.4.0-bands';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
@@ -110,6 +110,7 @@ const eventAttackPose=(side,art)=>art>=19||side===0&&art===17;
 
 function footing(frame) {
   const data=frame.getContext('2d').getImageData(0,0,CELL,CELL).data;
+  registerReflection(frame,data);
   const columns=new Uint8Array(CELL);
   let count=0;
   for(let y=ANCHOR_Y-8;y<ANCHOR_Y;y++) {

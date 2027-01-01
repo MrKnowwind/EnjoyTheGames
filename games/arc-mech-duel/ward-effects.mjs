@@ -350,6 +350,28 @@ export function makeWardEffects(ctx, reduced) {
     });
     return tile;
   }
+  // Reuse the same scanline widths, keeping fractional placement for translucent glass.
+  let glass;
+  function runeGlass(x,y,w,h) {
+    const width=Math.round(w*2),height=Math.round(h*2);
+    if(glass?.width!==width || glass.height!==height) {
+      const rows=[];
+      for(let j=-height;j<=height;j++) {
+        const end=Math.round(width*Math.sqrt(1-(j/height)**2));
+        rows.push({dy:j*.5,end:end*.5,split:Math.round(end*.78)*.5});
+      }
+      glass={width,height,rows};
+    }
+    for(const {dy,end,split} of glass.rows) {
+      ctx.fillStyle='#ac82e612';
+      ctx.fillRect(x-split,y+dy,split*2+.5,.5);
+      if(end===split) continue;
+      ctx.fillStyle='#ac82e638';
+      ctx.fillRect(x-end,y+dy,end-split,.5);
+      ctx.fillRect(x+split,y+dy,end-split,.5);
+    }
+  }
+
   let runeFront,largeRune,smallRune;
   // Reuse local arc coordinates. Snap only after adding the individual shield's center.
   const runeArcs=[];
@@ -404,8 +426,20 @@ export function makeWardEffects(ctx, reduced) {
         }
       }
       ctx.fillStyle=color;
-      for(let j=0;j<points.length;j+=2){
-        ctx.fillRect(Math.round((x+points[j])*2)/2,Math.round((y+points[j+1])*2)/2,.5,.5);
+      // Merge adjacent pixels only. Repeated pixels must retain their alpha buildup.
+      for(let j=0;j<points.length;) {
+        const px=Math.round((x+points[j])*2),py=Math.round((y+points[j+1])*2);
+        j+=2;
+        let dx=0,dy=0,n=1;
+        while(j<points.length) {
+          const tx=Math.round((x+points[j])*2)-px,ty=Math.round((y+points[j+1])*2)-py;
+          if(n===1) {
+            if(Math.abs(tx)+Math.abs(ty)!==1) break;
+            dx=tx; dy=ty;
+          } else if(tx!==dx*n || ty!==dy*n) break;
+          n++; j+=2;
+        }
+        ctx.fillRect((px+(dx<0?1-n:0))*.5,(py+(dy<0?1-n:0))*.5,dx?n*.5:.5,dy?n*.5:.5);
       }
     };
     for(const d of [-1,1])for(let i=-1;i<=1;i++){
@@ -429,9 +463,10 @@ export function makeWardEffects(ctx, reduced) {
     const phase=reduced()?0:time;
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
-    if (!back && art==='CLASSIC' && unit.side===1 && unit.barrier>0 &&
+    if (art==='CLASSIC' && unit.side===1 && unit.barrier>0 &&
         !unit.blockCharges && !unit.shieldDeploy && !unit.hidden && !reduced() && rx<20 && ry<20) {
-      drawRuneFront(x,cy,rx,ry,phase);
+      if(back) runeGlass(x,cy,Math.max(rx,ry*.89),ry);
+      else drawRuneFront(x,cy,rx,ry,phase);
       ctx.restore();
       return;
     }
