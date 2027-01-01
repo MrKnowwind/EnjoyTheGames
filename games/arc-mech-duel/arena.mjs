@@ -1,7 +1,8 @@
+import {grounding} from './grounding.mjs';
 import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pack-art.mjs?v=1.4.0'
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
-import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, grounding, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
+import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
 import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-impact2';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
 import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
@@ -348,8 +349,12 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
   }
   const effects=[],arrivals=[];
   const lights=[],glows=new Map();
-  let surface;
+  // Rewriting a canvas just drawn to the battlefield can force a synchronous flush.
+  // Reuse separate buffers within a frame. Wrapping bounds memory, not light count.
+  const lightBuffers=[];
+  let nextLightBuffer=0;
   function gatherLights(zones) {
+    nextLightBuffer=0;
     lights.length=0;
     if(reducedMotion.matches) return;
     for(const fx of effects){
@@ -381,11 +386,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       g.fillRect(0,0,tile.width,tile.height);
       glows.set(light.color,tile);
     }
-    if(!surface){
-      const tile=document.createElement('canvas');
-      tile.width=tile.height=CELL;
-      surface=tile.getContext('2d');
-    }
+    const slot=nextLightBuffer++ % 32;
+    const surface=lightBuffers[slot]??=makeCanvas(CELL,CELL).getContext('2d');
     surface.globalCompositeOperation='copy';
     surface.drawImage(art,0,0);
     surface.globalCompositeOperation='source-in';
@@ -598,11 +600,12 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     const drop=unit.talent==='GARGOYLE';
     const rising=drop&&unit.flightStage==='RISE';
     const leap=actionStages.get(unit.id);const vault=unit.hp>0&&leap?.kind==='DASH'&&!reduced;const progress=vault?flight(leap.age):1;const y=vault?leap.y+(leap.toY-leap.y)*progress:floorY(unit.y);
+    const formation=formationAt(unit);
+    if (march && formation===0) return;
     const pose=sprites.lookup(unit.side,unit.art);
     const bounds=pose.bounds;
     const fit=(unit.identity==='SLIME'&&unit.summoned ? .57 : 1)*characterHeights[unit.side][unit.art]/(bounds.bottom-bounds.top+1);
     const size=fit*60;
-    const formation=formationAt(unit);
     const gate=unit.side===0?-16:336;
     const x=vault?leap.x+(leap.toX-leap.x)*progress:formationX(unit,formation);
     const walking=(march||unit.moving)&&!reduced;
@@ -904,6 +907,12 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
   }
 
   // Ordinary depletion emits BLOCK only. Mines and prayer bursts have their own break cue.
+  // Build the index only on frames with targeted effects or linked units.
+  const unitsById=new Map();
+  function unitById(units,id) {
+    if (!unitsById.size) for (const unit of units) unitsById.set(unit.id,unit);
+    return unitsById.get(id);
+  }
   const magneticPorts=new Map();
   const depleted=new Set();
   function frontierEffect(fx,back,units) {
@@ -912,7 +921,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if(back) return true;
     // Current links use -1 for fixed nodes and -(id+2) for moving gyros.
     const moving=kind==='CURRENT' && fx.value<=-2;
-    const peer=moving && units.find(u=>u.id===-fx.value-2);
+    const peer=moving && unitById(units,-fx.value-2);
     if(moving && !peer?.hp) return true;
     const endpoint=peer&&magneticPorts.get(peer.id);
     const toX=endpoint?endpoint[0]:fx.toX, toY=endpoint?endpoint[1]+4:fx.toY;
@@ -985,7 +994,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,magneticPorts);return}if(frontierEffect(fx,back,units)) return;
     if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
-      const holder=units.find(unit=>unit.id===fx.actorId);
+      const holder=unitById(units,fx.actorId);
       const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
       fx.depleted=!!holder && !depleted.has(holder.id) && fx.talent!=='BLOOD_SWORD' && fx.talent!=='PRAYER' &&
         (charged?holder.blockCharges===0:holder.barrier===0);
@@ -993,14 +1002,14 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     if (fx.kind==='ARM') {
       if(back) return;
-      const vehicle=units.find(unit=>unit.id===fx.actorId);
+      const vehicle=unitById(units,fx.actorId);
       if(!vehicle?.fuse || vehicle.hp<=0) return;
       fx.x=vehicle.x;
       fx.y=floorY(vehicle.y);
     }
     if (fx.kind==='CAST' && reserveCue(fx.kind,fx.talent)) {
       if(back) return;
-      const caster=units.find(unit=>unit.id===fx.actorId);
+      const caster=unitById(units,fx.actorId);
       if(!caster?.recruitPose || caster.hp<=0) return;
       fx.x=caster.x;
       fx.y=floorY(caster.y);
@@ -1015,7 +1024,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     if (warden.effect(fx,back,reducedMotion.matches)) return;
     if (back && fx.kind==='BLOOD_STEP') {
-      const unit=units.find(unit=>unit.id===fx.actorId);
+      const unit=unitById(units,fx.actorId);
       const dx=fx.toX-fx.x, dy=fx.toY-fx.y;
       if (unit && fx.age<=fx.value/1000+.06) {
         const reached=((unit.x-fx.x)*dx+(floorY(unit.y)-fx.y)*dy)/(dx*dx+dy*dy);
@@ -1179,6 +1188,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       march=null; trauma=0; stop=0; impactCooldown=0;
     },
     draw(state, animationTime = state.time, hideUnits = false) {
+      unitsById.clear();
       magneticPorts.clear();meters.length=0;prepareTerrain(state.arena??'COURTYARD',state.weather==='ECLIPSE');
       const amount=reducedMotion.matches?0:trauma**2;
       const dx=Math.round(Math.sin(effectTime*109)*amount*4);
@@ -1205,7 +1215,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
           if (!repairer.nanoLinks?.length) continue;
           const startY=floorY(repairer.y)-13;const model=sprites.lookup(repairer.side,repairer.art);const linkedPose=reducedMotion.matches?null:machinePose(repairer,model,effects,animationTime,repairer.moving,repairer.distanceWalked);
           for (const id of repairer.nanoLinks) {
-            const ally=state.units.find(unit=>unit.id===id);
+            const ally=unitById(state.units,id);
             if (!ally || ally.hp<=0) continue;
             const endY=floorY(ally.y)-10;if(!reducedMotion.matches){mend(ctx,repairer,ally,animationTime,floorY(repairer.y),endY,linkedPose,characterHeights[repairer.side][repairer.art]/(model.bounds.bottom-model.bounds.top+1));continue}
             ctx.beginPath();
@@ -1269,7 +1279,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       if(!hideUnits&&!march)drawSpine(state.units);
       if (!hideUnits) for(const unit of packLayers(state.units,ctx,floorY,march,reducedMotion.matches).sort((a,b)=>a.y-b.y||(b.segment||0)-(a.segment||0))) {
         if(unit.segment){
-          const head=state.units.find(other=>other.id===unit.parentId);
+          const head=unitById(state.units,unit.parentId);
           if(!unit.hp||!head?.hp||march||unit.x < -24||unit.x > 344)continue;
           if(unit.segment===head.lastSegment&&head.tailX!=null)paintTail(ctx,head,unit,reducedMotion.matches);
         }
@@ -1315,8 +1325,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
           }
           ctx.fillStyle='#e8ffff';ctx.fillRect(10,-.5,Math.max(0,reach-10)*clamp01(1-head.timer/.42),1);
         }else if(head.markedId!=null){
-          const target=state.units.find(v=>v.id===head.markedId&&v.hp);
-          if(target){
+          const target=unitById(state.units,head.markedId);
+          if(target?.hp){
             ctx.translate(target.x,floorY(target.y)-17);
             for(let i=0;i<4;i++){
               ctx.rotate(Math.PI/2);

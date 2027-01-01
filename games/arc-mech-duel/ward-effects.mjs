@@ -335,6 +335,79 @@ export function makeWardEffects(ctx, reduced) {
     ctx.restore();
   }
 
+  // The rim is aligned to the pixel grid. Orbiting jewels and arcs must snap
+  // independently, or they shift by a pixel as the unit walks.
+  function runeJewel(rows) {
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=rows.length;
+    const brush=tile.getContext('2d');
+    const colors=['#382050','#704390','#ac82e6','#e1bdff','#fff6ff'];
+    rows.forEach((row,j)=>{
+      for(let i=0;i<row.length;i++)if(row[i]!=='.'){
+        brush.fillStyle=colors[row[i]];
+        brush.fillRect(i,j,1,1);
+      }
+    });
+    return tile;
+  }
+  let runeFront,largeRune,smallRune;
+  function drawRuneFront(x,y,rx,ry,time) {
+    const w=Math.max(rx,ry*.89);
+    const width=Math.round(w*2), height=Math.round(ry*2);
+    if (!runeFront) {
+      largeRune=runeJewel(['...0...','..030..','.03420.','0344210','.02310.','..010..','...0...']);
+      smallRune=runeJewel(['.3.','343','.2.']);
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=96;
+      const brush=tile.getContext('2d');
+      brush.translate(48,48);
+      brush.globalAlpha=.89;
+      runeFront={tile,brush};
+    }
+    const {tile,brush}=runeFront;
+    if (runeFront.time!==time || runeFront.width!==width || runeFront.height!==height) {
+      brush.clearRect(-48,-48,96,96);
+      let previous=0;
+      const dot=(x,y,color)=>{brush.fillStyle=color;brush.fillRect(x,y,1,1)};
+      for(let j=-height;j<=height;j++){
+        const u=j/height,end=Math.round(width*Math.sqrt(1-u*u));
+        for(const d of [-1,1]){
+          const sweep=Math.cos(time*2.1+u*4+d*1.3);
+          for(let k=Math.min(previous,end)+1;k<Math.max(previous,end);k++){
+            const row=end>previous?j-1:j;
+            dot(d*k,row,'#e1bdff');
+            dot(d*k,row-Math.sign(u),'#ac82e6ab');
+          }
+          dot(d*end,j,sweep>.6?'#fff6ff':'#e1bdff');
+          dot(d*(end-1),j,'#ac82e6ae');
+          if(Math.abs(u)<.86 && sweep>.28)dot(d*(end-3),j,'#e1bdffbd');
+        }
+        previous=end;
+      }
+      Object.assign(runeFront,{time,width,height});
+    }
+    ctx.globalAlpha=1;
+    ctx.drawImage(tile,Math.round(x*2)/2-24,Math.round(y*2)/2-24,48,48);
+    ctx.globalAlpha=.89;
+    const arc=(a,b,start,end,color)=>{
+      const steps=Math.ceil(Math.max(a,b)*(end-start)*2.2);
+      ctx.fillStyle=color;
+      for(let j=0;j<=steps;j++){
+        const angle=start+j*(end-start)/steps;
+        ctx.fillRect(Math.round((x+a*Math.cos(angle))*2)/2,Math.round((y+b*Math.sin(angle))*2)/2,.5,.5);
+      }
+    };
+    for(const d of [-1,1])for(let i=-1;i<=1;i++){
+      const angle=(d>0?0:PI)+time*.38+i*PI/3;
+      arc(w-1.6,ry-1.6,angle-.34,angle+.34,'#ac82e6cc');
+      const jewel=i===0?largeRune:smallRune;
+      const cx=Math.round((x+w*Math.cos(angle))*2),cy=Math.round((y+ry*Math.sin(angle))*2);
+      ctx.drawImage(jewel,(cx-(jewel.width>>1))/2,(cy-(jewel.height>>1))/2,jewel.width/2,jewel.height/2);
+    }
+    arc(w-2.5,ry-2.5,3.65,4.24,'#fff6ffa8');
+    arc(w-3.5,ry-3.5,3.83,4.07,'#fff6ff91');
+  }
+
   function drawShield(unit,x,y,top,width,size,back,time) {
     const art=unit.shieldArt;
     const p=1-unit.shieldDeploy;
@@ -345,6 +418,12 @@ export function makeWardEffects(ctx, reduced) {
     const phase=reduced()?0:time;
     ctx.save();
     ctx.globalAlpha=unit.hidden?.48:.89;
+    if (!back && art==='CLASSIC' && unit.side===1 && unit.barrier>0 &&
+        !unit.blockCharges && !unit.shieldDeploy && !unit.hidden && !reduced() && rx<20 && ry<20) {
+      drawRuneFront(x,cy,rx,ry,phase);
+      ctx.restore();
+      return;
+    }
     if(unit.barrier>0&&(art==='DAWN'||art==='EXECUTE')){
       dawnWard(unit,x,cy,rx,ry,back,phase);
       ctx.restore();return;

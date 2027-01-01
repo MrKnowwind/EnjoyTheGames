@@ -1931,6 +1931,9 @@ function step(now) {
     paint();
     maybeShowTutorial();
     renderTutorial();
+    // paint() already drew the settled formation for this frame.
+    queue();
+    return;
   }
   if (state.phase==='SCOUT') {
     arena.draw(state,now/1000);

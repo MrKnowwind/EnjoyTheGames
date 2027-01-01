@@ -1255,20 +1255,33 @@ export function makeCombatEffects(ctx,motion) {
     closeArena(ctx,ring,reduced()?0:time,floorY(17),floorY(17+65*ring),floorY(147-65*ring));
   }
 
+  // The gate glow varies only horizontally. Rasterize each side once so the
+  // first march doesn't compile new gradient shaders as width and alpha change.
+  const gateLights=[];
+  function gateLight(side,tone) {
+    if (gateLights[side]) return gateLights[side];
+    const strip=document.createElement('canvas');
+    strip.width=512;
+    strip.height=1;
+    const brush=strip.getContext('2d',{willReadFrequently:true});
+    const light=brush.createLinearGradient(side?strip.width:0,0,side?0:strip.width,0);
+    light.addColorStop(0,tone+'ba');
+    light.addColorStop(.22,tone+'65');
+    light.addColorStop(1,tone+'00');
+    brush.fillStyle=light;
+    brush.fillRect(0,0,strip.width,1);
+    gateLights[side]=strip;
+    return strip;
+  }
   function drawGate(progress,outgoing) {
     const strength=out(progress/.20)*(1-out((progress-.54)/.46));
     const width=outgoing?32+42*out(progress):26+57*out(progress/.64);
     for(const side of [0,1]) {
       const x=side===0?0:320;
       const tone=side===0?'#92dde8':'#ebacb7';
-      const light=ctx.createLinearGradient(x,0,x+(side===0?width:-width),0);
-      light.addColorStop(0,tone+'ba');
-      light.addColorStop(.22,tone+'65');
-      light.addColorStop(1,tone+'00');
       ctx.save();
       ctx.globalAlpha=strength;
-      ctx.fillStyle=light;
-      ctx.fillRect(side===0?0:320-width,0,width,156);
+      ctx.drawImage(gateLight(side,tone),side===0?0:320-width,0,width,156);
       const direction=side===0?1:-1;
       for (let row=0;row<5;row++) {
         const y=57+row*19;
