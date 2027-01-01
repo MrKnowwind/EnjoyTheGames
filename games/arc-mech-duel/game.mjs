@@ -4,7 +4,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.4.0-bonus';
-import { loadSprites, makeArena } from './arena.mjs?v=1.4.0-clock';
+import { loadSprites, makeArena } from './arena.mjs?v=1.4.0-atlas';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.3.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';

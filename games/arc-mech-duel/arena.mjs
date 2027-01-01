@@ -3,7 +3,7 @@ import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pa
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.4.0-bands';
+import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.4.0-atlas';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
 import {makeWardEffects} from './ward-effects.mjs?v=1.4.0-bands';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
@@ -400,7 +400,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.restore();
   }
   const hitMasks=new WeakMap();
-  function flashPose(art,anchor,fit,opacity){
+  function hitMask(art){
     let mask=hitMasks.get(art);
     if(!mask){
       mask=document.createElement('canvas');
@@ -415,6 +415,10 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       g.fillRect(0,0,CELL,CELL);
       hitMasks.set(art,mask);
     }
+    return mask;
+  }
+  function flashPose(art,anchor,fit,opacity){
+    const mask=hitMask(art);
     ctx.save();
     ctx.filter='none';
     ctx.globalAlpha*=opacity;
@@ -1189,27 +1193,69 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
   }
 
   let warmJob=null;
-  function warmBattle(state) {
-    if(warmJob!==null || typeof requestIdleCallback!=='function') return;
-    const frames=new Set();
+  function* warmFrames(state) {
+    const terrain=state.arena??'COURTYARD',dark=state.weather==='ECLIPSE';
+    const models=new Map();
     for(const unit of state.units) {
       if(unit.side===2 || unit.pickup || unit.treasure || unit.segment || !(unit.art<32)) continue;
-      const pose=sprites.lookup(unit.side,unit.art);
-      frames.add(pose.impact);
-      for(const frame of pose.walk) frames.add(frame);
+      models.set(sprites.lookup(unit.side,unit.art),unit);
     }
-    const terrain=state.arena??'COURTYARD';
-    const pending=frames.values();
-    function prepare(deadline) {
-      // Leave room for input and drawing, even on long idle periods.
-      for(let i=0;i<4 && deadline.timeRemaining()>2;i++) {
-        const frame=pending.next();
-        if(!frame.done) prepareGrounding(frame.value,terrain,state.weather==='ECLIPSE');
-        else if(!visuals.warmNext()) { warmJob=null; return; }
+    for(const [pose] of models) {
+      prepareGrounding(pose.impact,terrain,dark);
+      yield;
+      hitMask(pose.ready);
+      yield;
+    }
+    if(!reducedMotion.matches) yield* warmPoses(models,terrain,dark);
+    yield* visuals.warmEffects(state.units);
+    if(reducedMotion.matches) return;
+    for(const [pose,unit] of models) {
+      if(unit.identity==='CAPACITOR'||(unit.side===0&&unit.art===1)) continue;
+      // Some models composite their walking pose from the base sprite and the stride.
+      for(let i=0;i<pose.walk.length;i++) {
+        const pace=i*pose.gait/pose.walk.length;
+        const frame=batchPose(unit,pose,pose.walk[i],[],i/16,true,pace,[]);
+        prepareGrounding(frame,terrain,dark);
+        yield;
       }
-      warmJob=requestIdleCallback(prepare);
     }
-    warmJob=requestIdleCallback(prepare);
+  }
+
+  function* warmPoses(models,terrain,dark) {
+    // Populate the actual pose cache for the two most frequent cold-start misses.
+    // Use a local event, never emit a combat cue or mutate battle state.
+    for(const attack of [false,true]) for(const [pose,unit] of models) {
+      const core=unit.identity==='CAPACITOR';
+      if(!core && !(unit.side===0 && unit.art===1)) continue;
+      const cast={actorId:unit.id,kind:core?'CURRENT':'ARROW',talent:unit.talent,
+        age:core ? .1 : 0,duration:.2};
+      const events=attack?[cast]:[];
+      for(let i=0;i<16;i++) {
+        const frame=batchPose(unit,pose,pose.ready,events,i/16,true,0,[]);
+        prepareGrounding(frame,terrain,dark);
+        yield;
+      }
+    }
+  }
+
+  function warmBattle(state) {
+    if(warmJob!==null) return;
+    const jobs=warmFrames(state);
+    // Busy scout animations can leave Chrome without a single idle callback.
+    function schedule() {
+      warmJob=typeof requestIdleCallback==='function'
+        ?requestIdleCallback(prepare,{timeout:32}) : setTimeout(prepare,32);
+    }
+    function prepare(deadline) {
+      const timedOut=!deadline || deadline.didTimeout;
+      if(march && timedOut) { schedule(); return; }
+      const until=performance.now()+1.2;
+      for(let i=0;i<5 && (timedOut || deadline.timeRemaining()>2) && performance.now()<until;i++) {
+        if(jobs.next().done) { warmJob=null; return; }
+      }
+      schedule();
+    }
+    schedule();
   }
   return {
     warmBattle,
@@ -1249,7 +1295,11 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
     },
     clear(){
-      if(warmJob!==null) { cancelIdleCallback(warmJob); warmJob=null; }
+      if(warmJob!==null) {
+        if(typeof requestIdleCallback==='function') cancelIdleCallback(warmJob);
+        else clearTimeout(warmJob);
+        warmJob=null;
+      }
       meterPool.length=meters.length=channeling.length=0;
       lastDescent.clear();
       footprints.clear();

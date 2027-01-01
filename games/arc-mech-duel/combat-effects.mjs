@@ -3,7 +3,7 @@ import {wardImpact, guardHit} from './visuals.mjs?v=1.2.4';
 import {paintBadges} from './status-icons.mjs?v=1.4.0-bonus';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
-import {makePixelEffects} from './pixel-effects.mjs?v=pixel-warm';
+import {makePixelEffects} from './pixel-effects.mjs?v=pixel-atlas';
 
 const TAU = Math.PI*2;
 const clamp = n => Math.max(0,Math.min(1,n));
@@ -106,7 +106,7 @@ export function makeCombatEffects(ctx,motion) {
     ctx.save(); ctx.translate(Math.round(x),Math.round(y));
     if (angle) ctx.rotate(Math.round(angle*8/Math.PI)*Math.PI/8);
     if (flip) ctx.scale(-1,1);
-    ctx.drawImage(pixels.frame(name,reduced()?.50:framePhase),-Math.floor(w/2),-Math.floor(h/2),w,h);
+    pixels.draw(ctx,name,reduced()?.50:framePhase,-Math.floor(w/2),-Math.floor(h/2),w,h);
     ctx.restore();
   }
   function burst(name,x,y,size,color,angle=0,flip=false) {
@@ -638,10 +638,25 @@ export function makeCombatEffects(ctx,motion) {
       const a=i<2?cut+i*Math.PI:angle+Math.PI+(i%2?1:-1)*(.5+.18*Math.sin(seed+i)+(i>=4?.52:0));
       const len=reach*(i===0?1:i===1?.56:.58+.24*Math.cos(seed+i));
       const dx=Math.cos(a),dy=Math.sin(a);
-      for(let k=Math.ceil(len*2);k>=0;k--){
+      // Merge only adjacent one-pixel tips. The overlapping translucent core keeps its draw order.
+      let k=Math.ceil(len*2);
+      ctx.fillStyle=ink;
+      while(k*.5/len>=.82) {
+        const x0=Math.round(dx*k),y0=Math.round(dy*k);
+        let x1=x0,y1=y0;
+        k--;
+        while(k*.5/len>=.82) {
+          const x2=Math.round(dx*k),y2=Math.round(dy*k);
+          if(Math.abs(x2-x1)+Math.abs(y2-y1)!==1 || (x2!==x0 && y2!==y0)) break;
+          x1=x2; y1=y2; k--;
+        }
+        ctx.fillRect(cx+(Math.min(x0,x1)-1)*.5,cy+(Math.min(y0,y1)-1)*.5,
+          (Math.abs(x1-x0)+1)*.5,(Math.abs(y1-y0)+1)*.5);
+      }
+      for(;k>=0;k--){
         const d=k*.5, u=d/len;
         const px=cx+Math.round(dx*k)*.5,py=cy+Math.round(dy*k)*.5;
-        const w=u<.24?2:u<.56?1.5:u<.82?1:.5;
+        const w=u<.24?2:u<.56?1.5:1;
         ctx.fillStyle=ink;
         ctx.fillRect(px-.5,py-.5,w,w);
         if(u<.72){
@@ -655,16 +670,21 @@ export function makeCombatEffects(ctx,motion) {
   }
 
   // The three columns of a block flash often stay on the same pixel for many rows.
+  const columnBlocks=new Set(['CLASSIC','PRAYER','PHASE_GUARD','RIME_GUARD','BUCKSHOT','WARD']);
   const blockColors=[['#e5ffff','#68e7ee','#348fa7'],['#fff6ff','#e1bdff','#ac82e6']];
+  const goldBlock=['#ffffd9','#ffdc89','#eb9f54'],iceBlock=['#ffffff','#bbf6ff','#6fc4ef'];
   function blockFlash(fx,t,dir) {
-    const colors=blockColors[fx.side],q=1-(1-t)**3;
+    const frost=fx.talent==='RIME_GUARD';
+    const gold=fx.talent==='PRAYER'||fx.talent==='BUCKSHOT';
+    const colors=frost?iceBlock:gold?goldBlock:blockColors[fx.side];
+    const q=1-(1-t)**3;
     const x=fx.x+dir*13,y=fx.y-13,r=2*(3+8*q),limit=Math.round(r);
     ctx.save();
     ctx.globalAlpha*=Math.min(1,(1-t)*2);
     let start=-limit,last;
     for(let j=-limit;j<=limit+1;j++) {
       const u=j/r;
-      const col=Math.round((x+dir*((fx.side?-4*u*u:0)+2*q))*2);
+      const col=Math.round((x+dir*((fx.side&&!frost?-4*u*u:0)+2*q))*2);
       if(j>start && (col!==last || j>limit)) {
         for(let k=0;k<3;k++) {
           ctx.fillStyle=colors[k];
@@ -724,7 +744,7 @@ export function makeCombatEffects(ctx,motion) {
         break;
       }
       case 'BLOCK': {if(!reduced()&&(talent==='ROSE_GUARD'||talent==='LASER_BLADE')){wardImpact(ctx,fx,t,direction);break}
-        if(!reduced() && talent==='CLASSIC' && !fx.depleted && blockColors[side]) {
+        if(!reduced() && !fx.depleted && blockColors[side] && columnBlocks.has(talent)) {
           blockFlash(fx,t,direction);
           break;
         }
@@ -1341,5 +1361,15 @@ export function makeCombatEffects(ctx,motion) {
     }
     paintBadges(ctx,unit,x,y-size-(unit.fuse>0?14:3));
   }
-  return {warmNext:pixels.warmNext,drawEffect,drawZone,drawRing,drawGate,drawStatus};
+  function warmEffects(units) {
+    const names=new Set(['impact','holy','eclipse']);
+    for(const unit of units) {
+      const art=(skills[unit.talent]??skills[unit.identity])?.[1];
+      if(art) names.add(art);
+    }
+    names.add('flame');
+    names.add('debris');
+    return pixels.warm(names);
+  }
+  return {warmEffects,drawEffect,drawZone,drawRing,drawGate,drawStatus};
 }

@@ -50,9 +50,16 @@ function raster(ctx) {
     }
   }
   function shape(test) {
-    for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) {
-      const tone=test(x,y);
-      if(tone){ctx.fillStyle=tone;ctx.fillRect(x,y,1,1);}
+    // Draw each horizontal run of matching pixels in one operation.
+    for(let y=0;y<SIZE;y++) {
+      let start=0,tone;
+      for(let x=0;x<=SIZE;x++) {
+        const next=x<SIZE?test(x,y):null;
+        if(next===tone) continue;
+        if(tone){ctx.fillStyle=tone;ctx.fillRect(start,y,x-start,1);}
+        start=x;
+        tone=next;
+      }
     }
   }
   return {box,ray,polygon,shape};
@@ -203,26 +210,40 @@ function geometry(brush,p,c,type) {
 }
 
 export function makePixelEffects() {
-  const cache=new Map();
-  function frame(name,phase) {
-    const step=Math.round(clamp(phase)*(FRAMES-1));
-    let frames=cache.get(name);
-    if(!frames) cache.set(name,frames=[]);
-    let image=frames[step];
-    if(!image) {
-      image=document.createElement('canvas');
-      image.width=SIZE; image.height=SIZE;
-      geometry(raster(image.getContext('2d')),step/(FRAMES-1),ink[tones[name]??'gold'],name);
-      frames[step]=image;
+  const sheets=new Map();
+  // Nine frames per effect, with a transparent gutter around each cell.
+  const stride=SIZE+2;
+  function frame(name,step) {
+    let sheet=sheets.get(name);
+    if(!sheet) {
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=128;
+      const ctx=canvas.getContext('2d');
+      sheet={canvas,ctx,brush:raster(ctx),frames:[]};
+      sheets.set(name,sheet);
     }
-    return image;
+    if(sheet.frames[step]) return sheet.frames[step];
+    const {canvas,ctx,brush}=sheet;
+    const x=1+step%3*stride,y=1+Math.floor(step/3)*stride;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.beginPath();
+    ctx.rect(0,0,SIZE,SIZE);
+    ctx.clip();
+    geometry(brush,step/(FRAMES-1),ink[tones[name]??'gold'],name);
+    ctx.restore();
+    return sheet.frames[step]={canvas,x,y};
   }
-  const common=['impact','flame','debris'];
-  let next=0;
-  function warmNext() {
-    if(next>=common.length*FRAMES) return false;
-    frame(common[Math.floor(next/FRAMES)],(next%FRAMES)/(FRAMES-1));
-    return ++next<common.length*FRAMES;
+  function draw(ctx,name,phase,x,y,w,h) {
+    const cell=frame(name,Math.round(clamp(phase)*(FRAMES-1)));
+    ctx.drawImage(cell.canvas,cell.x,cell.y,SIZE,SIZE,x,y,w,h);
   }
-  return {frame,warmNext};
+  function* warm(names) {
+    for(const name of names) for(let i=0;i<FRAMES;i++) {
+      if(sheets.get(name)?.frames[i]) continue;
+      frame(name,i);
+      yield;
+    }
+  }
+  return {draw,warm};
 }
