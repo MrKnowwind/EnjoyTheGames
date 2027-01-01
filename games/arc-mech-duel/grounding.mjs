@@ -1,5 +1,3 @@
-import {grounding as originalGrounding} from './visuals.mjs?v=1.2.4';
-
 /* Sprite shadows and waterline reflections. Source frames are immutable. */
 const surfaces=new WeakMap();
 
@@ -29,11 +27,22 @@ function reflectionOf(art) {
   return tile;
 }
 
+export function prepareGrounding(art,terrain) {
+  const surface=surfaces.get(art)??makeSurface(art);
+  if(terrain!=='FOG' && terrain!=='MINES') surface.reflection??=reflectionOf(art);
+}
+
+// Every reflection in a frame follows the same wave, even for mirrored sprites.
+const offsets=new Float32Array(26);
+let waveTime,waveStrength;
+function updateWave(time,strength) {
+  if(time===waveTime && strength===waveStrength) return;
+  waveTime=time;
+  waveStrength=strength;
+  for(let i=0;i<78;i+=3) offsets[i/3]=Math.round(Math.sin(i*13+time*2.5)*i*strength)*.5;
+}
+
 export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
-  // Keep the stronger water reflections at full precision. Mines have no reflection.
-  if(terrain==='FOG' || terrain==='MINES') {
-    return originalGrounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain);
-  }
   const surface=surfaces.get(art)??makeSurface(art);
   const scale=Math.max(.28,1-height/34);
   ctx.save();
@@ -43,7 +52,18 @@ export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
   ctx.transform(dir,0,(160-x)*.0035,-.31*scale,0,0);
   ctx.drawImage(surface.shadow,-anchor*fit,-78*fit,88*fit,88*fit);
   ctx.restore();
-  if(height<9) {
+  if(height<9 && terrain==='FOG') {
+    updateWave(time,.046);
+    ctx.save();
+    ctx.scale(dir,-.66);
+    const alpha=ctx.globalAlpha;
+    for(let i=0;i<78;i+=3) {
+      ctx.globalAlpha=alpha*(.49-i*.0043)*scale*(i%12===0?.69:1);
+      ctx.drawImage(art,0,75-i,88,3,-anchor*fit+offsets[i/3],-(i+3)*fit-height,88*fit,3*fit);
+    }
+    ctx.restore();
+  } else if(height<9 && terrain!=='MINES') {
+    updateWave(time,.022);
     const reflection=surface.reflection??=reflectionOf(art);
     ctx.save();
     ctx.scale(dir,-.53);
@@ -51,7 +71,7 @@ export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
     // Adjacent bands at the same offset share one draw without flattening waves.
     let start=0,offset=0;
     for(let i=3;i<=78;i+=3) {
-      const next=Math.round(Math.sin(i*13+time*2.5)*i*.022)*.5;
+      const next=offsets[i/3];
       if(i<78 && next===offset) continue;
       ctx.drawImage(reflection,0,78-i,88,i-start,-anchor*fit+offset,-i*fit-height,88*fit,(i-start)*fit);
       start=i;

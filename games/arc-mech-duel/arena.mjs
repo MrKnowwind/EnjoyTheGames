@@ -1,16 +1,16 @@
-import {grounding} from './grounding.mjs';
+import {grounding,prepareGrounding} from './grounding.mjs?v=waves';
 import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pack-art.mjs?v=1.4.0'
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
 import {induction, shine, ribbon, socket, spellLight, follow, matchImpact, floorLight, drawNode, nodeLink, ports, mend, budOffset, isBeast, isWild, machinePose, isMachine, hasRobe, batchPose, customFall, frameCity, edge, venomMist, stride, trail, night, sky, flight, balance, stance, echo, detail, eventLight, region, air, foreground, prism, tenth} from './visuals.mjs?v=1.2.4';
-import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.3.12-impact2';
+import {effectDuration, floorY, impactMaterial, makeCombatEffects} from './combat-effects.mjs?v=1.4.0-warm';
 import {measureSprite, spriteMotion} from './sprite-motion.mjs?v=1.3.11';
-import {makeWardEffects} from './ward-effects.mjs?v=1.3.11';
+import {makeWardEffects} from './ward-effects.mjs?v=1.4.0-arcs';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
 import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.3.12-rings';
-import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.3.12-air';
+import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.4.0-bonus';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.2.4';
 import {makeWardenEffects} from './warden-effects.mjs?v=1.3.12-rings';
 import {paintChest,paintChestLoot,paintPickup,paintSupplyBurst,paintSupplyBoost} from './treasure-effects.mjs?v=1.3.11-emporium';
@@ -443,7 +443,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.drawImage(mask.tile,-anchor*fit,-ANCHOR_Y*fit,mask.tile.width*fit,CELL*fit);
     ctx.restore();
   }
-  const healthLayouts=new Map(),meters=[];
+  const healthLayouts=new Map(),meters=[],meterPool=[],channeling=[];
   const stages=new Map();
   const swordEchoes=new Map();
   const rollStops=new Map();
@@ -856,8 +856,11 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
       const boss=unit.tier===2;
       const hasEnergy=unit.charge!=='NONE'||unit.coreTalent;
-      meters.push({unit,x,y,boss,hasEnergy,summoned:unit.summoned,
-        height:(unit.blockCharges>0?7:hasEnergy?5:3)+(boss?1:0)});
+      const bar=meterPool[meters.length]??={};
+      bar.unit=unit; bar.x=x; bar.y=y; bar.boss=boss;
+      bar.hasEnergy=hasEnergy; bar.summoned=unit.summoned;
+      bar.height=(unit.blockCharges>0?7:hasEnergy?5:3)+(boss?1:0);
+      meters.push(bar);
       visuals.drawStatus(unit,x,y,size,effectTime);
     }
   }
@@ -883,8 +886,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     if (!healthLayouts.has(layoutKey)) healthLayouts.set(layoutKey,healthSegments(unit.maxHp,boss,width));
     for (const cell of healthLayouts.get(layoutKey)) {
       const left=origin+cell.x;
-      meterRect(left,row,cell.width,healthHeight,'#573b51');
       const proportion=clamp01((hp-cell.start)/cell.maxHp);
+      if(proportion<1) meterRect(left,row,cell.width,healthHeight,'#573b51');
       if(proportion>0) meterRect(left,row,cell.width*proportion,healthHeight,healthTone);
     }
     if (unit.barrier>0) {
@@ -983,6 +986,66 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.restore();
     return true;
   }
+  // Capacitor arcs flicker at 30 Hz. Reuse the same geometry for all three
+  // stroke widths and until either the endpoints or the flicker tick change.
+  const arcs=new WeakMap();
+  const arcLights=[];
+  function arcGlow(index,x,y,radius,color,opacity) {
+    if(!arcLights[index]){
+      const light=ctx.createRadialGradient(0,0,0,0,0,radius);
+      light.addColorStop(0,color);
+      light.addColorStop(.37,color+'50');
+      light.addColorStop(1,color+'00');
+      arcLights[index]=light;
+    }
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha*=opacity;
+    ctx.fillStyle=arcLights[index];
+    ctx.fillRect(-radius,-radius,2*radius,2*radius);
+    ctx.restore();
+  }
+  function paintCurrent(fx) {
+    const link=fx.value<0,absorb=fx.duration>.30 && fx.value===0;
+    const y=fx.y-(link||absorb?4:orbHeight);
+    const dx=fx.toX-fx.x,dy=fx.toY-(link?4:absorb?orbHeight:10)-y;
+    const length=Math.hypot(dx,dy),tick=Math.floor(fx.age*30);
+    const n=Math.max(4,Math.ceil(length/4));
+    let arc=arcs.get(fx);
+    if(!arc || arc.tick!==tick || arc.length!==length) {
+      const path=new Path2D(),branches=new Path2D(),tips=new Path2D();
+      const heights=new Float64Array(n+1);
+      for(let i=0;i<=n;i++) {
+        const u=i*length/n;
+        const v=(link?1.5:3)*(Math.sin(2.47*i+tick*7)+.53*Math.cos(i*4.2-tick))*Math.sin(Math.PI*i/n);
+        heights[i]=v;
+        path.lineTo(u,v);
+        if(i<n && i%4===1){
+          const jump=Math.sin(tick*23+i)*4;
+          branches.moveTo(u,v);branches.lineTo(u+2,v+jump);
+          tips.moveTo(u+2,v+jump);tips.lineTo(u+5,v+jump*.75);
+        }
+      }
+      arc={tick,length,path,branches,tips,heights};
+      arcs.set(fx,arc);
+    }
+    const p=clamp01(fx.age/fx.duration);
+    ctx.save();
+    ctx.translate(fx.x,y);
+    ctx.rotate(Math.atan2(dy,dx));
+    ctx.globalAlpha*=clamp01((1-p)*3)*(link?.68:1);
+    ctx.strokeStyle='#3898ff';ctx.lineWidth=.5;ctx.stroke(arc.branches);
+    ctx.strokeStyle='#5fe9ff';ctx.lineWidth=.35;ctx.stroke(arc.tips);
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#2b56e952';ctx.lineWidth=fx.value===1?4:2.2;ctx.stroke(arc.path);
+    ctx.strokeStyle='#368bff';ctx.lineWidth=fx.value===1?1.9:1.1;ctx.stroke(arc.path);
+    ctx.strokeStyle='#b7fcff';ctx.lineWidth=fx.value===1?.81:.51;ctx.stroke(arc.path);
+    const j=Math.floor(p*n);
+    arcGlow(0,j*length/n,arc.heights[j],7,'#53aaff',.9);
+    arcGlow(1,length,0,8,'#8cafff',.65);
+    ctx.restore();
+  }
   function paintEffect(fx,back,units) {
     if(bloodFx(ctx,fx,back,reducedMotion.matches))return;
     bossEffect(ctx,fx,back,units,reducedMotion.matches);
@@ -992,7 +1055,12 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       galeCut(ctx,fx,back);
       return;
     }
-    if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,magneticPorts);return}if(frontierEffect(fx,back,units)) return;
+    if(!reducedMotion.matches && fx.kind==='CURRENT' && fx.talent==='CAPACITOR' && fx.value>=-1 && !fx.radius) {
+      if(!back) paintCurrent(fx);
+      return;
+    }
+    if(induction(ctx,fx,back,shine,ribbon,reducedMotion.matches))return;
+    if(!reducedMotion.matches&&edge(ctx,fx,back,units))return;if(!reducedMotion.matches&&fx.kind==='CURRENT'&&fx.talent==='GYRO'&&fx.value<0&&!fx.radius){if(!back)nodeLink(ctx,fx,effects,units,magneticPorts);return}if(frontierEffect(fx,back,units)) return;
     if(!back && fx.kind==='BLOCK' && fx.depleted===undefined) {
       const holder=unitById(units,fx.actorId);
       const charged=fx.talent==='PHASE_GUARD'||fx.talent==='MISSILE_SALVO';
@@ -1139,7 +1207,31 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     return gate+(unit.x-gate)*formation;
   }
 
+  let warmJob=null;
+  function warmBattle(state) {
+    if(warmJob!==null || typeof requestIdleCallback!=='function') return;
+    const frames=new Set();
+    for(const unit of state.units) {
+      if(unit.side===2 || unit.pickup || unit.treasure || unit.segment || !(unit.art<32)) continue;
+      const pose=sprites.lookup(unit.side,unit.art);
+      frames.add(pose.impact);
+      for(const frame of pose.walk) frames.add(frame);
+    }
+    const terrain=state.arena??'COURTYARD';
+    const pending=frames.values();
+    function prepare(deadline) {
+      // Leave room for input and drawing, even on long idle periods.
+      for(let i=0;i<4 && deadline.timeRemaining()>2;i++) {
+        const frame=pending.next();
+        if(!frame.done) prepareGrounding(frame.value,terrain);
+        else if(!visuals.warmNext()) { warmJob=null; return; }
+      }
+      warmJob=requestIdleCallback(prepare);
+    }
+    warmJob=requestIdleCallback(prepare);
+  }
   return {
+    warmBattle,
     emit,
     get casts() { return castQueues.flatMap(queue=>queue.visible); },
     marchIn(){ if (!reducedMotion.matches) march={out:false,elapsed:0,duration:.79}; },
@@ -1175,6 +1267,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       }
     },
     clear(){
+      if(warmJob!==null) { cancelIdleCallback(warmJob); warmJob=null; }
+      meterPool.length=meters.length=channeling.length=0;
       lastDescent.clear();
       footprints.clear();
       ripples.length=0;
@@ -1258,7 +1352,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
           threats.drawWarning({shape:'CIRCLE',toX:fx.toX,toY:fx.worldToY,radius:19,side:fx.side,
             progress:clamp01(fx.age/fx.duration),quiet:true});
         }
-        const channeling=state.units.filter(unit=>unit.praying&&unit.hp>0);
+        channeling.length=0;
+        for(const unit of state.units) if(unit.praying&&unit.hp>0) channeling.push(unit);
         for (const [index,unit] of channeling.entries()) {
           const overlap=channeling.some((other,i)=>i<index && Math.hypot(unit.x-other.x,unit.y-other.y)<35);
           wards.drawPrayer(unit.x,floorY(unit.y),unit.prayerLeft,animationTime,overlap);

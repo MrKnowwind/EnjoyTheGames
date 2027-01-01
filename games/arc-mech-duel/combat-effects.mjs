@@ -1,9 +1,9 @@
 import {closeArena} from './stormfront.mjs?v=1.2.2';
 import {wardImpact, guardHit} from './visuals.mjs?v=1.2.4';
-import {paintBadges} from './status-icons.mjs?v=1.2.2';
+import {paintBadges} from './status-icons.mjs?v=1.4.0-bonus';
 import {makeStrikes} from './strikes.mjs?v=1.0.2';
 import {discharge} from './discharge.mjs?v=arcs';
-import {makePixelEffects} from './pixel-effects.mjs?v=pixel-motion';
+import {makePixelEffects} from './pixel-effects.mjs?v=pixel-warm';
 
 const TAU = Math.PI*2;
 const clamp = n => Math.max(0,Math.min(1,n));
@@ -1188,6 +1188,7 @@ export function makeCombatEffects(ctx,motion) {
     ctx.restore();
   }
 
+  const zoneLights=[];
   function drawZone({x,y,radius,life,duration,talent,side},time) {
     const [base,particle,dark,bright]=zones[talent] ?? (side===0?zones.OVERLOAD:zones.EMBER);
     y=floorY(y);
@@ -1204,11 +1205,15 @@ export function makeCombatEffects(ctx,motion) {
       const spin=reduced()?0:time*(orbital?.62:-.83);
       ctx.save();
       ctx.translate(x,y);ctx.scale(1,.73);
-      const light=ctx.createRadialGradient(0,0,0,0,0,radius);
-      light.addColorStop(0,orbital?'#76ddff43':'#b1a7ff55');
-      light.addColorStop(.65,orbital?'#3f8bcc29':'#6969dc33');
-      light.addColorStop(1,'#5cb7ff00');
-      ctx.fillStyle=light;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+      const slot=orbital?0:1;
+      if(zoneLights[slot]?.radius!==radius) {
+        const light=ctx.createRadialGradient(0,0,0,0,0,radius);
+        light.addColorStop(0,orbital?'#76ddff43':'#b1a7ff55');
+        light.addColorStop(.65,orbital?'#3f8bcc29':'#6969dc33');
+        light.addColorStop(1,'#5cb7ff00');
+        zoneLights[slot]={radius,light};
+      }
+      ctx.fillStyle=zoneLights[slot].light;ctx.fillRect(-radius,-radius,radius*2,radius*2);
       const count=orbital?4:6;
       for (let i=0;i<count;i++) {
         const angle=i*TAU/count+spin;
@@ -1301,5 +1306,5 @@ export function makeCombatEffects(ctx,motion) {
     }
     paintBadges(ctx,unit,x,y-size-(unit.fuse>0?14:3));
   }
-  return {drawEffect,drawZone,drawRing,drawGate,drawStatus};
+  return {warmNext:pixels.warmNext,drawEffect,drawZone,drawRing,drawGate,drawStatus};
 }

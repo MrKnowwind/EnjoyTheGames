@@ -35,19 +35,18 @@ export function badgeImage(name) {
   return images.get(name);
 }
 const names=Object.keys(badges);
+const visibleBadges=[];
 const active=(unit,name)=>name==='二阶段'?unit.form===2:unit[badges[name][0]]>0;
 export function paintBadges(ctx,unit,x,y){
   let count=0;
-  for(const name of names) if(active(unit,name)) count++;
+  for(const name of names) if(active(unit,name)) visibleBadges[count++]=name;
   if(!count) return;
   const columns=Math.min(4,count);
   const center=Math.max(columns*5,Math.min(320-columns*5,x));
-  let index=0;
-  for(const name of names){
-    if(!active(unit,name)) continue;
+  for(let index=0;index<count;index++){
+    const name=visibleBadges[index];
     const col=index%columns, row=Math.floor(index/columns);
     const width=Math.min(columns,count-row*columns);
     ctx.drawImage(badgeImage(name),Math.round(center+(col-(width-1)/2)*10-4.5),Math.round(y-5-row*10));
-    index++;
   }
 }

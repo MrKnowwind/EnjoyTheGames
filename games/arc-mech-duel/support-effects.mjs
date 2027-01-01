@@ -8,6 +8,26 @@ function plating(ctx,color,points) {
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
 }
 
+// Store gradients in local coordinates. Translation and scale follow each effect.
+const supportLights=new WeakMap();
+function radialLight(ctx,kind) {
+  let lights=supportLights.get(ctx);
+  if(!lights) supportLights.set(ctx,lights={});
+  if(lights[kind]) return lights[kind];
+  const light=ctx.createRadialGradient(0,0,0,0,0,1);
+  if(kind==='spot'){
+    light.addColorStop(0,'#fff0b454');
+    light.addColorStop(.76,'#ffdf8a38');
+    light.addColorStop(1,'#ffdf8a04');
+  }else{
+    light.addColorStop(0,kind==='near'?'#8cf5b458':'#a8f8d358');
+    light.addColorStop(.55,'#6adcaa2b');
+    light.addColorStop(1,'#64dba700');
+  }
+  lights[kind]=light;
+  return light;
+}
+
 export function paintSupportGround(ctx,effect,reduced,units=[]) {
   if (!effect) return;
   const {item,time}=effect;
@@ -33,11 +53,9 @@ export function paintSupportGround(ctx,effect,reduced,units=[]) {
       ctx.fillRect(Math.round(emitterX+(x-emitterX+Math.sin(i*17)*radius*.7)*t),Math.round(49+(ground-49)*t),1,1.5);
     }
     seal(ctx,x,ground,radius,reduced?0:time,"#ffe6a3");ctx.translate(x,ground);ctx.scale(1,.73);
-    const halo=ctx.createRadialGradient(0,0,0,0,0,radius);
-    halo.addColorStop(0,'#fff0b454');
-    halo.addColorStop(.76,'#ffdf8a38');
-    halo.addColorStop(1,'#ffdf8a04');
-    ctx.fillStyle=halo;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+    ctx.save();ctx.scale(radius,radius);
+    ctx.fillStyle=radialLight(ctx,'spot');ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
     ctx.beginPath();ctx.arc(0,0,radius,0,2*Math.PI);
     ctx.strokeStyle='#ffe2a195';ctx.lineWidth=.8;ctx.stroke();
     ctx.rotate(reduced?0:time*1.7);
@@ -109,11 +127,8 @@ export function paintSupportGround(ctx,effect,reduced,units=[]) {
     ctx.save();ctx.translate(x,y);ctx.scale(1,.23);
     ctx.scale(1,1.35+row*.20);
     ctx.globalAlpha=spread*fade;
-    const mist=ctx.createRadialGradient(0,0,0,0,0,radius);
-    mist.addColorStop(0,row===2?'#8cf5b458':'#a8f8d358');
-    mist.addColorStop(.55,'#6adcaa2b');
-    mist.addColorStop(1,'#64dba700');
-    ctx.fillStyle=mist;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+    ctx.scale(radius,radius);
+    ctx.fillStyle=radialLight(ctx,row===2?'near':'far');ctx.fillRect(-1,-1,2,2);
     ctx.restore();
   }
   // Alternate between fighters instead of covering all health bars at once.

@@ -3,8 +3,8 @@ import {measureSprite} from './sprite-motion.mjs?v=1.3.11';
 import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.mjs?v=1.2.2-gate';
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
-import {badgeImage,badges} from './status-icons.mjs?v=1.2.2';
-import { loadSprites, makeArena } from './arena.mjs?v=1.4.0';
+import {badgeImage,badges} from './status-icons.mjs?v=1.4.0-bonus';
+import { loadSprites, makeArena } from './arena.mjs?v=1.4.0-warm';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.3.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';
@@ -346,7 +346,7 @@ byId('stats-close').onclick=()=>statsDialog.close();
 const content = byId('dialog-content');
 const game = byId('game');
 // Keep large PNG strings out of inherited CSS properties during scene changes.
-// These four URLs live for the lifetime of the game document.
+// These URLs live for the lifetime of the game document.
 function texture(name,canvas,target=document.documentElement) {
   return new Promise(resolve=>canvas.toBlob(blob=>{
     const url=blob?URL.createObjectURL(blob):canvas.toDataURL();
@@ -364,6 +364,15 @@ function interfaceScale() {
 interfaceScale();
 window.addEventListener('resize',interfaceScale);
 const teams = byId('teams');
+// Rasterize the shared rank rings before the first switch to compact rosters.
+// Keep the SVG fallback available without delaying the loading screen.
+decode('./assets/roster-rings.svg').then(image=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;
+  canvas.height=image.naturalHeight;
+  canvas.getContext('2d').drawImage(image,0,0);
+  return texture('--roster-rings',canvas,teams);
+}).catch(()=>{ /* The CSS fallback also works on file://. */ });
 const fight = byId('fight');
 const stakes = byId('stakes');
 texture('--gear',insignia(false),game);
@@ -687,6 +696,21 @@ function updateCooldowns(tray) {
   }
 }
 
+function updateItemBonus() {
+  const bonus=byId('item-bonus');
+  const multiplier='×'+(1+state.itemUses/10).toFixed(1);
+  bonus.hidden=!state.itemUses || !state.stake || (state.phase!=='FIGHT' && state.net<=0);
+  const value=byId('bonus-value');
+  if (value.textContent!==multiplier) {
+    value.textContent=multiplier;
+    if (!bonus.hidden && !motion.matches) bonus.animate([
+      {transform:'scale(.96)',filter:'brightness(1.65)'},
+      {transform:'scale(1.06)',offset:.36}, {transform:'scale(1)'}
+    ],{duration:360,easing:'ease-out'});
+  }
+  return multiplier;
+}
+
 function updateItemBar() {
   setPack(false);
   drawer.hidden=state.phase!=='FIGHT' || !state.items.length;
@@ -710,7 +734,12 @@ function fillItems() {
       if (index>=0 && api.useItem(index)) {
         audio.play(itemSounds[key]);
         if (tutorial?.round===3 && key===tutorialItem) tutorial=null;
-        update();
+        // Item use leaves the teams and stake unchanged. Paint on the next battle frame.
+        state=api.state();
+        saveChallengeProgress(false);
+        updateItemBar();
+        updateItemBonus();
+        queue();
       }
     };
     return button;
@@ -1596,6 +1625,7 @@ function update() {
   const phase=state.phase.toLowerCase();
   const changed=game.dataset.phase!==phase;
   game.dataset.phase=phase;
+  if (changed && phase==='scout') arena.warmBattle(state);
   if (changed) setPanel(stakePull,true,'下注栏');
   if (opening) window.scrollTo(0,0);
   byId('round').textContent = state.round+' / 10';
@@ -1618,7 +1648,9 @@ function update() {
   const offsets=watching && !changed ? Array.from(teams.querySelectorAll('.roster'),e=>e.scrollTop) : [];
   rosterMeters.length=0;
   rosterSample=-1;
-  teams.replaceChildren(...state.teams.map((team,side) => {
+  // The starting formation stays fixed when scouting ends. Keep its portraits,
+  // controls and handlers; only the live health rows are new.
+  if (!opening) teams.replaceChildren(...state.teams.map((team,side) => {
     const card = byId('team').content.firstElementChild.cloneNode(true);
     card.classList.toggle('magic',side===1);
     card.toggleAttribute('data-backed',watching && selectedSide===side);
@@ -1629,12 +1661,6 @@ function update() {
       const label = document.createElement('span');
       const count = document.createElement('b');
       label.textContent = unit.name;
-      if (watching) {
-        const detail=document.createElement('em');
-        detail.className='roster-detail';
-        label.append(detail);
-        rosterMeters.push({side,unit,detail,row,lines:new Map()});
-      }
       count.textContent = '×'+unit.count;
       if (unit.tier>0) {
         const tier = document.createElement('small');
@@ -1654,14 +1680,6 @@ function update() {
       button.onclick = () => showUnit(unit,side);
       row.append(button);
       roster.append(row);
-    }
-    if (watching) {
-      const row=document.createElement('li');
-      row.className='reinforcements';
-      const detail=document.createElement('strong');
-      row.append(detail);
-      roster.append(row);
-      rosterMeters.push({side,row,detail,lines:new Map()});
     }
     const support = card.querySelector('.support');
     support.hidden = !scouting || !state.chips;
@@ -1690,11 +1708,33 @@ function update() {
     bindPanel(button,faction[side]+'阵容',changed?scouting:byId(button.id)?.getAttribute('aria-expanded')!=='false');
     return flank;
   }));
-  if (offsets.length) {
-    paintRoster();
-    teams.querySelectorAll('.roster').forEach((list,i)=>list.scrollTop=offsets[i]);
+  if (watching) for (const [side,team] of state.teams.entries()) {
+    const flank=teams.children[side];
+    const roster=flank.querySelector('.roster');
+    if (opening) {
+      flank.querySelector('.team').toggleAttribute('data-backed',selectedSide===side);
+      flank.querySelector('.support').hidden=true;
+      setPanel(flank.querySelector('.pull'),false,faction[side]+'阵容');
+    }
+    for (const [index,unit] of team.roster.entries()) {
+      const row=roster.children[index];
+      const detail=document.createElement('em');
+      detail.className='roster-detail';
+      row.querySelector('.unit-skill span').append(detail);
+      rosterMeters.push({side,unit,detail,row,lines:new Map()});
+    }
+    const row=document.createElement('li');
+    row.className='reinforcements';
+    const detail=document.createElement('strong');
+    row.append(detail);
+    roster.append(row);
+    rosterMeters.push({side,row,detail,lines:new Map()});
   }
-  stakes.replaceChildren(...['10%','25%','50%','ALL IN'].map((label,index)=>{
+  if (offsets.length || (opening && !landscape.matches)) {
+    paintRoster();
+    teams.querySelectorAll('.roster').forEach((list,i)=>list.scrollTop=offsets[i]??0);
+  }
+  if (scouting) stakes.replaceChildren(...['10%','25%','50%','ALL IN'].map((label,index)=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=label;
@@ -1715,15 +1755,7 @@ function update() {
   const showVerdict=!scouting && !watching && verdictDelay<=0;
   const settling=verdict.hidden && showVerdict;
   verdict.hidden=!showVerdict;
-  const bonus=byId('item-bonus');
-  const multiplier='×'+(1+state.itemUses/10).toFixed(1);
-  bonus.hidden=!state.itemUses || !state.stake || (state.phase!=='FIGHT' && state.net<=0);
-  if (bonus.textContent!=='胜利 '+multiplier) {
-    bonus.textContent='胜利 '+multiplier;
-    if (!bonus.hidden && !motion.matches) bonus.animate([
-      {transform:'scale(1.18)',color:'#fff'}, {transform:'scale(1)'}
-    ],{duration:360,easing:'ease-out'});
-  }
+  const multiplier=updateItemBonus();
   const tone=state.net>0?'win':state.net<0?'loss':'draw';
   if (settling) {
     arena.celebrate(state.net);
@@ -1814,7 +1846,7 @@ function paintRoster() {
   }
 }
 
-function paint() {
+function paintBattleHud() {
   paintRoster();
   for (const [i, {meter,label}] of healthMeters.entries()) {
     const percent=String(Math.round(Math.min(1,Math.max(0,state.hp[i]))*100));
@@ -1827,7 +1859,8 @@ function paint() {
   const timer=state.phase==='SCOUT'?'VS':state.phase==='FIGHT'?
     String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):'结束';
   if (clock.textContent!==timer) clock.textContent=timer;
-  treasureButton.hidden=!state.treasureEvent;
+  const hideTreasure=!state.treasureEvent;
+  if (treasureButton.hidden!==hideTreasure) treasureButton.hidden=hideTreasure;
   if (weatherButton.dataset.weather!==state.weather) {
     const [,label]=weatherInfo[state.weather];
     weatherButton.dataset.weather=state.weather;
@@ -1844,6 +1877,10 @@ function paint() {
     alert.hidden = !zone;
     alert.textContent = zone?'双方攻击提升':'';
   }
+}
+
+function paint(refreshHud=true) {
+  if(refreshHud) paintBattleHud();
   if (gate?.opened) gate.needsTerrain=true;
   else arena.draw(state,performance.now()/1000-slowedTime);
   const casts = arena.casts;
@@ -1871,8 +1908,10 @@ function paint() {
       row.lastElementChild.textContent=(cast.label==='过载'||cast.label==='狂暴'?cast.label:(cast.label?cast.label+' · ':'')+skills[cast.talent][0])+(cast.count>1?' ×'+cast.count:'');
     }
     const slot=--slotsBySide[cast.side];
-    row.style.setProperty('--slot',slot);
-    row.dataset.slot=slot;
+    if(row.dataset.slot!==String(slot)) {
+      row.style.setProperty('--slot',slot);
+      row.dataset.slot=slot;
+    }
     row.classList.toggle('leaving',cast.leaving);
   }
 }
@@ -1942,6 +1981,13 @@ function step(now) {
   }
   const previousPhase=state.phase, previousTime=state.time;
   if (!wasStopped) pending+=elapsed*(previousPhase==='FIGHT'?battleSpeed:1);
+  // A display refresh can fall between simulation ticks. Keep animating
+  // the scene, but don't rebuild an unchanged snapshot or HUD.
+  if (pending<1/60 && previousPhase==='FIGHT') {
+    paint(false);
+    queue();
+    return;
+  }
   while(pending>=1/60) {
     arena.tickCombat(1/60);
     api.step(1/60, combatCue);

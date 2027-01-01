@@ -206,15 +206,23 @@ export function makePixelEffects() {
   const cache=new Map();
   function frame(name,phase) {
     const step=Math.round(clamp(phase)*(FRAMES-1));
-    const key=name+':'+step;
-    let image=cache.get(key);
+    let frames=cache.get(name);
+    if(!frames) cache.set(name,frames=[]);
+    let image=frames[step];
     if(!image) {
       image=document.createElement('canvas');
       image.width=SIZE; image.height=SIZE;
       geometry(raster(image.getContext('2d')),step/(FRAMES-1),ink[tones[name]??'gold'],name);
-      cache.set(key,image);
+      frames[step]=image;
     }
     return image;
   }
-  return {frame};
+  const common=['impact','flame','debris'];
+  let next=0;
+  function warmNext() {
+    if(next>=common.length*FRAMES) return false;
+    frame(common[Math.floor(next/FRAMES)],(next%FRAMES)/(FRAMES-1));
+    return ++next<common.length*FRAMES;
+  }
+  return {frame,warmNext};
 }

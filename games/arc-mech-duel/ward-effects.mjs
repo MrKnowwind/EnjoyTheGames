@@ -351,6 +351,8 @@ export function makeWardEffects(ctx, reduced) {
     return tile;
   }
   let runeFront,largeRune,smallRune;
+  // Reuse local arc coordinates. Snap only after adding the individual shield's center.
+  const runeArcs=[];
   function drawRuneFront(x,y,rx,ry,time) {
     const w=Math.max(rx,ry*.89);
     const width=Math.round(w*2), height=Math.round(ry*2);
@@ -389,12 +391,21 @@ export function makeWardEffects(ctx, reduced) {
     ctx.globalAlpha=1;
     ctx.drawImage(tile,Math.round(x*2)/2-24,Math.round(y*2)/2-24,48,48);
     ctx.globalAlpha=.89;
+    let index=0;
     const arc=(a,b,start,end,color)=>{
-      const steps=Math.ceil(Math.max(a,b)*(end-start)*2.2);
+      const points=runeArcs[index++]??=[];
+      if(points.a!==a || points.b!==b || points.start!==start || points.end!==end) {
+        const steps=Math.ceil(Math.max(a,b)*(end-start)*2.2);
+        points.a=a; points.b=b; points.start=start; points.end=end;
+        points.length=0;
+        for(let j=0;j<=steps;j++) {
+          const angle=start+j*(end-start)/steps;
+          points.push(a*Math.cos(angle),b*Math.sin(angle));
+        }
+      }
       ctx.fillStyle=color;
-      for(let j=0;j<=steps;j++){
-        const angle=start+j*(end-start)/steps;
-        ctx.fillRect(Math.round((x+a*Math.cos(angle))*2)/2,Math.round((y+b*Math.sin(angle))*2)/2,.5,.5);
+      for(let j=0;j<points.length;j+=2){
+        ctx.fillRect(Math.round((x+points[j])*2)/2,Math.round((y+points[j+1])*2)/2,.5,.5);
       }
     };
     for(const d of [-1,1])for(let i=-1;i<=1;i++){
