@@ -1,4 +1,4 @@
-import {grounding,prepareGrounding,registerReflection} from './grounding.mjs?v=1.4.0-bands';
+import {grounding,prepareGrounding,registerReflection,edgeLight} from './grounding.mjs?v=1.4.0-clock';
 import {packPose,packModel,packLayers,packAttached,packAura,vineWrap} from './pack-art.mjs?v=1.4.0'
 import {bloodFx,battleStatus, mount as mountSix,pose as sixPose,handlesCue as sixCue,effect as sixEffect,paintTail,spinePath,chill,coldStatus,bossPose,bossEffect,challenge,fuelFire,sweepAngle} from './six.mjs?v=1.3.11';
 import {galeCut} from './stormfront.mjs?v=1.2.2';
@@ -9,7 +9,7 @@ import {makeWardEffects} from './ward-effects.mjs?v=1.4.0-bands';
 import {makeThreatEffects} from './threat-effects.mjs?v=1.3.12-rings';
 import {makeSolarEffects} from './solar-effects.mjs?v=1.0.2';
 import {makeReinforcementEffects} from './reinforcement-effects.mjs?v=1.2.4';
-import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.3.12-rings';
+import {makeFogSight, paintBattlefieldGround, paintCover, paintWeatherGround, paintWeatherSky} from './battlefield.mjs?v=1.4.0-clock';
 import {paintSupportGround, paintSupportSky} from './support-effects.mjs?v=1.4.0-bonus';
 import {makeReserveEffects, reserveCue} from './reserve-effects.mjs?v=1.2.4';
 import {makeWardenEffects} from './warden-effects.mjs?v=1.3.12-rings';
@@ -421,29 +421,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.drawImage(mask,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);
     ctx.restore();
   }
-  // Draw a one-pixel rim only where the original silhouette faces the sky.
-  const rims=new WeakMap();
   const coveredPoses=[];
-  function edgeLight(art,anchor,fit) {
-    let mask=rims.get(art);
-    if (!mask || mask.map!==terrainName || mask.dark!==eclipsed) {
-      const tile=document.createElement('canvas');
-      tile.width=art.width;tile.height=CELL;
-      const brush=tile.getContext('2d');
-      brush.drawImage(art,0,0);
-      brush.globalCompositeOperation='destination-out';
-      brush.drawImage(art,1,1);
-      brush.globalCompositeOperation='source-in';
-      brush.fillStyle=eclipsed?'#e3d7ff':({MINES:'#ffb576',RUINS:'#d0fda8',FOG:'#a7dbff',COURTYARD:'#c6dfff'})[terrainName];
-      brush.fillRect(0,0,tile.width,CELL);
-      mask={map:terrainName,dark:eclipsed,tile};
-      rims.set(art,mask);
-    }
-    ctx.save();
-    ctx.globalAlpha*=eclipsed?.49:.46;
-    ctx.drawImage(mask.tile,-anchor*fit,-ANCHOR_Y*fit,mask.tile.width*fit,CELL*fit);
-    ctx.restore();
-  }
   const healthLayouts=new Map(),meters=[],meterPool=[],channeling=[];
   const stages=new Map();
   const swordEchoes=new Map();
@@ -710,7 +688,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     ctx.save();
     // Reduce mirror images on stone and keep a tighter contact shadow at the feet.
     ctx.globalAlpha*=terrainName==='FOG'?.82:terrainName==='MINES'?1:.65;
-    grounding(ctx,art,anchor,fit,drawX,y+(bud?.dy??0),facing,lift,reduced?0:time,terrainName);
+    grounding(ctx,art,anchor,fit,drawX,y+(bud?.dy??0),facing,lift,reduced?0:time,terrainName,eclipsed);
     if (terrainName==='FOG' && lift<1 && !vault && !unit.hidden && unit.hp>0 && !unit.phaseOut) {
       if (waterTime!==null && walking && !march && !unit.segment && pace-(footprints.get(unit.id)??0)>=10) {
         footprints.set(unit.id,pace);
@@ -771,15 +749,17 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
     }
     // Capture the live pose before leaving its transform, only for nearer rocks.
     if (rock<cover.length && canShowSilhouette(unit,march)) {
+      let transform;
       for (let i=rock;i<cover.length;i++) {
         const obstacle=cover[i];
         if (Math.abs(drawX-obstacle.x)>obstacle.radius+size ||
             floorY(obstacle.y)-drawY>obstacle.radius*2+6) continue;
-        coveredPoses.push({obstacle,art,side:unit.side,transform:ctx.getTransform(),
+        transform??=ctx.getTransform();
+        coveredPoses.push({obstacle,art,side:unit.side,transform,
           left:-anchor*fit,top:-ANCHOR_Y*fit,size:CELL*fit});
       }
     }
-    if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(art,anchor,fit);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
+    if(art.wake&&!reduced){ctx.save();const opacity=ctx.globalAlpha;for(const [i,prior] of art.wake.entries()){ctx.globalAlpha=opacity*(i?.22:.11);ctx.drawImage(prior,(prior.travel-art.travel-anchor)*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit)}ctx.restore()}if(art.paint)art.paint(ctx,fit,anchor);else ctx.drawImage(art,-anchor*fit,-ANCHOR_Y*fit,CELL*fit,CELL*fit);if(unit.hp>0&&!unit.hidden)edgeLight(ctx,art,anchor,fit,eclipsed);if(!reduced&&art.port)ports(unit,art,fit,anchor,drawX,drawY,facing,effects);if(!reduced&&art.crown)socket(unit,art,fit,anchor,drawX,drawY,facing,effects);if(featured&&!reduced)detail(ctx,unit,art,fit,time,action);
     if(lights.length && unit.hp>0 && !unit.hidden && !unit.phaseOut && !march){
       const light=strongestLight(lights,drawX,drawY);
       if(light) lightSurface(art,anchor,fit,facing,light);
@@ -1224,7 +1204,7 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       // Leave room for input and drawing, even on long idle periods.
       for(let i=0;i<4 && deadline.timeRemaining()>2;i++) {
         const frame=pending.next();
-        if(!frame.done) prepareGrounding(frame.value,terrain);
+        if(!frame.done) prepareGrounding(frame.value,terrain,state.weather==='ECLIPSE');
         else if(!visuals.warmNext()) { warmJob=null; return; }
       }
       warmJob=requestIdleCallback(prepare);
@@ -1244,7 +1224,8 @@ export function makeArena(canvas, sprites, reducedMotion, wardenSheet, chestShee
       emit('RESULT',160,78,0,0,.96,'CLASSIC',net);
     },
     get marching() { return march!==null; },
-    get stopped() { return !reducedMotion.matches && stop>0; },
+    get pauseLeft() { return reducedMotion.matches?0:stop; },
+    get stopped() { return this.pauseLeft>0; },
     get active() { return march!==null || effects.length>0 || castQueues.some(queue=>queue.visible.length>0); },
     tickCombat(dt) { arrivals.length=0;ageEffects(dt,true); },
     tick(dt) {

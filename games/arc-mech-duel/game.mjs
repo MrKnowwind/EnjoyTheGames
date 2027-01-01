@@ -4,7 +4,7 @@ import {mountCrest,loadingMark,createGate,latchTime,gateDuration} from './crest.
 import {weatherBadge,backdrop,insignia} from './ornaments.mjs?v=1.2.4';
 import {night, sky} from './visuals.mjs?v=1.2.4';
 import {badgeImage,badges} from './status-icons.mjs?v=1.4.0-bonus';
-import { loadSprites, makeArena } from './arena.mjs?v=1.4.0-bands';
+import { loadSprites, makeArena } from './arena.mjs?v=1.4.0-clock';
 import { makeCoinFeedback, makeSeal } from './coin-feedback.mjs?v=1.3.13';
 import { readProgress, writeProgress } from './local-records.mjs?v=1.0.16';
 import {createAwards,settleAwards,awardsView,notifyAwards} from './achievements.mjs?v=1.3.12-feedback';
@@ -1960,7 +1960,7 @@ function step(now) {
     return;
   }
   const wasMarching=arena.marching;
-  const wasStopped=arena.stopped;
+  const pauseLeft=arena.pauseLeft;
   const elapsed=pack.hidden?dt:dt*packSpeed;
   slowedTime+=dt-elapsed;
   arena.tick(elapsed);
@@ -1980,10 +1980,11 @@ function step(now) {
     return;
   }
   const previousPhase=state.phase, previousTime=state.time;
-  if (!wasStopped) pending+=elapsed*(previousPhase==='FIGHT'?battleSpeed:1);
+  // Charge only the portion of this frame actually spent in hit stop.
+  pending+=previousPhase==='FIGHT'?Math.max(0,elapsed-pauseLeft)*battleSpeed:elapsed;
   // A display refresh can fall between simulation ticks. Keep animating
   // the scene, but don't rebuild an unchanged snapshot or HUD.
-  if (pending<1/60 && previousPhase==='FIGHT') {
+  if ((arena.stopped || pending<1/60) && previousPhase==='FIGHT') {
     paint(false);
     queue();
     return;
@@ -1992,7 +1993,7 @@ function step(now) {
     arena.tickCombat(1/60);
     api.step(1/60, combatCue);
     pending-=1/60;
-    if (arena.stopped) { pending=0; break; }
+    if (arena.stopped) break;
   }
   const previousSupports=state.supports;
   const previousChestCoins=state.chestCoins;

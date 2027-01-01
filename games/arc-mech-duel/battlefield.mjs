@@ -173,14 +173,21 @@ export function paintCover(ctx,obstacle,eclipsed=false,poses=[]) {
   let brush,local;
   for (const pose of poses) {
     if (pose.obstacle!==obstacle) continue;
+    local??=ctx.getTransform().translate(left,top).scale(.5).inverse();
+    const matrix=local.multiply(pose.transform);
+    // Reject only non-overlapping bounds, including rotated and mirrored sprites.
+    const {a,b,c,d,e,f}=matrix;
+    const half=pose.size*.5, cx=pose.left+half, cy=pose.top+half;
+    const px=a*cx+c*cy+e, py=b*cx+d*cy+f;
+    const rx=(Math.abs(a)+Math.abs(c))*half, ry=(Math.abs(b)+Math.abs(d))*half;
+    if(px+rx<0 || px-rx>canvas.width || py+ry<0 || py-ry>canvas.height) continue;
     if (!brush) {
       rock.overlay??=canvas.cloneNode().getContext('2d');
       brush=rock.overlay;
       brush.imageSmoothingEnabled=false;
       brush.clearRect(0,0,canvas.width,canvas.height);
-      local=ctx.getTransform().translate(left,top).scale(.5).inverse();
     }
-    brush.setTransform(local.multiply(pose.transform));
+    brush.setTransform(matrix);
     brush.drawImage(silhouette(pose.art,pose.side),pose.left,pose.top,pose.size,pose.size);
   }
   if (brush) {

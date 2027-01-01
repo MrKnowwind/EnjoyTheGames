@@ -10,17 +10,34 @@ export function registerReflection(art,pixels) {
   visibleRows.set(art,{top:Math.floor(first/(88*4)),bottom:Math.floor(last/(88*4))+1});
 }
 
-function makeSurface(art) {
-  const shadow=document.createElement('canvas');
-  shadow.width=shadow.height=88;
-  const brush=shadow.getContext('2d');
+// Share one sheet for the shadow and rim. Keep reflections at their original sampling size.
+const skyColors={MINES:'#ffb576',RUINS:'#d0fda8',FOG:'#a7dbff',COURTYARD:'#c6dfff'};
+function prepareSheet(art,terrain,dark=false) {
+  const cached=surfaces.get(art);
+  if(cached?.terrain===terrain && cached.dark===dark) return cached.tile;
+  const tile=document.createElement('canvas');
+  tile.width=Math.max(88,art.width);
+  // Keep a transparent pixel between cells and below the rim when sampling rotated poses.
+  tile.height=178;
+  const brush=tile.getContext('2d');
   brush.drawImage(art,0,0);
   brush.globalCompositeOperation='source-in';
   brush.fillStyle='#03091a';
   brush.fillRect(0,0,88,88);
-  const surface={shadow};
-  surfaces.set(art,surface);
-  return surface;
+  brush.save();
+  brush.beginPath();
+  brush.rect(0,89,tile.width,88);
+  brush.clip();
+  brush.globalCompositeOperation='source-over';
+  brush.drawImage(art,0,89);
+  brush.globalCompositeOperation='destination-out';
+  brush.drawImage(art,1,90);
+  brush.globalCompositeOperation='source-in';
+  brush.fillStyle=dark?'#e3d7ff':skyColors[terrain];
+  brush.fillRect(0,89,tile.width,88);
+  brush.restore();
+  surfaces.set(art,{tile,terrain,dark,reflection:cached?.reflection});
+  return tile;
 }
 
 // Bake only the vertical fade. The ripple displacement still runs every frame.
@@ -36,9 +53,18 @@ function reflectionOf(art) {
   return tile;
 }
 
-export function prepareGrounding(art,terrain) {
-  const surface=surfaces.get(art)??makeSurface(art);
+export function prepareGrounding(art,terrain,dark=false) {
+  prepareSheet(art,terrain,dark);
+  const surface=surfaces.get(art);
   if(terrain!=='FOG' && terrain!=='MINES') surface.reflection??=reflectionOf(art);
+}
+
+export function edgeLight(ctx,art,anchor,fit,dark) {
+  const {tile}=surfaces.get(art);
+  ctx.save();
+  ctx.globalAlpha*=dark?.49:.46;
+  ctx.drawImage(tile,0,89,art.width,88,-anchor*fit,-78*fit,art.width*fit,88*fit);
+  ctx.restore();
 }
 
 // Every reflection in a frame follows the same wave, even for mirrored sprites.
@@ -60,15 +86,15 @@ function updateWave(time,strength) {
   }
 }
 
-export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
-  const surface=surfaces.get(art)??makeSurface(art);
+export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain,dark=false) {
+  const tile=prepareSheet(art,terrain,dark);
   const scale=Math.max(.28,1-height/34);
   ctx.save();
   ctx.translate(x,y);
   ctx.save();
   ctx.globalAlpha*=.35*scale;
   ctx.transform(dir,0,(160-x)*.0035,-.31*scale,0,0);
-  ctx.drawImage(surface.shadow,-anchor*fit,-78*fit,88*fit,88*fit);
+  ctx.drawImage(tile,0,0,88,88,-anchor*fit,-78*fit,88*fit,88*fit);
   ctx.restore();
   if(height<9 && terrain==='FOG') {
     updateWave(time,.046);
@@ -82,7 +108,7 @@ export function grounding(ctx,art,anchor,fit,x,y,dir,height,time,terrain) {
     ctx.restore();
   } else if(height<9 && terrain!=='MINES') {
     updateWave(time,.022);
-    const reflection=surface.reflection??=reflectionOf(art);
+    const reflection=surfaces.get(art).reflection??=reflectionOf(art);
     ctx.save();
     ctx.scale(dir,-.53);
     ctx.globalAlpha*=scale*(terrain==='RUINS'?.58:.86);
